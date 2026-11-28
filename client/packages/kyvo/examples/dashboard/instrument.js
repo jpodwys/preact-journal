@@ -14,6 +14,7 @@
     const b = performance.now(); void document.body.offsetHeight;
     const c = performance.now();
     rec('flush', b - a); rec('layout', c - b); T.work += c - a;
+    if (window.__rendered) window.__rendered(c);
   });
 
   // For frameworks that schedule their own renders (Preact): time a render callback exactly like a kyvo flush

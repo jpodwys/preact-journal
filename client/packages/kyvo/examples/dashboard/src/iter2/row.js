@@ -9,7 +9,7 @@ export const spark = (data, up, w = 80, hgt = 20) => {
   const span = hi - lo || 1, step = w / (data.length - 1);
   let pts = '';
   for (let k = 0; k < data.length; k++) pts += (k * step).toFixed(1) + ',' + (hgt - 1 - (data[k] - lo) / span * (hgt - 2)).toFixed(1) + ' ';
-  return <svg width={w} height={hgt}><polyline points={pts} fill="none" stroke={up ? '#1a9850' : '#d73027'} stroke-width="1.5" /></svg>;
+  return <svg width={w} height={hgt} viewBox={'0 0 ' + w + ' ' + hgt} preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={up ? '#1a9850' : '#d73027'} stroke-width="1.5" /></svg>;
 };
 
 // Depends on its props alone (and the stable `select` action).

@@ -24,7 +24,11 @@ const Tile = ({ q, u, x, y, w, hgt }) => (
   </div>
 );
 
-export const Heatmap = ({ ids, cols = 40, w = 36, hgt = 24 }) => {
+// 40 tiles across on a wide screen; as many as fit on a phone (see theme.css).
+const columns = w => (matchMedia('(max-width: 700px)').matches ? Math.floor((document.documentElement.clientWidth - 18) / w) : 40);
+
+export const Heatmap = ({ ids, w = 36, hgt = 24 }) => {
+  const cols = columns(w);
   const Q = quotes();
   return (
     <div class="heatmap" style={`height:${Math.ceil(ids.length / cols) * hgt}px`}>
@@ -39,7 +43,7 @@ const Chart = ({ data, sym, w, hgt }) => {
   const span = hi - lo || 1, step = w / (data.length - 1);
   let d = '';
   for (let k = 0; k < data.length; k++) d += (k ? 'L' : 'M') + (k * step).toFixed(1) + ' ' + (hgt - 4 - (data[k] - lo) / span * (hgt - 8)).toFixed(1);
-  return <div class="chart"><b>{sym}</b><svg width={w} height={hgt}><path d={d} fill="none" stroke="#4575b4" stroke-width="1.2" /></svg></div>;
+  return <div class="chart"><b>{sym}</b><svg width={w} height={hgt} viewBox={'0 0 ' + w + ' ' + hgt} preserveAspectRatio="none"><path d={d} fill="none" stroke="#4575b4" stroke-width="1.2" /></svg></div>;
 };
 
 export const Charts = ({ ids, w = 220, hgt = 70 }) => (

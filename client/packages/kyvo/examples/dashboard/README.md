@@ -1,44 +1,70 @@
 # Dashboard: how far does kyvo stay smooth?
 
-A simulated live stock dashboard, loaded until the page stops feeling smooth. It uses this package's `core.js` and
-`helpers.js`, so it always tests the current kyvo.
+A simulated live stock dashboard, loaded until the page stops feeling smooth, and a small app screen to scroll, swipe and
+tap. It uses this package's `core.js` and `helpers.js`, so it always tests the current kyvo.
 
-    PROD=1 node build.js app && open index.html   # try it; pick a dashboard and turn the knobs
+## The short answer
+
+- **A realistic screen is easy.** A virtualized list of 10,000 items scrolls at 60 fps on a Pixel 9, about 2 ms a render.
+- **Without virtualizing, a few hundred live rows are still smooth** on that phone, and about a thousand on a computer.
+- **Stress it far enough and it gives out,** at the sizes below. Your own data work is often the first thing to.
+
+## Run it
+
+    PROD=1 node build.js app && open index.html   # try it; pick a view and turn the knobs
     node measure.js                               # time the four dashboards (add 4 for a 4x CPU slowdown)
+    node measure.js app                           # scroll, swipe and tap the app screen
     node measure.js limits                        # find the limits below (about 10 minutes)
+    node measure.js phone                         # the same on an Android phone over USB (phone limits for the limits)
+
+## An app screen
+
+An inbox of 10,000 conversations: a header, a scrolling list of tappable 64px rows (avatar, two lines of text, badge,
+star button), swipe to archive and a tab bar. Only the rows near the screen are rendered (about 16 to 23, 11 elements and
+8 components each).
+
+| | This computer | Pixel 9 |
+|---|---|---|
+| Scrolling the list | 60 fps, 1 ms per render | 60 fps, 2 ms per render (4 ms at the 95th percentile) |
+| Swiping a row | 60 fps, 1 ms per render | 60 fps, 2 ms per render |
+| Tap until the change is rendered | 27 ms | 20 ms |
+
+Scrolling and swiping re-render the whole screen every frame, with plenty of room to spare.
 
 ## Smooth up to about
 
 **Smooth** means a typical render takes under 16.7 ms (one frame at 60 fps), the page holds at least 58 fps and it keeps
 up with its data.
 
-| | Full speed | 4x CPU slowdown |
-|---|---|---|
-| Table rows on screen, text only | 1,900 | 690 |
-| Table rows on screen, each with a sparkline | 810 | 380 |
-| Heatmap tiles on screen | 5,000 | 2,300 |
-| Symbols in a live-sorted, scrolling grid | 88,000 | 25,000 |
-| Store writes a second | 1,800,000 | 280,000 |
+| | This computer | 4x CPU slowdown | Pixel 9 |
+|---|---|---|---|
+| Table rows rendered, text only | 2,400 | 880 | 560 |
+| Table rows rendered, each with a sparkline | 1,000 | 440 | 240 |
+| Heatmap tiles rendered | 6,000 | 2,400 | 1,900 |
+| Symbols in a live-sorted, scrolling grid | 50,000 | 27,000 | 13,000 |
+| Store writes a second | 1,600,000 | 280,000 | 210,000 |
 
-- Rows and tiles are all rendered (no virtual scrolling) and measured on their own, with prices changing 10 times a second.
+- Rows and tiles are measured on their own, with prices changing 10 times a second. All of them are rendered (no virtual
+  scrolling), though only those that fit are visible at once.
 - The sorted grid renders only the visible rows. Its market gets busier as it grows (0.8 price changes a second per symbol).
 - Writes are one per price change with no batching, over 1,000 symbols.
 
 ## The four dashboards
 
-| Dashboard | What it adds | Full speed | 4x CPU slowdown |
-|---|---|---|---|
-| 1 Board, 40 symbols | a plain table | 1 ms, 60 fps | 1 ms, 60 fps |
-| 2 Market, 1,000 symbols | virtual scrolling, sparklines, sorting, filtering | 5 ms, 60 fps | 5 ms, 60 fps |
-| 3 Dashboard, 5,000 symbols | stats, watchlist, movers, trade tape, order book | 5 ms, 60 fps | 10 ms, 60 fps |
-| 4 Terminal, 25,000 symbols | a live-sorted 25k-row grid, 100 more rows, 600 tiles, 12 charts, a 300-row tape | 15 ms, 60 fps | 43 ms, 39 fps |
+| Dashboard | What it adds | This computer | 4x CPU slowdown | Pixel 9 |
+|---|---|---|---|---|
+| 1 Board, 40 symbols | a plain table | 1 ms, 60 fps | 1 ms, 60 fps | 2 ms, 60 fps |
+| 2 Market, 1,000 symbols | virtual scrolling, sparklines, sorting, filtering | 5 ms, 60 fps | 4 ms, 60 fps | 10 ms, 60 fps |
+| 3 Dashboard, 5,000 symbols | stats, watchlist, movers, trade tape, order book | 9 ms, 60 fps | 9 ms, 60 fps | 16 ms, 60 fps |
+| 4 Terminal, 25,000 symbols | a live-sorted 25k-row grid, 100 more rows, 600 tiles, 12 charts, a 300-row tape | 15 ms, 60 fps | 39 ms, 40 fps | 46 ms, 37 fps |
 
-Times are a typical render.
+Times are a typical render. On a phone the panels stack in one column and the columns narrow; the same elements are
+rendered.
 
 ## What to know
 
-- **kyvo's limit is what's on screen.** Every render re-runs and compares everything rendered. Virtual scrolling keeps
-  that small however much data there is.
+- **kyvo's limit is what is rendered.** Every render re-runs and compares everything rendered. Virtual scrolling keeps
+  that small however much data there is, which is why the app screen is so cheap.
 - **Your own data work can run out first.** Sorting and totalling every symbol is plain JavaScript, and live data forces it
   to be redone. Here the sorted grid's limit comes from the sort. To go further, recompute less often (the `resort` knob)
   or work out only the rows you will show.
@@ -49,6 +75,8 @@ Times are a typical render.
 
 ---
 
-Measured on an M4 Mac mini in headless Chrome with a production build. The 4x slowdown imitates a slower processor; it is
-not a real phone. Drawing pixels (paint) isn't counted. Expect timings to vary by a few milliseconds between runs, and
-limits by 10 to 20%.
+Measured in production builds: headless Chrome on an M4 Mac mini, and Chrome on a Pixel 9 over USB. The 4x slowdown
+imitates a slower processor and is not a phone. A render is kyvo's work plus layout; drawing pixels (paint) isn't counted.
+The app screen is scrolled by code at 24px a frame, not by a flinging finger. Tap time includes waiting for the next
+frame. Expect timings to vary by a few milliseconds between runs and limits by 10 to 40%; where runs differed, the limits
+table shows the lower one.
