@@ -330,6 +330,24 @@ describe('removing children', () => {
   });
 });
 
+describe('removing children without Element.moveBefore (Safari)', () => {
+  let moveBefore;
+  beforeEach(() => { moveBefore = Element.prototype.moveBefore; delete Element.prototype.moveBefore; });
+  afterEach(() => { if (moveBefore) Element.prototype.moveBefore = moveBefore; });
+
+  // Moving a node with insertBefore drops focus (and fires blur), so removing a row must not move the ones after it.
+  it('removing an earlier row keeps focus in a later one, without a blur', () => {
+    let blurs = 0;
+    const view = ids => <ul>{ids.map(id => <li key={id}><input id={'f' + id} onblur={() => blurs++} /></li>)}</ul>;
+    const host = mount(view([1, 2, 3, 4]));
+    const input = host.querySelector('#f3');
+    input.focus();
+    render(view([2, 3, 4]), host);
+    render(view([3, 4]), host);
+    expect([document.activeElement === input, blurs]).to.deep.equal([true, 0]);
+  });
+});
+
 describe('moving children', () => {
   it('a focused input in a moved row keeps focus (needs Element.moveBefore)', function () {
     if (!Element.prototype.moveBefore) return this.skip();
