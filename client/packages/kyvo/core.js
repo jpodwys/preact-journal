@@ -246,12 +246,19 @@ function checkKeys(kids) {
 
 function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(kids);
-  const dom = i._dom, old = new Map(i._kids.map(o => [o._k, o])), next = [];
-  let prev;
+  const dom = i._dom, was = i._kids, next = [];
+  let prev, old;
   kids.forEach((v, j) => {
     const k = keyOf(v, j), before = prev ? prev.nextSibling : dom.firstChild;
-    const r = diffInternal(old.get(k), v, dom, before, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
-    old.delete(k);
+    // The usual case: the old child for this key is at this position. At the first one that is not, map the rest by key;
+    // every earlier position matched, so the unmatched old children are exactly those from here on.
+    let o = was[j];
+    if (old || !o || o._k !== k) {
+      old ||= new Map(was.slice(j).map(x => [x._k, x]));
+      o = old.get(k);
+      old.delete(k);
+    }
+    const r = diffInternal(o, v, dom, before, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
     r._k = k;
     // Reposition only nodes still attached here (`d` may have been replaced by the user (contenteditable), and `at` by the child's
     // own re-render). `at` is read after the child is diffed, so a node diffInternal just inserted in place is not inserted again.
@@ -260,7 +267,7 @@ function diffChildren(i, kids, svg) {
     next.push(r);
     prev = d;
   });
-  for (const o of old.values()) remove(o);
+  for (const o of old ? old.values() : was.slice(kids.length)) remove(o);
   i._kids = next;
 }
 
