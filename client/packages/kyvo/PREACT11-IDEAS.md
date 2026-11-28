@@ -67,6 +67,10 @@ latest function; a handler set to `null` stops being called; no add/remove calls
 
 ### 3. Lazy matching instead of a `Map` per element (adopted, then removed)
 
+**Update, 2026-11-28:** a smaller form is back in `core.js` (+34 B), together with removing departing children before the
+rest are placed (+44 B). The second is why it stayed: without `moveBefore` (Safari), removing a row moved every later one,
+which dropped focus and fired blur.
+
 **Update:** removed again after the js-framework-benchmark run. It bought a 10-15% gain on large *plain* (unmemoized) lists and nothing with `memo`, at 4x
 CPU slowdown, or with a virtualized list (about 60 rows), for +102 B. It also did not help the benchmark's swap and remove cases, whose cost is the
 cursor moving every row after the change. The cursor recomputation (`at`, read after the child is diffed) and `moveBefore` stay. Back to a `Map`
