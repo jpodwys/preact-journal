@@ -303,6 +303,33 @@ describe('a changed key replaces what is there, with or without an element aroun
   });
 });
 
+describe('removing children', () => {
+  const log = [];
+  const Row = (props, ctx) => { ctx.mount(() => () => log.push('unmount ' + props.id)); if (props.boom) throw new Error('boom'); return <li>{props.id}</li>; };
+  const view = (ids, boom) => <ul>{ids.map(id => <Row key={id} id={id} boom={id === boom} />)}</ul>;
+
+  for (const [name, after] of [['the first', 'bcd'], ['a middle', 'abd'], ['several', 'bd'], ['all but a new one', 'z']]) {
+    it(`removing ${name} row leaves the others in place and cleans up once`, () => {
+      log.length = 0;
+      const host = mount(view([...'abcd']));
+      const before = new Map([...host.querySelectorAll('li')].map(li => [li.textContent, li]));
+      render(view([...after]), host);
+      expect([...host.querySelectorAll('li')].map(li => li.textContent).join('')).to.equal(after);
+      for (const li of host.querySelectorAll('li')) if (before.has(li.textContent)) expect(li).to.equal(before.get(li.textContent));
+      expect(log.sort()).to.deep.equal([...'abcd'].filter(id => !after.includes(id)).map(id => 'unmount ' + id));
+    });
+  }
+
+  it('a throw after rows were removed does not remove them, or run their cleanup, again', () => {
+    log.length = 0;
+    const host = mount(view([...'abcd']));
+    expect(() => render(view([...'bcd'], 'c'), host)).to.throw('boom');
+    render(view([...'bcd']), host);
+    expect([...host.querySelectorAll('li')].map(li => li.textContent).join('')).to.equal('bcd');
+    expect(log).to.deep.equal(['unmount a']);
+  });
+});
+
 describe('moving children', () => {
   it('a focused input in a moved row keeps focus (needs Element.moveBefore)', function () {
     if (!Element.prototype.moveBefore) return this.skip();

@@ -249,15 +249,22 @@ function diffChildren(i, kids, svg) {
   const dom = i._dom, was = i._kids, next = [];
   let prev, old;
   kids.forEach((v, j) => {
-    const k = keyOf(v, j), before = prev ? prev.nextSibling : dom.firstChild;
+    const k = keyOf(v, j);
     // The usual case: the old child for this key is at this position. At the first one that is not, map the rest by key;
     // every earlier position matched, so the unmatched old children are exactly those from here on.
     let o = was[j];
     if (old || !o || o._k !== k) {
-      old ||= new Map(was.slice(j).map(x => [x._k, x]));
+      if (!old) {
+        old = new Map(was.slice(j).map(x => [x._k, x]));
+        // Take out what is going away now: left in place, it would sit in front of every row after it and force each to move.
+        const keep = new Set(kids.map(keyOf));
+        // The instance's own list drops them too, so a child that throws below leaves it describing what is on the page.
+        i._kids = was.filter(x => keep.has(x._k) || (remove(x), old.delete(x._k), false));
+      }
       o = old.get(k);
       old.delete(k);
     }
+    const before = prev ? prev.nextSibling : dom.firstChild;
     const r = diffInternal(o, v, dom, before, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
     r._k = k;
     // Reposition only nodes still attached here (`d` may have been replaced by the user (contenteditable), and `at` by the child's
