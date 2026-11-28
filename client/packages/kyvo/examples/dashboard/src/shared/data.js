@@ -114,12 +114,14 @@ function _view() {
       if (f && !u.symL.includes(f) && !u.nameL.includes(f)) continue;
       ids.push(k);
     }
-    fKey = fk; fIds = ids; vKey = '';
+    fKey = fk; fIds = ids; vKey = ''; vIds = null;     // a different set of rows: start the sort over
   }
   const vk = (cfg.sortMs ? app.sortRev : app.rev) + '|' + app.sortKey + '|' + app.sortDir + '|' + fk;
   if (vk !== vKey) {
-    const key = app.sortKey, dir = app.sortDir, Qa = quotes(), ids = fIds.slice();
-    if (FIELD_SORT[key]) ids.sort((a, b) => (U[a][key] < U[b][key] ? -dir : U[a][key] > U[b][key] ? dir : 0));
+    // Start from the last result. Little moves between updates, and sorting nearly sorted input is far cheaper.
+    // Every comparison ends in `a - b`, so the order does not depend on where the sort started.
+    const key = app.sortKey, dir = app.sortDir, Qa = quotes(), ids = (vIds || fIds).slice();
+    if (FIELD_SORT[key]) ids.sort((a, b) => (U[a][key] < U[b][key] ? -dir : U[a][key] > U[b][key] ? dir : a - b));
     else ids.sort((a, b) => (Qa[b][key] - Qa[a][key]) * -dir || a - b);
     vKey = vk; vIds = ids;
   }
