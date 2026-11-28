@@ -19,7 +19,7 @@
   const iter = +(q.get('iter') || 3), scroll = +(q.get('scroll') || 0);
   const defaults = { 1: { N: 40, rate: 200, applyMs: -1 }, 2: { N: 1000, rate: 2000, applyMs: 100 }, 3: { N: 5000, rate: 5000, applyMs: 100 }, 4: { N: 25000, rate: 20000, applyMs: 100 } }[iter];
   const opts = { ...defaults };
-  for (const k of ['N', 'rate', 'applyMs', 'sortMs', 'pinned', 'tiles', 'charts', 'tapeRows', 'gridH', 'stats', 'market', 'sectors', 'movers', 'book']) if (q.has(k)) opts[k] = +q.get(k);
+  for (const k of ['N', 'rate', 'applyMs', 'sortMs', 'pinned', 'tiles', 'charts', 'tapeRows', 'gridH', 'stats', 'market', 'sectors', 'movers', 'book', 'spark']) if (q.has(k)) opts[k] = +q.get(k);
   for (const k of ['strategy', 'sortKey']) if (q.has(k)) opts[k] = q.get(k);
 
   const link = n => `<a href="?iter=${n}" class="${n === iter ? 'on' : ''}">${['1 Board', '2 Market', '3 Dashboard', '4 Terminal'][n - 1]}</a>`;

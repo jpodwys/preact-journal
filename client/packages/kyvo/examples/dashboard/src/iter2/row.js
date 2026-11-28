@@ -13,7 +13,7 @@ export const spark = (data, up, w = 80, hgt = 20) => {
 };
 
 // Depends on its props alone (and the stable `select` action).
-export const Row = ({ q, u, y, sel }) => (
+export const Row = ({ q, u, y, sel, chart = true }) => (
   <div class={'row' + (sel ? ' sel' : '')} style={`transform:translateY(${y}px)`} onClick={() => select(u.i)}>
     <span class="c sym">{u.sym}</span>
     <span class="c name">{u.name}</span>
@@ -22,6 +22,6 @@ export const Row = ({ q, u, y, sel }) => (
     <span class={'c num ' + dirClass(q.chg)}>{signed(q.chg)}</span>
     <span class={'c num ' + dirClass(q.pct)}>{signed(q.pct)}%</span>
     <span class="c num">{compact(q.vol)}</span>
-    <span class="c spark">{spark(q.hist, q.chg >= 0)}</span>
+    {chart && <span class="c spark">{spark(q.hist, q.chg >= 0)}</span>}
   </div>
 );

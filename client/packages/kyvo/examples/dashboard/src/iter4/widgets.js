@@ -4,12 +4,12 @@ import { Row } from '../iter2/row.js';
 import { signed } from '../shared/fmt.js';
 
 // A pinned table that is deliberately NOT virtualized: every row is always rendered.
-export const Pinned = ({ ids }) => {
+export const Pinned = ({ ids, chart }) => {
   const Q = quotes();
   return (
     <div class="pinned">
       <h3>Pinned ({ids.length})</h3>
-      <div class="grid-space" style={`height:${ids.length * 24}px`}>{ids.map((id, k) => <Row key={id} q={Q[id]} u={U[id]} y={k * 24} sel={id === app.selected} />)}</div>
+      <div class="grid-space" style={`height:${ids.length * 24}px`}>{ids.map((id, k) => <Row key={id} q={Q[id]} u={U[id]} y={k * 24} sel={id === app.selected} chart={chart} />)}</div>
     </div>
   );
 };

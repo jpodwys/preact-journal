@@ -23,7 +23,7 @@ const App = () => (
       {cfg.on.movers ? <Movers /> : null}
       <Tape rows={cfg.tapeRows} />
       {cfg.on.book ? <Book /> : null}
-      <Pinned ids={cfg.pinned} />
+      <Pinned ids={cfg.pinned} chart={cfg.chart} />
     </div>
   </div>
 );
@@ -33,7 +33,7 @@ export function start(opts) {
   init(o);
   app.sortKey = o.sortKey; app.sortDir = -1;
   const { sortKey, ...rest } = o;
-  cfg = { on: { stats: o.stats !== 0, market: o.market !== 0, sectors: o.sectors !== 0, movers: o.movers !== 0, book: o.book !== 0 }, gridH: o.gridH, tapeRows: o.tapeRows, pinned: range(o.pinned), tiles: U.map(u => u.i).sort((a, b) => U[b].cap - U[a].cap).slice(0, o.tiles), charts: range(o.charts) };
+  cfg = { on: { stats: o.stats !== 0, market: o.market !== 0, sectors: o.sectors !== 0, movers: o.movers !== 0, book: o.book !== 0 }, chart: o.spark !== 0, gridH: o.gridH, tapeRows: o.tapeRows, pinned: range(o.pinned), tiles: U.map(u => u.i).sort((a, b) => U[b].cap - U[a].cap).slice(0, o.tiles), charts: range(o.charts) };
   track(cfg.charts);
   render(<App />, document.getElementById('app'));
   startBook(30, 250);

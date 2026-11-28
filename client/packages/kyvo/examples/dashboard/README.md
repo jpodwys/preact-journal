@@ -1,64 +1,54 @@
-# Dashboard: how far does brute force go?
+# Dashboard: how far does kyvo stay smooth?
 
-A simulated real-time stock dashboard in four iterations of increasing size, used to find where kyvo's re-render-everything
-design stops being enough. It imports `core.js` and `helpers.js` from this package, so it always runs the current framework.
+A simulated live stock dashboard, loaded until the page stops feeling smooth. It uses this package's `core.js` and
+`helpers.js`, so it always tests the current kyvo.
 
-    PROD=1 node build.js app && open index.html   # then pick an iteration; every knob is in the URL
-    node measure.js                               # render times for all four (node measure.js 4: 4x CPU slowdown)
-    npm run test:dashboard                        # from the repo root: every iteration boots and updates
+    PROD=1 node build.js app && open index.html   # try it; pick a dashboard and turn the knobs
+    node measure.js                               # time the four dashboards (add 4 for a 4x CPU slowdown)
+    node measure.js limits                        # find the limits below (about 10 minutes)
 
-| Iteration | Symbols | What it adds |
+## Smooth up to about
+
+**Smooth** means a typical render takes under 16.7 ms (one frame at 60 fps), the page holds at least 58 fps and it keeps
+up with its data.
+
+| | Full speed | 4x CPU slowdown |
 |---|---|---|
-| 1 Board | 40 | a plain table, every row rendered |
-| 2 Market | 1,000 | virtual scrolling, sparklines, sortable live columns, debounced filter, throttled ingest |
-| 3 Dashboard | 5,000 | stats bar, watchlist cards, movers, trade tape, order book, sector bars |
-| 4 Terminal | 25,000 | a live-sorted 25k-row grid, a 100-row table that is not virtualized, a 600-tile heatmap, 12 charts, a 300-row tape |
+| Table rows on screen, text only | 1,900 | 690 |
+| Table rows on screen, each with a sparkline | 810 | 380 |
+| Heatmap tiles on screen | 5,000 | 2,300 |
+| Symbols in a live-sorted, scrolling grid | 88,000 | 25,000 |
+| Store writes a second | 1,800,000 | 280,000 |
 
-## What the load test found
+- Rows and tiles are all rendered (no virtual scrolling) and measured on their own, with prices changing 10 times a second.
+- The sorted grid renders only the visible rows. Its market gets busier as it grows (0.8 price changes a second per symbol).
+- Writes are one per price change with no batching, over 1,000 symbols.
 
-The four iterations as built, measured with `node measure.js` on an M4 Mac mini in headless Chrome:
+## The four dashboards
 
-| Iteration | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| Median render, full speed (ms) | 1.2 | 4.6 | 6.4 | 15.5 |
-| Frames per second, full speed | 60 | 60 | 60 | 60 |
-| Median render, 4x CPU slowdown (ms) | 0.8 | 4.8 | 9.9 | 43.3 |
-| Frames per second, 4x CPU slowdown | 60 | 60 | 60 | 39 |
+| Dashboard | What it adds | Full speed | 4x CPU slowdown |
+|---|---|---|---|
+| 1 Board, 40 symbols | a plain table | 1 ms, 60 fps | 1 ms, 60 fps |
+| 2 Market, 1,000 symbols | virtual scrolling, sparklines, sorting, filtering | 5 ms, 60 fps | 5 ms, 60 fps |
+| 3 Dashboard, 5,000 symbols | stats, watchlist, movers, trade tape, order book | 5 ms, 60 fps | 10 ms, 60 fps |
+| 4 Terminal, 25,000 symbols | a live-sorted 25k-row grid, 100 more rows, 600 tiles, 12 charts, a 300-row tape | 15 ms, 60 fps | 43 ms, 39 fps |
 
-Frames per second can stay high while a render overruns a frame: from iteration 2 on, data arrives every 100 ms, so only
-some frames have a render in them. Render time shows the cost sooner.
+Times are a typical render.
 
-The findings below come from loading the dashboard harder, on the same machine.
+## What to know
 
-- **Write rate is not the problem:** kyvo renders at most once per animation frame, however many writes arrive. What
-  costs is the work around each write, such as copying a large array. Iteration 3 with 25,000 symbols and 100,000 ticks
-  a second was 72% busy at 58 fps writing the store on every tick, and 16% busy at 60 fps collecting ticks and writing every
-  100 ms.
-- **The app's own O(N) derived data breaks first.** Derived data here means what the app computes from the symbols before
-  anything can be drawn: the filtered and sorted grid, the market totals, the top movers and the sector averages. Each
-  looks at every symbol, so its cost grows with the data even though the number of rows on screen does not. It is plain
-  JavaScript that would cost the same under any rendering library.
-  - It is already cached until its inputs change. With live prices they change on every batch, so it is redone each time.
-  - The sort of 25,000 rows is the largest piece. It starts from its previous result, which is far cheaper than sorting
-    from scratch while little moves.
-  - In iteration 4, derived data is still roughly a quarter to a third of a render. The rest is components, diffing and
-    DOM writes, then the browser's style and layout.
-  - An app that needs more room can recompute less often (the `resort` setting re-sorts at most every so often; frames
-    that do sort are still slow), or find only the rows it will show instead of sorting them all.
-- **kyvo's own limit is rendered DOM nodes.** Every render re-runs every component on screen and compares every element,
-  so the cost follows what is rendered, not how much data there is. Measured with the live grid and the other panels
-  switched off, here is about the most that still renders within one 60 fps frame (16.7 ms, typical render):
+- **kyvo's limit is what's on screen.** Every render re-runs and compares everything rendered. Virtual scrolling keeps
+  that small however much data there is.
+- **Your own data work can run out first.** Sorting and totalling every symbol is plain JavaScript, and live data forces it
+  to be redone. Here the sorted grid's limit comes from the sort. To go further, recompute less often (the `resort` knob)
+  or work out only the rows you will show.
+- **Writes are cheap.** However many arrive, kyvo renders at most once a frame. What can cost is the work around each
+  write, such as copying a large array, so collect fast data and write it in batches.
+- **`memo` is for one case:** long lists of rows that mostly don't change. It isn't used here; see
+  [MEMO.md](../../MEMO.md).
 
-  | | Full speed | 4x CPU slowdown |
-  |---|---|---|
-  | Table rows, each with a sparkline (about 11 elements) | 1,000 (16 ms, 60 fps) | 300 (14 ms, 60 fps) |
-  | Heatmap tiles (about 3 elements) | 6,000 (16 ms, 57 fps) | 2,000 (16 ms, 59 fps) |
+---
 
-  Past that the page still works, with renders that take more than a frame: 3,000 rows took 32 ms (50 fps) at full speed and
-  123 ms (13 fps) at 4x. The figures include the components' own work and the browser's style and layout, not only kyvo's
-  diffing. To repeat them, open iteration 4 with
-  `N=10000&rate=5000&market=0&stats=0&movers=0&sectors=0&book=0&charts=0&tapeRows=0` and set `pinned` (rows) or `tiles`.
-- **`memo` helps only large lists of pure rows that mostly do not change,** and does nothing for derived data. This copy of
-  the dashboard has none; [MEMO.md](../../MEMO.md) has the recipe and its measurements.
-
-Not measured: paint, real phones, parsing real network data.
+Measured on an M4 Mac mini in headless Chrome with a production build. The 4x slowdown imitates a slower processor; it is
+not a real phone. Drawing pixels (paint) isn't counted. Expect timings to vary by a few milliseconds between runs, and
+limits by 10 to 20%.
