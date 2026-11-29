@@ -1,0 +1,50 @@
+:root { --line: #d9dee7; --head: #f3f5f8; --text: #1b2230; --muted: #667085; --accent: #1a73e8; --bad: #b42318; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--text); font: 13px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+#app, .sheet { height: 100%; }
+.sheet { display: flex; flex-direction: column; min-width: 0; }
+button, input { font: inherit; color: inherit; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.toolbar button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--head); cursor: pointer; white-space: nowrap; }
+.toolbar label { display: flex; gap: 4px; align-items: center; }
+
+.formulabar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.formulabar input { border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; min-width: 0; }
+.namebox { width: 76px; flex: none; }
+.bar { flex: 1; }
+.fx { color: var(--muted); font-style: italic; }
+.problem { color: var(--bad); font-weight: 600; white-space: nowrap; }
+.problem.none { display: none; }
+
+.status { padding: 3px 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the grid */
+.grid { flex: 1; min-height: 0; overflow: auto; outline: none; overscroll-behavior: contain; overflow-anchor: none; }
+.canvas { position: relative; overflow: clip; }  /* the wide editor must not make the sheet scroll further; not "hidden", which would unstick the headers */
+.colheads { position: sticky; top: 0; z-index: 3; height: 24px; background: var(--head); border-bottom: 1px solid var(--line); }
+.corner { position: sticky; left: 0; z-index: 1; width: 48px; height: 23px; background: var(--head); border-right: 1px solid var(--line); }
+.colhead { position: absolute; top: 0; width: 88px; height: 23px; line-height: 23px; text-align: center; color: var(--muted); border-right: 1px solid var(--line); }
+.rowheads { position: sticky; left: 0; z-index: 2; width: 48px; height: calc(100% - 24px); background: var(--head); border-right: 1px solid var(--line); }
+.rowhead { position: absolute; left: 0; width: 47px; height: 24px; line-height: 23px; text-align: center; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--line); }
+.colhead.on, .rowhead.on { background: #dbe8fd; color: var(--accent); }
+.row { position: absolute; left: 0; height: 24px; }
+.cell { position: absolute; top: 0; width: 88px; height: 24px; padding: 0 6px; line-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: cell; user-select: none; }
+.cell.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cell.err { color: var(--bad); background: #fef3f2; text-align: center; }
+
+/* the editor sits over the active cell: an empty outline until it is being typed into */
+.editor { position: absolute; z-index: 1; width: 88px; height: 24px; margin: 0; padding: 0 5px; border: 2px solid var(--accent); border-radius: 0; background: transparent; color: transparent; caret-color: transparent; outline: none; pointer-events: none; }
+.editor.editing { width: 176px; background: #fff; color: inherit; caret-color: auto; pointer-events: auto; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+
+/* phone: bigger touch targets, 16px inputs so the browser does not zoom into them */
+@media (max-width: 500px) {
+  .toolbar { gap: 4px; padding: 6px; }
+  .toolbar button { padding: 7px 8px; }
+  .formulabar { padding: 4px 6px; }
+  .formulabar input, .editor { font-size: 16px; }
+  .formulabar input { height: 34px; }
+  .namebox { width: 68px; }
+  .fx { display: none; }
+  .problem { max-width: 90px; overflow: hidden; font-size: 11px; }
+}

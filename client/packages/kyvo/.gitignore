@@ -9,3 +9,4 @@ examples/splitting/test/bundle.spec.js
 examples/dashboard/dist/
 examples/gallery/dist/
 examples/gallery/test/bundle.spec.js
+examples/spreadsheet/dist/

@@ -8,6 +8,8 @@ tap. It uses this package's `core.js` and `helpers.js`, so it always tests the c
 - **A realistic screen is easy.** A virtualized list of 10,000 items scrolls at 60 fps on a Pixel 9, about 2 ms a render.
 - **Without virtualizing, a few hundred live rows are still smooth** on that phone, and about a thousand on a computer.
 - **Stress it far enough and it gives out,** at the sizes below. Your own data work is often the first thing to.
+- **A virtualized spreadsheet is smooth too,** with recalculation rather than rendering as the main cost of an edit
+  (see [below](#a-spreadsheet)).
 
 ## Run it
 
@@ -60,6 +62,20 @@ up with its data.
 
 Times are a typical render. On a phone the panels stack in one column and the columns narrow; the same elements are
 rendered.
+
+## A spreadsheet
+
+[examples/spreadsheet](../spreadsheet/README.md) is 10,000 rows by 100 columns with 40,000 formulas, virtualized both
+ways.
+
+| | This computer | Pixel 9 |
+|---|---|---|
+| Scrolling, a whole new screen a frame | 60 fps, 5 ms per render (95th percentile) | 60 fps, 9 ms |
+| An edit that changes 10,000 cells, until rendered | 18 ms, 13 ms of it recalculating | 19 ms, 16 ms of it recalculating |
+| Arrow key until rendered | 3 ms | 26 ms |
+
+At a 4x CPU slowdown on the computer, the whole-new-screen case drops to 38 fps. On the phone, hard flings can move
+past the extra cells rendered around the screen.
 
 ## What to know
 

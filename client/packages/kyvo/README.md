@@ -44,8 +44,8 @@ virtualization, a few hundred live rows (240 with a sparkline, 560 of plain text
 app screens show far fewer. Details and how to repeat them: [examples/dashboard](examples/dashboard/README.md).
 
 **Use something else** when a screen must keep thousands of elements mounted and update them often. Frameworks with
-memoization or fine-grained updates go much further there. Editors, spreadsheets, very large threads and phones other than
-the one above have not been measured.
+memoization or fine-grained updates go much further there. A virtualized [spreadsheet](examples/spreadsheet/README.md)
+was smooth on the computer and the phone. Editors, very large threads and other phones have not been measured.
 
 ## Contents
 
@@ -457,6 +457,7 @@ server rendering story.
 - `examples/tasks/`: a second, different app on kyvo.
 - `examples/gallery/`: twenty-eight scenarios from a first component to small apps, each with its explanation, live demo and source.
 - `examples/dashboard/`: a live stock dashboard in four sizes and a scrolling app screen, used to measure performance on a computer and a phone (with tests and a measurement script).
+- `examples/spreadsheet/`: a 10,000 by 100 spreadsheet with formulas, virtualized on both axes, used to measure recalculation against rendering (with tests and a measurement script).
 - `examples/splitting/`: route-based code splitting with `lazy()`, lazily loaded store slices, and a real-browser check of which files are fetched (with a break-it-on-purpose check).
 - The journal app in `client/` is the main consumer, with the app's own test infrastructure in `test/` at the repo root.
 
