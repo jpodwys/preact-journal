@@ -181,12 +181,12 @@ describe('mount and cleanup ordering', () => {
     expect(log).to.deep.equal(['ref 1', 'ref 2', 'mount']);
   });
 
-  it('a render that throws drops the refs it had queued as well as its mounts', () => {
+  it('elements around a throwing component are on the page, so their refs run, once', () => {
     const log = [];
     const Bad = () => { throw new Error('render failed'); };
-    expect(() => mount(<div ref={() => log.push('stale ref')}><Bad /></div>)).to.throw('render failed');
+    expect(() => mount(<div ref={() => log.push('outer ref')}><Bad /></div>)).to.throw('render failed');
     mount(<p ref={() => log.push('good ref')} />);
-    expect(log).to.deep.equal(['good ref']);
+    expect(log).to.deep.equal(['outer ref', 'good ref']);
   });
 
   it('refs are cleared when an ancestor unmounts', () => {
@@ -424,5 +424,94 @@ describe('markup props', () => {
     expect(svg.hasAttribute('innerHTML')).to.equal(false);
     expect(svg.hasAttribute('outerHTML')).to.equal(false);
     expect(svg.children.length).to.equal(0);
+  });
+});
+
+// An error must not leave kyvo's records out of step with the page.
+describe('after a component or cleanup throws', () => {
+  let log;
+  beforeEach(() => { log = []; });
+  const part = name => (p, ctx) => {
+    ctx.mount(() => { log.push('+' + name); return () => log.push('-' + name); });
+    return <i>{name}</i>;
+  };
+  const A = part('A'), B = part('B'), C = part('C');
+  const Boom = () => { throw new Error('boom'); };
+  const T = { A, B, Boom };
+  const Own = props => { const Type = T[props.k]; return <Type />; };
+  const views = {
+    'an element child': k => { const Type = T[k]; return <div><Type /></div>; },
+    "a component's own root": k => <div><Own k={k} /></div>,
+    'the top level': k => { const Type = T[k]; return <Type />; }
+  };
+
+  for (const [where, view] of Object.entries(views)) {
+    for (const next of ['A', 'B']) {
+      it(`${where}: renders ${next} afterwards, and each cleanup runs once`, () => {
+        const host = mount(view('A'));
+        expect(() => render(view('Boom'), host)).to.throw('boom');
+        render(view(next), host);
+        expect(host.textContent).to.equal(next);
+        render(null, host);
+        const count = e => log.filter(x => x === e).length;
+        for (const name of ['A', 'B']) expect(count('-' + name), name).to.equal(count('+' + name));
+      });
+    }
+  }
+
+  it('the rest of the render still happens, with no duplicates or leftovers', () => {
+    const view = step => <div>{step === 'start' ? <A /> : <B />}{step === 'bad' ? <Boom /> : <C />}</div>;
+    const host = mount(view('start'));
+    expect(() => render(view('bad'), host)).to.throw('boom');
+    expect(host.textContent).to.equal('B');
+    render(view('good'), host);
+    expect(host.textContent).to.equal('BC');
+    render(null, host);
+    expect(log).to.deep.equal(['+A', '+C', '-A', '-C', '+B', '+C', '-B', '-C']);
+  });
+
+  it('a component that was on the page keeps what it showed, and its state', () => {
+    let s, bad = false;
+    const F = (p, ctx) => {
+      s = ctx.state({ n: 1 });
+      if (bad) throw new Error('boom');
+      return <input value={s.n} />;
+    };
+    const host = mount(<div><F /></div>);
+    const input = host.querySelector('input');
+    s.n = 2;
+    bad = true;
+    expect(() => render(<div><F /></div>, host)).to.throw('boom');
+    expect(host.querySelector('input')).to.equal(input);
+    bad = false;
+    render(<div><F /></div>, host);
+    expect(input.value).to.equal('2');
+  });
+
+  it('a component whose first render threw mounts normally once it succeeds', () => {
+    let bad = true;
+    const F = (p, ctx) => {
+      ctx.mount(() => { log.push('mount'); return () => log.push('cleanup'); });
+      if (bad) throw new Error('boom');
+      return <p>ok</p>;
+    };
+    const host = document.createElement('div');
+    expect(() => render(<F />, host)).to.throw('boom');
+    expect(log).to.deep.equal([]);
+    bad = false;
+    render(<F />, host);
+    render(null, host);
+    expect(log).to.deep.equal(['mount', 'cleanup']);
+  });
+
+  it('a cleanup that throws does not stop the render or the other cleanups', () => {
+    const Bad = (p, ctx) => { ctx.mount(() => () => { log.push('bad cleanup'); throw new Error('cleanup boom'); }); return <i>x</i>; };
+    const view = on => <div>{on ? <Bad /> : <B />}{on ? <A /> : <C />}</div>;
+    const host = mount(view(true));
+    expect(() => render(view(false), host)).to.throw('cleanup boom');
+    expect(host.textContent).to.equal('BC');
+    render(view(false), host);
+    render(null, host);
+    expect(log).to.deep.equal(['+A', 'bad cleanup', '-A', '+B', '+C', '-B', '-C']);
   });
 });

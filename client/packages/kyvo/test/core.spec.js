@@ -354,7 +354,9 @@ describe('watch()', () => {
     if (!(typeof __DEV__ === 'undefined' || __DEV__)) this.skip();
     const s = store({ a: 1 });
     const C = () => { watch(s, () => {}); return <p />; };
-    expect(() => render(<C />, document.createElement('div'))).to.throw(/during a render/);
+    const host = document.createElement('div');
+    expect(() => render(<C />, host)).to.throw(/during a render/);
+    render(null, host);   // the failed render is still the current one until removed
   });
 
   it('may be called from a ctx.state initializer, which runs once, and still throws in the body after it', () => {
@@ -371,7 +373,8 @@ describe('watch()', () => {
     render(null, host);
     if (!(typeof __DEV__ === 'undefined' || __DEV__)) return;
     const D = (props, ctx) => { ctx.state(() => ({})); watch(store({}), () => {}); return <p />; };
-    expect(() => render(<D />, document.createElement('div'))).to.throw(/during a render/);
+    expect(() => render(<D />, host)).to.throw(/during a render/);
+    render(null, host);
   });
 
   it('may be called from ctx.mount', () => {
@@ -757,14 +760,15 @@ describe('ctx.mount()', () => {
     expect(cap.errs.length).to.equal(1);
   });
 
-  it('a throwing render does not wedge later mounts, and drops its half-queued ones', () => {
+  it('a throwing component does not stop its siblings mounting, and its own mounts do not run', () => {
     const ran = [];
-    const Ok = (p, ctx) => { ctx.mount(() => { ran.push('from-failed-render'); }); return <i />; };
-    const Bad = () => { throw new Error('render failed'); };
+    const Ok = (p, ctx) => { ctx.mount(() => { ran.push('sibling'); }); return <i />; };
+    const Bad = (p, ctx) => { ctx.mount(() => { ran.push('bad'); }); throw new Error('render failed'); };
     expect(() => mount(<div><Ok /><Bad /></div>)).to.throw('render failed');
+    expect(ran).to.deep.equal(['sibling']);
     const Good = (p, ctx) => { ctx.mount(() => { ran.push('good'); }); return <p />; };
     mount(<Good />);
-    expect(ran).to.deep.equal(['good']);
+    expect(ran).to.deep.equal(['sibling', 'good']);
   });
 });
 

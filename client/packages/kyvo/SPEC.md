@@ -131,9 +131,15 @@ re-renders and is replaced only when the vnode's own value changes. (Preact 8 co
 Keyed + unkeyed children diff (DOM nodes and instances follow keys), text updated in
 place, SVG subtree via `createElementNS`, `class`, string or object `style`, boolean
 attributes, `value`/`checked` as properties, `on*` events (replaced, never duplicated),
-null/false children as empty-text placeholders, prop removal between renders. A render that
-throws must not leave the framework wedged (mounts must still drain on the next render)
-and must drop that render's half-queued mounts.
+null/false children as empty-text placeholders, prop removal between renders.
+
+### Errors
+A component that throws does not stop the render. If it was already on the page it keeps what it
+showed (and its state); a new one renders nothing, and mounts it registered before throwing do not
+run. The rest of the tree renders, and its refs and mounts run. The first error is then thrown from
+`render()` (for a scheduled render, as an uncaught error). A throwing cleanup or `ref(null)` is
+treated the same way. The failed render is still the current one: the next write renders it again.
+Errors from anywhere else in a render (an invalid tag name, say) are not contained.
 
 Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoning and measurements are in `PREACT11-IDEAS.md`):
 - **Handlers.** One listener per event name per element, installed once; the current handler lives in a table on the element. A

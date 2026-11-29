@@ -1,6 +1,6 @@
 # kyvo
 
-A tiny UI framework (1.7 KB brotli, or 2.1 KB with every helper) built on one idea: **brute force**. Any write to a store
+A tiny UI framework (1.7 KB brotli, or 2.2 KB with every helper) built on one idea: **brute force**. Any write to a store
 schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no hooks, no context, and no per-component scheduling,
 because nothing you display needs to know *what* changed. Only work that must restart does, and
@@ -193,7 +193,7 @@ ctx.mount(() => {
 Only the first render registers: the body runs every render, so an unconditional `ctx.mount(...)` (or
 `listen(...)`) is called again each time and the later calls are ignored. **`fn` closes over the first render**, so it
 must read `props.x`, not destructured names. Registering *more* mounts than the first render did throws in dev (the
-conditional-late case); it cannot see a same-count swap. An exception in one mount callback does not stop the others; the first is rethrown.
+conditional-late case); it cannot see a same-count swap. An exception in one mount callback does not stop the others; the first is rethrown. A component that throws while rendering does not stop the render either: it keeps what it showed before (nothing, if new) and the error is thrown afterwards.
 
 After each commit the framework runs **every ref first, then every mount callback** (each group in tree order, parent first),
 so a component's `ctx.mount` can use an element a ref in the same component captured (`ctx.el`), and a parent's mount sees its

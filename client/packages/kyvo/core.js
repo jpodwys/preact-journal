@@ -18,6 +18,10 @@ export function h(type, props, ...children) {
 // ---------------------------------------------------------------- scheduling
 let root, rendering, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
 
+// An error from a component or a cleanup is thrown after the render has finished (drain throws the first), not from the middle
+// of it: a render cut short would leave kyvo's records out of step with the page.
+const later = e => mountQueue.push(() => { throw e; });
+
 function schedule() {
   if (!scheduled) { scheduled = 1; requestAnimationFrame(flush); }
 }
@@ -153,7 +157,7 @@ function createDom(vnode, svg) {
     const i = Object.create(proto);
     i._vnode = vnode;
     i._props = {};
-    i._c = createDom(run(i), svg);
+    i._c = createDom(run(i) ?? '', svg);
     return i;
   }
   const s = svg || vnode.type == 'svg';
@@ -173,24 +177,31 @@ function createDom(vnode, svg) {
 }
 
 // Runs a component function; props are one live object per instance. A null/false
-// result (or an object h() did not build) becomes an empty text node.
+// result (or an object h() did not build) becomes an empty text node. Returns undefined if the component threw.
 function run(i) {
   const p = i._props, next = i._vnode.props;
   for (const k in p) if (!(k in next)) delete p[k];
   Object.assign(p, next);
   if (typeof __DEV__ === 'undefined' || __DEV__) { i._n = 0; i._u = 0; }
+  const queued = mountQueue.length;
   let out;
   i._r = 1;
-  try { out = i._vnode.type(p, i); } finally { i._r = 0; }
+  try { out = i._vnode.type(p, i); }
+  catch (e) {
+    mountQueue.length = queued;   // the mounts it registered before throwing do not run
+    later(e);
+    return;
+  }
+  finally { i._r = 0; }
   if (!i._ok) { i._ok = 1; i._n0 = i._n; }
   return (typeof out == 'object' ? out && out[V] : out || out === 0) ? out : '';
 }
 
 function unmount(i) {
-  if (i._cl) for (const f of i._cl) f();
+  if (i._cl) for (const f of i._cl) try { f(); } catch (e) { later(e); }
   if (i._kids) {
     const r = i._vnode.props.ref;
-    if (r) r(null);
+    if (r) try { r(null); } catch (e) { later(e); }
     for (const k of i._kids) unmount(k);
   }
   if (i._c) unmount(i._c);
@@ -219,7 +230,9 @@ function diffInternal(i, vnode, parent, before, svg) {
     i._vnode = vnode;
     if (typeof vnode.type == 'function') {
       const dom = rootDom(i);
-      i._c = diffInternal(i._c, run(i), dom.parentNode, dom.nextSibling, svg);
+      const out = run(i);
+      // a component that threw keeps what it was showing
+      if (out !== undefined) i._c = diffInternal(i._c, out, dom.parentNode, dom.nextSibling, svg);
     } else {
       const s = svg || vnode.type == 'svg', o = old.props.ref, n = vnode.props.ref;
       // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
