@@ -28,6 +28,11 @@ Coming from React? Read [DIFFERENCES-FROM-REACT.md](DIFFERENCES-FROM-REACT.md) f
 [SPEC.md](SPEC.md) is the normative contract (every edge case); this README is the guide. For a worked
 example see the journal app in `client/`, and for a second, different app see `examples/tasks/`.
 
+## Contents
+
+[Performance](#performance) · [Setup](#setup) · [Mental model](#mental-model) · [API](#api) · [Patterns](#patterns) · [Rules and footguns](#rules-and-footguns) ·
+[Dev vs production](#dev-vs-production) · [Types](#types) · [Testing](#testing) · [Not included](#not-included) · [Repository and tests](#repository-and-tests)
+
 ## Performance
 
 **Fast enough for real screens, and no more machinery than that takes.** kyvo re-renders everything and asks you to learn
@@ -62,11 +67,6 @@ Without virtualization, a few hundred live rows (240 with a sparkline, 560 of pl
 the phone, and about a thousand or more on the computer. Our largest dashboard, 25,000 symbols with hundreds of extra
 rows, tiles and charts, held 60 fps on the computer but dropped to 37 on the phone. If a screen must keep thousands of
 elements mounted and update them often, frameworks with memoization or fine-grained updates go much further.
-
-## Contents
-
-[Performance](#performance) · [Setup](#setup) · [Mental model](#mental-model) · [API](#api) · [Patterns](#patterns) · [Rules and footguns](#rules-and-footguns) ·
-[Dev vs production](#dev-vs-production) · [Types](#types) · [Testing](#testing) · [Not included](#not-included) · [Repository and tests](#repository-and-tests)
 
 ## Setup
 
