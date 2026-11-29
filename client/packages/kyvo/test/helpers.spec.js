@@ -460,6 +460,24 @@ describe('effect()', () => {
     expect(errors.length).to.equal(1);
   });
 
+  it('never runs for a component that has not rendered successfully', async () => {
+    const E = props => <p>{props.id}</p>;
+    const F = (props, ctx) => {
+      effect(ctx, () => { log.push('run ' + props.id); return () => log.push('undo ' + props.id); }, [props.id]);
+      if (props.bad) throw new Error('boom');
+      return <E id={props.id} />;
+    };
+    const host = document.createElement('div');
+    expect(() => render(<F id={1} bad />, host)).to.throw('boom');
+    expect(() => render(<F id={2} bad />, host)).to.throw('boom');
+    await tick();
+    expect(log).to.deep.equal([]);
+    render(<F id={3} />, host);
+    await tick();
+    render(null, host);
+    expect(log).to.deep.equal(['run 3', 'undo 3']);
+  });
+
   devOnly('throws when two effects share a name, which would silently overwrite each other', () => {
     const E = (props, ctx) => {
       effect(ctx, () => {}, [1]);

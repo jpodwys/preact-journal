@@ -51,10 +51,11 @@ export function effect(ctx, fn, deps, key = '') {
   if (!old || old.length != deps.length || deps.some((d, i) => !Object.is(d, old[i]))) {
     s.deps = deps;
     s.due = 1;
-    // A later render has no commit hook: a microtask runs once the (synchronous) render has finished.
-    if (old) queueMicrotask(run);
+    // A later render has no commit hook: a microtask runs once the (synchronous) render has finished. Only once mounted: a
+    // component that has never rendered successfully has nothing registered to clean up after it.
+    if (s.live) queueMicrotask(run);
   }
-  ctx.mount(() => { run(); return () => { s.dead = 1; if (s.undo) s.undo(); }; });
+  ctx.mount(() => { s.live = 1; run(); return () => { s.dead = 1; if (s.undo) s.undo(); }; });
 }
 
 // A component whose code arrives on first render. `load` returns a promise of the component, or of a module whose
