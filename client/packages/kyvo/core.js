@@ -106,6 +106,8 @@ const proto = {
 };
 
 // ---------------------------------------------------------------- renderer
+// setStyle and the style diff in setAttr are adapted from Preact (MIT, Copyright (c) 2015-present Jason Miller):
+// see THIRD-PARTY-NOTICES.md.
 const setStyle = (st, k, v) => (k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v));
 function setAttr(dom, name, value, old, svg) {
   if (name == 'style') {
