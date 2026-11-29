@@ -515,3 +515,12 @@ describe('after a component or cleanup throws', () => {
     expect(log).to.deep.equal(['+A', 'bad cleanup', '-A', '+B', '+C', '-B', '-C']);
   });
 });
+
+describe('a root that something else took out of the page', () => {
+  it('is still replaced when its type changes', () => {
+    const host = mount(<p>a</p>);
+    host.firstChild.remove();
+    render(<div>b</div>, host);
+    expect(host.innerHTML).to.equal('<div>b</div>');
+  });
+});

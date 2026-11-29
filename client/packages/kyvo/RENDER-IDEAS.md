@@ -1,5 +1,8 @@
 # Render optimization ideas for kyvo: built, measured, and not built
 
+**The patches here are against an older core**, with separate `createDom` and `diffInternal` functions; both are now
+one `diff`. Treat them as a description of each idea, not as something that will apply.
+
 kyvo re-renders the whole tree on every store write and diffs. That is the design, and it is fast enough for the journal (a
 root render is about 0.5 ms with 20,000 entries because `VirtualScroll` renders about 60 rows). This file records every
 idea we explored for making renders cheaper, what each cost, what it bought, and, for the ones we built, **how to put them back**.

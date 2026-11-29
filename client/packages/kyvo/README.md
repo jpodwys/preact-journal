@@ -1,6 +1,6 @@
 # kyvo
 
-A tiny UI framework (1.7 KB brotli, or 2.2 KB with every helper) built on one idea: **brute force**. Any write to a store
+A tiny UI framework (1.7 KB brotli, or 2.1 KB with every helper) built on one idea: **brute force**. Any write to a store
 schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no hooks, no context, and no per-component scheduling,
 because nothing you display needs to know *what* changed. Only work that must restart does, and

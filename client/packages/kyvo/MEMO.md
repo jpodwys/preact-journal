@@ -52,10 +52,10 @@ store, so they must NOT be memoized.
 
 ### 1. `client/packages/kyvo/core.js`: skip an unchanged memo'd vnode
 
-In `diffInternal`, as the first line inside the same-type branch (`else if (old && old.type === vnode.type) {`):
+As the first line of `diff`:
 
 ```js
-    if (old === vnode && vnode.m) return i; // a memo()'d vnode that is unchanged: skip its whole subtree
+  if (i && i._vnode === vnode && vnode.m) return i; // a memo()'d vnode that is unchanged: skip its whole subtree
 ```
 
 The `vnode.m` flag matters: the root vnode is the *same object* on every flush (`render(root[0], root[1])`),

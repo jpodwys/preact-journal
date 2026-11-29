@@ -6,6 +6,7 @@
 
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
 // was expected cannot carry this symbol, so it cannot become markup. h() checks children; run() checks what a component returns.
+// The same private symbol also keys a watcher's registration on a store and the default `ctx.state` slot.
 const V = Symbol();
 
 export function h(type, props, ...children) {
@@ -41,14 +42,12 @@ function flush() {
 }
 
 // ---------------------------------------------------------------- store
-const W = Symbol();
-
 // Shallow, set-trap-only proxy. `notify(key)` is called after every changed write.
 export function store(obj, notify) {
   let fns;
   return new Proxy(obj, {
     set(t, k, v) {
-      if (k === W) { (fns || (fns = [])).push(v); return true; }
+      if (k === V) { (fns || (fns = [])).push(v); return true; }
       const prev = t[k];
       if (Object.is(prev, v)) return true;
       if (typeof __DEV__ === 'undefined' || __DEV__) freeze(v);
@@ -66,7 +65,7 @@ export function store(obj, notify) {
 
 export const watch = (px, fn) => {
   if ((typeof __DEV__ === 'undefined' || __DEV__) && rendering) throw new Error('watch: called during a render, which adds another listener every time; call it outside components');
-  px[W] = fn;
+  px[V] = fn;
 };
 
 function freeze(v) {
@@ -79,22 +78,20 @@ function freeze(v) {
 // ---------------------------------------------------------------- ctx
 // A component's internal record IS its ctx (created from `proto`): one object per
 // instance, so `this` in the methods below is the instance. `_`-fields are internal.
-const D = Symbol();
-
 const proto = {
-  state(init, key = D) {
+  state(init, key = V) {
     if (typeof __DEV__ === 'undefined' || __DEV__) {
       const u = this._u || (this._u = new Set());
       if (u.has(key)) throw new Error('ctx.state: slot already used this render (a second unkeyed ctx.state(), or the same key twice); pass a key');
       u.add(key);
     }
-    const s = this._s || (this._s = {});
+    const s = this._s ||= {};
     if ((typeof __DEV__ === 'undefined' || __DEV__) && !s[key] && typeof init == 'function') {
       // An initializer runs once, so watch() is fine inside it: it does not count as being called during a render.
       const make = init, was = rendering;
       init = () => { rendering = 0; try { return make(); } finally { rendering = was; } };
     }
-    return s[key] || (s[key] = store(typeof init == 'function' ? init() : init, () => this._r || schedule()));
+    return s[key] ||= store(typeof init == 'function' ? init() : init, () => this._r || schedule());
   },
   mount(fn) {
     if (typeof __DEV__ === 'undefined' || __DEV__) this._n++;
@@ -149,33 +146,6 @@ const rootDom = i => i._c ? rootDom(i._c) : i._dom;
 // Children match by key; an unkeyed child's key is its position.
 const keyOf = (v, j) => v?.key ?? '#' + j;
 
-// `svg`: inside an <svg> subtree. It is passed down from the root on every render
-// (components never re-render on their own), so no node needs to remember it.
-function createDom(vnode, svg) {
-  if (typeof vnode != 'object') return { _dom: document.createTextNode(vnode), _vnode: vnode };
-  if (typeof vnode.type == 'function') {
-    const i = Object.create(proto);
-    i._vnode = vnode;
-    i._props = {};
-    i._c = createDom(run(i) ?? '', svg);
-    return i;
-  }
-  const s = svg || vnode.type == 'svg';
-  const dom = s ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type);
-  const i = { _dom: dom, _vnode: vnode, _kids: [] };
-  diffAttrs(dom, vnode.props, {}, s);
-  if (vnode.props.ref) refQueue.push(() => vnode.props.ref(dom));
-  if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(vnode.props.children);
-  vnode.props.children.forEach((c, j) => {
-    const k = createDom(c, s);
-    k._k = keyOf(c, j);
-    i._kids.push(k);
-    dom.appendChild(rootDom(k));
-  });
-  diffAttrs(dom, vnode.props, {}, s, 1);
-  return i;
-}
-
 // Runs a component function; props are one live object per instance. A null/false
 // result (or an object h() did not build) becomes an empty text node. Returns undefined if the component threw.
 function run(i) {
@@ -200,53 +170,52 @@ function run(i) {
 function unmount(i) {
   if (i._cl) for (const f of i._cl) try { f(); } catch (e) { later(e); }
   if (i._kids) {
-    const r = i._vnode.props.ref;
-    if (r) try { r(null); } catch (e) { later(e); }
+    try { i._vnode.props.ref?.(null); } catch (e) { later(e); }
     for (const k of i._kids) unmount(k);
   }
   if (i._c) unmount(i._c);
 }
 
-function remove(i, before) {
-  const dom = rootDom(i);
-  if (before == dom) before = dom.nextSibling;
+function remove(i) {
   unmount(i);
-  dom.remove(); // a no-op if a contenteditable edit already took the node out
-  return before;
+  rootDom(i).remove(); // a no-op if a contenteditable edit already took the node out
 }
 
-function diffInternal(i, vnode, parent, before, svg) {
-  const old = i && i._vnode;
-  if (typeof vnode != 'object') {
-    if (i && typeof old != 'object') {
-      // Compare with the previous VNODE, not the live DOM, so text a user has
-      // edited (contenteditable) is left alone until the virtual text changes.
-      if (old !== vnode) i._dom.nodeValue = vnode;
-      i._vnode = vnode;
-      return i;
-    }
-    // The key is compared here too: a component's result and the root have no parent list to match keys for them.
-  } else if (old && old.type === vnode.type && Object.is(old.key ?? null, vnode.key ?? null)) {
-    i._vnode = vnode;
-    if (typeof vnode.type == 'function') {
-      const dom = rootDom(i);
-      const out = run(i);
-      // a component that threw keeps what it was showing
-      if (out !== undefined) i._c = diffInternal(i._c, out, dom.parentNode, dom.nextSibling, svg);
-    } else {
-      const s = svg || vnode.type == 'svg', o = old.props.ref, n = vnode.props.ref;
-      // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
-      if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
-      diffAttrs(i._dom, vnode.props, old.props, s);
-      diffChildren(i, vnode.props.children, s);
-      diffAttrs(i._dom, vnode.props, old.props, s, 1);
-    }
-    return i;
+// The one path for creating and updating. Returns the instance for `vnode`: `i` brought up to date, or, when `i` cannot
+// become it, a new one that is first an empty shell and then updated like any other. A replaced node swaps the new one
+// into its place; a brand new one is left for the caller to insert.
+// `svg`: inside an <svg> subtree. It is passed down from the root on every render (components never re-render on their
+// own), so no node needs to remember it.
+function diff(i, vnode, svg) {
+  const text = typeof vnode != 'object';
+  let old = i && i._vnode, dead;
+  // The key is compared here too: a component's result and the root have no parent list to match keys for them.
+  if (!i || !(text ? typeof old != 'object' : old.type === vnode.type && Object.is(old.key ?? null, vnode.key ?? null))) {
+    if (i) { unmount(i); dead = rootDom(i); }
+    old = { props: {} };
+    if (text) i = { _dom: document.createTextNode(vnode) }, old = vnode;
+    else if (typeof vnode.type == 'function') i = Object.create(proto), i._props = {};
+    else i = { _dom: svg || vnode.type == 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type), _kids: [] };
   }
-  if (i) before = remove(i, before);
-  const fresh = createDom(vnode, svg);
-  parent.insertBefore(rootDom(fresh), before || null);
-  return fresh;
+  i._vnode = vnode;
+  if (text) {
+    // Compare with the previous VNODE, not the live DOM, so text a user has edited (contenteditable) is left alone
+    // until the virtual text changes.
+    if (old !== vnode) i._dom.nodeValue = vnode;
+  } else if (typeof vnode.type == 'function') {
+    const out = run(i);
+    // a component that threw keeps what it was showing; a new one shows nothing
+    if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
+  } else {
+    const s = svg || vnode.type == 'svg', o = old.props.ref, n = vnode.props.ref;
+    // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
+    if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
+    diffAttrs(i._dom, vnode.props, old.props, s);
+    diffChildren(i, vnode.props.children, s);
+    diffAttrs(i._dom, vnode.props, old.props, s, 1);
+  }
+  if (dead) dead.replaceWith(rootDom(i));
+  return i;
 }
 
 // Dev only: two children with one key cannot both be matched to a previous node, so the second would be created fresh every render.
@@ -262,6 +231,14 @@ function checkKeys(kids) {
 function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(kids);
   const dom = i._dom, was = i._kids, next = [];
+  // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
+  // it, creating and replacing lists was 15 to 50% slower.
+  if (!was.length) return void (i._kids = kids.map((v, j) => {
+    const r = diff(0, v, svg);
+    r._k = keyOf(v, j);
+    dom.appendChild(rootDom(r));
+    return r;
+  }));
   let prev, old;
   kids.forEach((v, j) => {
     const k = keyOf(v, j);
@@ -279,13 +256,12 @@ function diffChildren(i, kids, svg) {
       o = old.get(k);
       old.delete(k);
     }
-    const before = prev ? prev.nextSibling : dom.firstChild;
-    const r = diffInternal(o, v, dom, before, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
+    const r = diff(o, v, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
     r._k = k;
-    // Reposition only nodes still attached here (`d` may have been replaced by the user (contenteditable), and `at` by the child's
-    // own re-render). `at` is read after the child is diffed, so a node diffInternal just inserted in place is not inserted again.
+    // `at` is read after the child is diffed, so a node that swapped itself into place is not moved again. A new node is
+    // inserted and one already here is moved; one a user's edit (contenteditable) took out stays out.
     // moveBefore keeps focus, selection and CSS animations that a remove + insert would reset.
-    if (d !== at && d.parentNode === dom && (!at || at.parentNode === dom)) dom.moveBefore ? dom.moveBefore(d, at) : dom.insertBefore(d, at);
+    if (d !== at && (!at || at.parentNode === dom)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : (d.parentNode === dom || r !== o) && dom.insertBefore(d, at);
     next.push(r);
     prev = d;
   });
@@ -304,7 +280,11 @@ function drain() {
 
 export function render(vnode, el) {
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
-  try { el._t = diffInternal(el._t, vnode || '', el); }
+  try {
+    const t = el._t;
+    el._t = diff(t, vnode || '');
+    if (el._t !== t && !rootDom(el._t).parentNode) el.appendChild(rootDom(el._t));
+  }
   catch (e) { mountQueue = []; refQueue = []; throw e; }
   finally { if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
   root = vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
