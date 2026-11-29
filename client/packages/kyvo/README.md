@@ -31,7 +31,9 @@ example see the journal app in `client/`, and for a second, different app see `e
 ## Performance
 
 **Fast enough for real screens, and no more machinery than that takes.** kyvo re-renders everything and asks you to learn
-nothing about it: no `memo`, selectors or subscriptions. The work that matters is the ordinary kind:
+nothing about it: no `memo`, selectors or subscriptions. On a phone it scrolls a 10,000-item list and a million-cell
+spreadsheet at 60 fps. The work that matters is the ordinary kind you should follow regardless of which framework you
+select:
 
 - **Virtualize long lists.** What costs is what is rendered, not how much data there is.
 - **Batch fast data** (write it every 100 ms, not per message) and **debounce typing**.
@@ -39,13 +41,27 @@ nothing about it: no `memo`, selectors or subscriptions. The work that matters i
 
 A performance feature earns its place in kyvo only if someone using a realistic screen would notice it.
 
-On a Pixel 9, a virtualized list of 10,000 items scrolls and swipes at 60 fps, with about 2 ms per render. Without
-virtualization, a few hundred live rows (240 with a sparkline, 560 of plain text) still render within a frame. Ordinary
-app screens show far fewer. Details and how to repeat them: [examples/dashboard](examples/dashboard/README.md).
+### What the examples prove
 
-**Use something else** when a screen must keep thousands of elements mounted and update them often. Frameworks with
-memoization or fine-grained updates go much further there. A virtualized [spreadsheet](examples/spreadsheet/README.md)
-was smooth on the computer and the phone. Editors, very large threads and other phones have not been measured.
+We load-tested kyvo to find where it breaks, on an M4 Mac mini and a Pixel 9.
+
+| Example | What it proves |
+|---|---|
+| [`dashboard`](examples/dashboard/README.md), app screen | An everyday mobile screen has room to spare: a virtualized list of 10,000 items scrolls and swipes at 60 fps, about 2 ms a render on the phone. |
+| [`dashboard`](examples/dashboard/README.md), live data | Heavy live data holds up: a 5,000-symbol dashboard stays at about 60 fps on the phone and a 25,000-symbol one on the computer. The phone took 210,000 store writes a second. |
+| [`spreadsheet`](examples/spreadsheet/README.md) | Demanding interactive UI works: 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone, and an edit that changes 10,000 cells is on screen in about 20 ms. Plain app code does the memoizing. |
+| [`splitting`](examples/splitting/README.md) | Apps can grow without loading everything up front: routes and their state load on demand, checked in a real browser. |
+| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 28 scenarios, from a first component to small apps, each with its source. |
+| [`tasks`](examples/tasks/README.md) | The fiddly parts behave: row state through reorders, timers, debounced search, dialogs and cancelled fetches. |
+
+The journal app in `client/` is a whole app built on it.
+
+### Where it stops
+
+Without virtualization, a few hundred live rows (240 with a sparkline, 560 of plain text) still render within a frame on
+the phone, and about a thousand or more on the computer. Our largest dashboard, 25,000 symbols with hundreds of extra
+rows, tiles and charts, held 60 fps on the computer but dropped to 37 on the phone. If a screen must keep thousands of
+elements mounted and update them often, frameworks with memoization or fine-grained updates go much further.
 
 ## Contents
 
