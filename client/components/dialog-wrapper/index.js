@@ -16,14 +16,13 @@ const onSwitch = (userId) => {
 };
 
 export default () => {
-  const { dialogMode, dark, view, /* sort, */ userId, accounts } = app;
+  const { dialogMode, dark, /* view, sort, */ userId, accounts } = app;
   if(!dialogMode) return;
   const [entry] = selected();
 
   let markup, mode = dialogMode;
   if(dialogMode === 'menu'){
     var hasOtherAccount = loadAccounts().some(a => String(a.id) !== String(userId));
-    var notOnEntry = view !== '/entry' && view !== '/new';
     markup = (
       <ul class={`menu ${dark ? '' : 'dark-fill'}`}>
         <li class="menu-username">{accounts.find(a => a.active)?.username}</li>
@@ -32,7 +31,8 @@ export default () => {
           <span>{dark ? 'Light' : 'Dark'}</span>
         </li>
         {/* Sort order is switched off to save download size: the list is always newest first. To restore it, search for
-          "sort order is switched off" and "toggleSort", and uncomment the code and specs (the CSS has rotate90/270).
+          "sort order is switched off" and "toggleSort", and uncomment the code and specs (the CSS has rotate90/270). Both
+          this and the export item need `view` (above) and `var notOnEntry = view !== '/entry' && view !== '/new';` back.
         {notOnEntry &&
           <li onclick={toggleSort}>
             <Icon icon="back" class={sort === 'desc' ? 'rotate90' : 'rotate270'}/>
