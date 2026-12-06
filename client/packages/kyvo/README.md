@@ -299,7 +299,8 @@ const save = debounced(ctx, saveEntry, 500, String(entry.id));   // one timer pe
 
 ## Patterns
 
-**Derive local state from props** (replaces "effect on prop change" and `getDerivedStateFromProps`): plain code in the body.
+**Derive local state from props** (instead of an effect that copies props into state, or `getDerivedStateFromProps`): plain code in the body,
+which costs no extra render. Use `ctx.effect` with deps for *work* that should restart when a prop changes (a fetch, a subscription), not for state.
 
 ```jsx
 const s = ctx.state({ id: undefined, text: '' });
