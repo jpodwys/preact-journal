@@ -41,9 +41,20 @@ A value computed during render can be a keystroke behind by the time a handler r
 |---|---|
 | `useEffect(fn, [])` | `ctx.effect(fn)` |
 | `useEffect(fn, [a, b])` | `ctx.effect(fn, [a, b])` |
+| `useEffect(fn)` (no array: after every render) | no equivalent: do the work in the component body |
+| `useLayoutEffect` | `ctx.effect`, which already runs before paint |
 | remount with `key` | the same |
 
-- The list says only **when to restart**. `props.x` and store reads are current without being listed.
+- **`ctx.effect(fn)` with no list runs once, like React's `[]`, not after every render like React's no-array form.** The
+  same mistake the other way round is more likely than it sounds: a React habit of leaving the list off to "run every
+  time" does nothing here.
+- The list says only **when to restart**. `props` is one live object, so `props.x` inside an effect is the latest value,
+  not the render's (React's closures see the render's props, which is why it needs an exhaustive-deps lint). Store reads
+  are current too. A destructured name is still the render's value.
+- Timing and order differ: the effect runs right after the commit, before paint (React's `useEffect` runs after paint),
+  and effects run parent first, in tree order (React runs a child's effects before its parent's).
+- An effect that throws does not reach an error boundary: every effect runs, then the first error is rethrown from
+  `render()`. There is no strict-mode double run in development.
 - `ctx.effect` reruns just after the render commits, so state it resets can show its old value for one frame. To start
   over for a new id, use `key`.
 - Effects are matched by call order, like hooks, so never call one inside an `if`. No key is needed for a second one.

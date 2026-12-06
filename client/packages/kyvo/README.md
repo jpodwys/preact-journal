@@ -199,7 +199,7 @@ ctx.effect(() => {                                  // again when the room or th
 }, [props.roomId, app.userId]);
 ```
 
-`deps` means only "restart when these change". `props.x` and store reads are always current, so a value you merely use
+`ctx.effect(fn)` with no `deps` runs **once**, like React's `useEffect(fn, [])`; unlike React there is no "after every render" form (do that work in the body). `deps` means only "restart when these change". `props.x` and store reads are always current, so a value you merely use
 does not belong in it; a value that should restart the work and is missing fails silently. **`fn` closes over the render
 that ran it**, so a destructured name is that render's value: read `props.x` in work that outlives a render. The rerun
 happens right after the commit, in the same call as the render, so the screen already shows the new values. For state
