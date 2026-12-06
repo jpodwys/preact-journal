@@ -82,9 +82,12 @@ const queue = (s, fn, deps) => mountQueue.push(() => {
   s.d = deps;
   const u = s.u;
   s.u = 0;
-  if (u) u();
-  const r = fn();
-  s.u = typeof r == 'function' && r;
+  // A cleanup that throws still lets the new run happen; its error is rethrown once that has finished.
+  try { if (u) u(); }
+  finally {
+    const r = fn();
+    s.u = typeof r == 'function' && r;
+  }
 });
 // A component's internal record IS its ctx (created from `proto`): one object per
 // instance, so `this` in the methods below is the instance. `_`-fields are internal.
@@ -172,7 +175,11 @@ function run(i) {
   const queued = mountQueue.length;
   let out;
   i._r = 1;
-  try { out = i._vnode.type(p, i); }
+  try {
+    out = i._vnode.type(p, i);
+    // Effects are matched by position, so a render that calls fewer than the first did would hand the later ones the wrong records.
+    if ((typeof __DEV__ === 'undefined' || __DEV__) && i._ok && i._i < i._n0) throw new Error('ctx.effect: this render called fewer effects than the first (a conditional ctx.effect, or an early return before one); call them unconditionally and in the same order');
+  }
   catch (e) {
     mountQueue.length = queued;   // the effects it queued before throwing do not run; its records still say they have not
     later(e);

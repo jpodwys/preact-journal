@@ -868,4 +868,40 @@ describe('ctx.effect(): deps and position', () => {
     render(<C />, host);
     expect(log).to.deep.equal(['ran']);
   });
+
+  devOnly('dev: a render that skips an effect the first render called throws, since the ones after it would take its place', () => {
+    const C = ({ x }, ctx) => {
+      if (x) ctx.effect(() => {}, [1]);
+      ctx.effect(() => {}, [2]);
+      return <i />;
+    };
+    const host = mount(<C x />);
+    expect(() => render(<C x={false} />, host)).to.throw(/ctx\.effect/);
+  });
+
+  it('a skipped effect does not run its neighbour: effects keep their own cleanups while the order holds', () => {
+    const log = [];
+    const C = ({ a, b }, ctx) => {
+      ctx.effect(() => { log.push('A' + a); return () => log.push('undoA' + a); }, [a]);
+      ctx.effect(() => { log.push('B' + b); return () => log.push('undoB' + b); }, [b]);
+      return <i />;
+    };
+    const host = mount(<C a={1} b={1} />);
+    render(<C a={1} b={2} />, host);
+    render(null, host);
+    expect(log).to.deep.equal(['A1', 'B1', 'undoB1', 'B2', 'undoA1', 'undoB2']);
+  });
+
+  it('a cleanup that throws before a rerun does not stop the rerun; the error is still rethrown', () => {
+    const log = [];
+    const C = ({ v }, ctx) => {
+      ctx.effect(() => { log.push('run ' + v); return () => { log.push('cleanup ' + v); throw new Error('cleanup boom'); }; }, [v]);
+      return <i />;
+    };
+    const host = mount(<C v={1} />);
+    expect(() => render(<C v={2} />, host)).to.throw('cleanup boom');
+    expect(log).to.deep.equal(['run 1', 'cleanup 1', 'run 2']);
+    expect(() => render(null, host)).to.throw('cleanup boom');
+    expect(log).to.deep.equal(['run 1', 'cleanup 1', 'run 2', 'cleanup 2']);
+  });
 });
