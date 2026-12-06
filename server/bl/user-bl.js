@@ -1,15 +1,22 @@
 var bcrypt = require('bcryptjs');
 
+// Compared against when the username does not exist, so an unknown username takes as long to refuse as a wrong
+// password and response timing does not reveal which usernames exist. Same cost as createAccount's hashes.
+var DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
+
 module.exports = function(User){
   var self = this;
 
   self.attemptLogin = function({body, query, user}){
     return new Promise(function (resolve, reject){
+      // A missing or non-string username or password would make Sequelize or bcrypt throw, which answers with a 500.
+      // Refuse it like any other bad login. This does not depend on whether the username exists, so it leaks nothing.
+      var valid = v => typeof v === 'string' && v.length > 0;
+      if(!valid(body.username) || !valid(body.password)) return reject({status: 400, message: 'Invalid username/password combination'});
       User.getUserByUsername(body.username).then(function (user){
-        if(!user) return reject({status: 400, message: 'Invalid username/password combination'});
-        bcrypt.compare(body.password, user.password, function (err, res){
+        bcrypt.compare(body.password, user ? user.password : DUMMY_HASH, function (err, res){
           if(err) return reject({status: 500, message: err});
-          if(!res) return reject({status: 400, message: 'Invalid username/password combination'});
+          if(!user || !res) return reject({status: 400, message: 'Invalid username/password combination'});
           var output = {id: user.id, username: user.username};
           return resolve(output);
         });

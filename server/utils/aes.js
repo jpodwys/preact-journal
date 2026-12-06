@@ -1,6 +1,8 @@
 var crypto = require('crypto'),
   algorithm = 'aes-256-ctr',
-  IV_LENGTH = 16;
+  IV_LENGTH = 16,
+  // A 16-byte IV in hex, a colon, then the ciphertext in whole hex bytes (an odd digit makes the decipher throw).
+  FORMAT = /^[0-9a-f]{32}:(?:[0-9a-f]{2})+$/;
 
 function getKey() {
   var raw = process.env.AES_KEY;
@@ -15,19 +17,14 @@ exports.encrypt = function(text){
   return iv.toString('hex') + ':' + crypted;
 }
 
+// Returns null for anything encrypt did not produce, so a stale or tampered cookie reads as logged out
+// (a 401 the client handles) rather than throwing, which express-jwt would turn into a 500.
 exports.decrypt = function(text){
-  // Support legacy format (no IV prefix) for existing cookies
-  if(text.indexOf(':') === -1){
-    var legacyCipher = crypto.createDecipher(algorithm, process.env.AES_KEY);
-    var legacyDec = legacyCipher.update(text, 'hex', 'utf8');
-    legacyDec += legacyCipher.final('utf8');
-    return legacyDec;
-  }
+  if(typeof text !== 'string' || !FORMAT.test(text)) return null;
   var parts = text.split(':');
   var iv = Buffer.from(parts[0], 'hex');
-  var encrypted = parts[1];
   var decipher = crypto.createDecipheriv(algorithm, getKey(), iv);
-  var dec = decipher.update(encrypted, 'hex', 'utf8');
+  var dec = decipher.update(parts[1], 'hex', 'utf8');
   dec += decipher.final('utf8');
   return dec;
 }
