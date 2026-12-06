@@ -18,6 +18,8 @@ import { listen, debounced, lazy } from './helpers.js'   // userland, tree-shake
 ### `h(type, props, ...children)`
 Hyperscript / JSX factory. Returns `{ type, props: { ...props, children }, key }`.
 `children` is flattened; `null`, `undefined`, `true`, `false` become `''`, which holds the child's position (`0` is kept).
+In dev, an object that is not a vnode (a `Date`, parsed JSON) throws, as does a function child of an element (it would be drawn as
+its source text); a function child of a *component* is allowed, for render props.
 So does any object `h()` did not build: a vnode carries a private symbol, so parsed JSON shaped like a vnode is never
 rendered, whether it is passed as a child or returned by a component. The `innerHTML` and `outerHTML` props are ignored; set trusted
 HTML through a `ref`. Spreading untrusted data into **props** is still unsafe: it can choose `href`, `style` and any
@@ -68,7 +70,9 @@ changed write, in registration order, synchronously. A listener may write to the
 function Entry(props, ctx) { ... return <div/> }
 ```
 A component is `(props, ctx) => vnode`. It re-runs in full on every render. The second
-parameter is always passed; plain components just ignore it.
+parameter is always passed; plain components just ignore it. It returns an element, a string, a number, or `null`, `undefined`
+or `false` for nothing. Anything else (an array, `true`, a function, an object `h()` did not build) renders nothing in production
+and throws in dev, naming the component and what it returned; the throw is contained like any component error (see Errors).
 
 ### `props`
 One **live** object per instance. The framework copies the incoming props into the same
@@ -116,8 +120,10 @@ private state on it with their own `Symbol`.
   There is no key.
 - **Dev:** a render that calls `ctx.effect` a different number of times than the first successful render did throws: more
   (`ctx.effect: registered after the first render ...`, the conditional-late case) or fewer (`ctx.effect: this render called
-  fewer effects than the first ...`, a conditional call or an early return before one). It cannot see a same-count swap, which
-  is a known soft spot. Calling it outside a render is the "more" error. In production, once a component's first render has
+  fewer effects than the first ...`, a conditional call or an early return before one). It also throws when the effect at a
+  position has different source text than the one the first render registered there (a swap that keeps the count; the same
+  call site always has the same text, a new closure each render or not). It cannot see two different effects with identical
+  code swapped, which is harmless. Calling it outside a render is the "more" error. In production, once a component's first render has
   succeeded, a call **without `deps`** returns immediately (it is a run-once effect that already ran), so a late one is ignored;
   a call with `deps` is always compared.
 - A throwing effect (or cleanup) does not stop the others; the first error is rethrown after all have run. The run still
@@ -156,7 +162,8 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
 - **Handlers.** One listener per event name per element, installed once; the current handler lives in a table on the element. A
   new inline function on every render is a property write, not a remove + add. A handler set to `null` is a no-op.
 - **Style objects** are diffed per key (changed keys written, removed keys cleared); a string, a missing style, or a switch
-  between string and object starts from scratch. `--custom-properties` go through `setProperty`.
+  between string and object starts from scratch. `--custom-properties` go through `setProperty`. Dev builds throw when the
+  browser does not know a property name, or reads a written value back as empty (a missing unit, an invalid value).
 - **A changed key replaces** the node or instance, wherever it is: among an element's children, as a component's result, or
   at the root. Type and key must both match to keep it (`null` and `undefined` are both "no key"; keys compare with `Object.is`).
 - **Children** match their previous child by key (an unkeyed child's key is its position). A node that was just inserted in place is

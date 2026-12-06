@@ -11,6 +11,7 @@ const V = Symbol();
 
 export function h(type, props, ...children) {
   props = props || {};
+  if (typeof __DEV__ === 'undefined' || __DEV__) for (const c of children.flat(Infinity)) checkChild(type, c);
   // Anything that renders nothing becomes '' (an empty text node) rather than being dropped, so that `{cond && <X/>}` keeps
   // its position and the unkeyed siblings after it still match their previous nodes.
   return { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(c => (typeof c == 'object' ? c && c[V] : c != null && c !== !!c) ? c : '') }, key: props.key };
@@ -114,6 +115,10 @@ const proto = {
     const p = this._i++;
     if (typeof __DEV__ === 'undefined' || __DEV__) {
       if (this._ok && p >= this._n0) throw new Error('ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally');
+      // A same-count swap: the effect at this position has different code than the one the first render put there.
+      const f = String(fn), was = (this._f ||= [])[p];
+      if (was === undefined) this._f[p] = f;
+      else if (was !== f) throw new Error('ctx.effect: the effect at this position is not the one the first render registered (a conditional ctx.effect, or two swapped); call them unconditionally and in the same order');
     }
     // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
     // this method: one created in here is paid for on every call, even one that returns early.)
@@ -127,7 +132,15 @@ const proto = {
 // ---------------------------------------------------------------- renderer
 // setStyle and the style diff in setAttr are adapted from Preact (MIT, Copyright (c) 2015-present Jason Miller):
 // see THIRD-PARTY-NOTICES.md.
-const setStyle = (st, k, v) => (k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v));
+const setStyle = (st, k, v) => (typeof __DEV__ === 'undefined' || __DEV__) ? setStyleDev(st, k, v) : (k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v));
+// Dev only: the browser drops a value it cannot parse (`top: 40` without a unit, a bad colour) and does not know a misspelled name
+// (a write would just add a property to the object, so the name is checked first).
+function setStyleDev(st, k, v) {
+  const check = k[0] != '-' && v != null && v !== '';
+  if (check && !(k in st)) throw new Error(`style: the browser does not know the property ${k}`);
+  k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v);
+  if (check && st[k] === '') throw new Error(`style: the browser ignored ${k}: ${JSON.stringify(v)}${typeof v == 'number' ? ' (numbers need units: write ' + JSON.stringify(v + 'px') + ')' : ''}`);
+}
 function setAttr(dom, name, value, old, svg) {
   if (name == 'style') {
     // A string, a missing style, or a switch between string and object starts from scratch (one cssText write, so no intermediate
@@ -177,6 +190,7 @@ function run(i) {
   i._r = 1;
   try {
     out = i._vnode.type(p, i);
+    if (typeof __DEV__ === 'undefined' || __DEV__) checkResult(i._vnode.type, out);
     // Effects are matched by position, so a render that calls fewer than the first did would hand the later ones the wrong records.
     if ((typeof __DEV__ === 'undefined' || __DEV__) && i._ok && i._i < i._n0) throw new Error('ctx.effect: this render called fewer effects than the first (a conditional ctx.effect, or an early return before one); call them unconditionally and in the same order');
   }
@@ -239,6 +253,18 @@ function diff(i, vnode, svg) {
   }
   if (dead) dead.replaceWith(rootDom(i));
   return i;
+}
+
+// Dev only: what may be a child. Anything else would be dropped without a word (an object) or drawn as its source text (a function).
+function checkChild(type, c) {
+  if (c && typeof c == 'object' && !c[V]) throw new Error(`h(): ${c.constructor?.name || 'an object'} was passed as a child of ${typeof type == 'string' ? '<' + type + '>' : type.name || 'a component'}; objects are not rendered. Pass a string, a number or an element.`);
+  if (typeof c == 'function' && typeof type == 'string') throw new Error(`h(): a function was passed as a child of <${type}>; call it, or pass it as a prop.`);
+}
+
+// Dev only: what a component may return. Anything else would render nothing, or its own source text.
+function checkResult(type, out) {
+  if (out == null || out === false || typeof out == 'string' || typeof out == 'number' || (typeof out == 'object' && out[V])) return;
+  throw new Error(`${type.name || 'A component'} returned ${Array.isArray(out) ? 'an array' : out === true ? 'true' : typeof out == 'object' ? 'an object that h() did not build' : 'a ' + typeof out}; return one element, a string, a number or null. kyvo has no fragments or array returns.`);
 }
 
 // Dev only: two children with one key cannot both be matched to a previous node, so the second would be created fresh every render.

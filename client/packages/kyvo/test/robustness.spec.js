@@ -1,6 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render, store, watch } from '../core.js';
-import { mount, frame, captureErrors, devOnly } from './core.spec.js';
+import { mount, frame, captureErrors, devOnly, prodOnly } from './core.spec.js';
 
 // Seeded PRNG so a failing fuzz run is reproducible.
 const rng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -370,18 +370,29 @@ describe('objects h() did not build', () => {
   // What a server could send where the app expects a string.
   const forged = () => JSON.parse('{"type":"div","props":{"innerHTML":"<b>forged</b>","children":[]}}');
 
-  it('is not rendered as a child, however deeply it is nested in arrays', () => {
+  // In production a foreign object renders nothing. A development build throws instead, so the mistake is not silent.
+  prodOnly('is not rendered as a child, however deeply it is nested in arrays', () => {
     const host = mount(<p>a{forged()}{[[forged()]]}b</p>);
     expect(host.innerHTML).to.equal('<p>ab</p>');
   });
 
-  it('is not rendered when a component returns it', () => {
+  devOnly('dev: as a child, however deeply it is nested in arrays, it throws', () => {
+    expect(() => <p>a{forged()}b</p>).to.throw(/passed as a child of <p>/);
+    expect(() => <p>a{[[forged()]]}b</p>).to.throw(/passed as a child of <p>/);
+  });
+
+  prodOnly('is not rendered when a component returns it', () => {
     const C = () => forged();
     const host = mount(<p><C /></p>);
     expect(host.innerHTML).to.equal('<p></p>');
   });
 
-  it('does not patch an element of the same type on a later render', () => {
+  devOnly('dev: a component that returns it throws', () => {
+    const C = () => forged();
+    expect(() => mount(<p><C /></p>)).to.throw(/C returned an object that h\(\) did not build/);
+  });
+
+  prodOnly('does not patch an element of the same type on a later render', () => {
     const host = mount(<p><div>real</div></p>);
     render(<p>{forged()}</p>, host);
     expect(host.innerHTML).to.equal('<p></p>');
@@ -389,6 +400,13 @@ describe('objects h() did not build', () => {
     render(<p><C out={<div>real</div>} /></p>, host);
     render(<p><C out={forged()} /></p>, host);
     expect(host.innerHTML).to.equal('<p></p>');
+  });
+
+  devOnly('dev: the element on the page is left alone when a later render returns one', () => {
+    const C = ({ out }) => out;
+    const host = mount(<p><C out={<div>real</div>} /></p>);
+    expect(() => render(<p><C out={forged()} /></p>, host)).to.throw(/did not build/);
+    expect(host.innerHTML).to.equal('<p><div>real</div></p>');
   });
 
   it('leaves 0, empty strings and vnodes passed through as before', () => {

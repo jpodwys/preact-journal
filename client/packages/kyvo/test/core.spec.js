@@ -7,6 +7,7 @@ import { h, render, store, watch } from '../core.js';
 export const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 export const devOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
+export const prodOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it.skip : it;
 
 let hosts = [];
 export function mount(vnode) {
@@ -903,5 +904,68 @@ describe('ctx.effect(): deps and position', () => {
     expect(log).to.deep.equal(['run 1', 'cleanup 1', 'run 2']);
     expect(() => render(null, host)).to.throw('cleanup boom');
     expect(log).to.deep.equal(['run 1', 'cleanup 1', 'run 2', 'cleanup 2']);
+  });
+});
+
+describe('dev checks that catch silent mistakes', () => {
+  devOnly('a component that returns an array, true, a function or a plain object throws and names what it returned', () => {
+    const arr = () => [<a />, <b />], yes = () => true, fn = () => () => {}, obj = () => ({ x: 1 });
+    expect(() => mount(<div><Arr /></div>)).to.throw(/Arr returned an array/);
+    function Arr() { return arr(); }
+    function Yes() { return yes(); }
+    function Fn() { return fn(); }
+    function Obj() { return obj(); }
+    expect(() => mount(<div><Yes /></div>)).to.throw(/Yes returned true/);
+    expect(() => mount(<div><Fn /></div>)).to.throw(/Fn returned a function/);
+    expect(() => mount(<div><Obj /></div>)).to.throw(/Obj returned an object that h\(\) did not build/);
+  });
+
+  it('what a component may return: an element, a string, a number (0 too), null, undefined or false', () => {
+    const Zero = () => 0, Str = () => 'text', Nope = () => null, Undef = () => undefined, No = () => false, El = () => <b>x</b>;
+    const host = mount(<p><Zero /><Str /><Nope /><Undef /><No /><El /></p>);
+    expect(host.innerHTML).to.equal('<p>0text<b>x</b></p>');
+  });
+
+  devOnly('an object, a Date or a function as a child of an element throws; a function child of a component is allowed', () => {
+    expect(() => <p>{{ x: 1 }}</p>).to.throw(/Object was passed as a child of <p>/);
+    expect(() => <p>{new Date(0)}</p>).to.throw(/Date was passed as a child of <p>/);
+    expect(() => <p>{() => {}}</p>).to.throw(/function was passed as a child of <p>/);
+    const List = ({ children }) => <ul>{children[0](2)}</ul>;
+    const host = mount(<List>{n => <li>{n}</li>}</List>);
+    expect(host.innerHTML).to.equal('<ul><li>2</li></ul>');
+  });
+
+  devOnly('a style value the browser ignores throws and says why: a missing unit, a bad value, an unknown name', () => {
+    expect(() => mount(<div style={{ top: 40 }} />)).to.throw(/ignored top: 40 \(numbers need units: write "40px"\)/);
+    expect(() => mount(<div style={{ color: 'notacolor' }} />)).to.throw(/ignored color: "notacolor"/);
+    expect(() => mount(<div style={{ backgroundcolour: 'red' }} />)).to.throw(/does not know the property backgroundcolour/);
+  });
+
+  it('style values the browser accepts do not throw: units, unitless properties, 0, custom properties, null to remove', () => {
+    const host = mount(<div id="okstyle" style={{ top: '40px', opacity: 0.5, zIndex: 3, margin: 0, '--x': 'y', width: null }} />);
+    const st = host.querySelector('#okstyle').style;
+    expect([st.top, st.opacity, st.zIndex, st.margin].join(' ')).to.equal('40px 0.5 3 0px');
+    render(<div id="okstyle" style={{ top: '10px', opacity: 1 }} />, host);
+    expect(host.querySelector('#okstyle').style.opacity).to.equal('1');
+  });
+
+  devOnly('an effect swapped for a different one at the same position throws, even when the count is unchanged', () => {
+    const C = ({ flip }, ctx) => {
+      const a = () => { document.title = 'a'; }, b = () => { document.title = 'b'; };
+      ctx.effect(flip ? b : a);
+      ctx.effect(flip ? a : b);
+      return <i />;
+    };
+    const host = mount(<C />);
+    expect(() => render(<C flip />, host)).to.throw(/not the one the first render registered/);
+  });
+
+  it('an effect with the same code on every render, even as a new closure each time, is the same effect', () => {
+    const log = [];
+    const C = ({ n }, ctx) => { ctx.effect(() => { log.push('run ' + n); return () => log.push('undo ' + n); }, [n]); return <i />; };
+    const host = mount(<C n={1} />);
+    render(<C n={2} />, host);
+    render(<C n={2} />, host);
+    expect(log).to.deep.equal(['run 1', 'undo 1', 'run 2']);
   });
 });

@@ -172,7 +172,8 @@ const Entry = ({ entry, onSave }, ctx) => <div>...</div>;
 
 A component is a function `(props, ctx) => vnode`. It runs again on every render, so it must be cheap and free of
 side effects other than reading. Return `null`/`false`/`undefined` for nothing. A component returns **one** vnode
-(wrap siblings in an element); returning an array throws.
+(wrap siblings in an element). Returning anything else (an array, `true`, a function, a plain object) is a mistake: a development
+build throws and names it, and production renders nothing.
 
 - **`props`** is one **live** object per instance: the framework copies the incoming props into the same object on
   every render and deletes keys that disappeared. So a callback that outlives a render (a timer, a listener)
@@ -227,8 +228,8 @@ ctx.effect(() => {                                  // again when the room or th
   name is that render's value: read `props.x` in work that outlives a render.
 - **Order is identity.** Effects (`ctx.effect`, and `listen` and `debounced`, which are built on it) are matched by their position
   among the component's calls, so call them unconditionally and in the same order on every render: never inside an `if`, never after an
-  early return. Dev builds throw when a render calls a different number of them than the first render did; they cannot see a
-  same-count swap. Production ignores a late call without `deps`.
+  early return. Dev builds throw when a render calls a different number of them than the first render did, or when the effect at a
+  position has different code than the one the first render put there (a swap). Production ignores a late call without `deps`.
 - **Errors.** An exception in one effect or cleanup does not stop the others; the first is rethrown after the render. A component
   that throws while rendering keeps what it showed before (nothing, if it is new), its effects from that render do not run (they run
   after its next good render), and the error is thrown afterwards.
@@ -260,7 +261,8 @@ On a *component*, `ref` is an ordinary prop (the framework never calls it), so f
 - `innerHTML` and `outerHTML` are ignored, so data spread into props cannot create markup. To set HTML you trust, use a
   `ref`. Spreading untrusted data is still unsafe (it can choose `href`, `style` and any other prop): pass the fields
   you want by name. [SPREAD-SAFETY.md](SPREAD-SAFETY.md) has the gaps and a proposal.
-- `style` is a string or an object. Object values are used as-is, so numbers need units (`top: '40px'`, not `top: 40`).
+- `style` is a string or an object. Object values are used as-is, so numbers need units (`top: '40px'`, not `top: 40`). A development build throws when the browser
+  ignores a value (a missing unit, an invalid colour) or does not know a property name (a typo).
 - SVG subtrees are created in the SVG namespace automatically.
 - **Text and attributes are compared with the previous vnode, never the live DOM.** Text a user typed into a
   `contenteditable`, or a value typed into an input, is left alone by unrelated re-renders and replaced only when the
@@ -389,17 +391,18 @@ that, so re-renders never touch the text the user is typing; key the editable el
 |---|---|---|
 | Replace store values; never mutate them in place | The change is not detected, so nothing re-renders | Dev: values are deep-frozen, so it throws a `TypeError` at the line. Production: silent |
 | In long-lived callbacks (effects, timers, listeners) read `props.x`, not destructured names | You act on the value from the render that ran it, possibly forever | No |
-| `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally or after an early return | A late or skipped call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Dev: throws when a render calls a different number than the first did; not a same-count swap |
+| `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally or after an early return | A late or skipped call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Dev: throws when a render calls a different number than the first did, or when the effect at a position has different code than on the first render |
 | One unkeyed `ctx.state` per component; extra slots need a key | The second call throws | Dev only |
 | Give work that depends on a value that value in `deps` (or key the component by it) | An effect with no `deps` keeps the first render's value: it shows the old id | No |
 | In a handler, recompute from state; do not use a value computed during render | It can be a keystroke behind: two events can arrive before the next frame. Make it a function (`const errors = () => check(s)`) and call it where needed | No |
-| Numeric style values need units | The browser ignores `top: 40` | No |
-| A component returns one vnode; no fragments | Throws (a cryptic `reading 'ref'` error for arrays) | At render |
+| Numeric style values need units | The browser ignores `top: 40` | Dev: throws, naming the property (and any value the browser ignores, or a name it does not know) |
+| A component returns one element, a string, a number or null; no fragments | It renders nothing | Dev: throws, naming what it returned (an array, `true`, a function, a plain object) |
+| Children are strings, numbers and elements, not objects | An object or `Date` child is dropped; a function child of an element is drawn as its source | Dev: throws, naming it (a function child of a *component* is allowed: render props) |
 
 ## Dev vs production
 
 Define `__DEV__` as `false` for production and these are removed from the bundle entirely: deep-freezing of
-assigned store values, the duplicate-slot and effect-order checks, the duplicate-key check and the render-loop guard. The
+assigned store values, the duplicate-slot and effect-order checks, the duplicate-key check, the checks on what a component returns and what may be a child, the style check and the render-loop guard. The
 **render-loop guard**, for example: if 25 consecutive renders were each caused by a store write made *during* a render, the next
 one throws `render loop: "<key>" was written during render 25 times in a row`, naming the key. A component writing its own
 `ctx.state` during its own render never counts.
@@ -425,7 +428,7 @@ What they give you while authoring:
   Top-level assignment (`app.entries = [...app.entries, x]`) and copying methods (`slice`, `map`, spread) still type-check.
 - **Typos and wrong types:** `ctx.statee`, `s.edting`, a misspelled store field, `app.dark = 'yes'`, an unknown tag or
   attribute, `value={5}`, an event name that does not exist, and numeric styles (`top: 40` is an error: write `'40px'`).
-- **Returning an array or `true` from a component** is a type error (it throws at runtime).
+- **Returning an array or `true` from a component** is a type error (a development build also throws at runtime; production renders nothing).
 - **`watch` narrows by key:** `watch(app, (key, next) => { if (key === 'dark') next /* boolean */ })`.
 
 Things you set up once:

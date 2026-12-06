@@ -88,5 +88,7 @@ Suspense, error boundaries, portals, server rendering, developer tools. `lazy()`
 ## Fewer guard rails
 
 Development builds throw for in-place mutation of an assigned store value, duplicate keys, a second `ctx.state`
-or `debounced` under one name, a render that adds or skips a `ctx.effect`, `watch` during a render and a render loop. Other
-mistakes are silent, and there is no lint rule.
+or `debounced` under one name, a render that adds, skips or swaps a `ctx.effect`, `watch` during a render, a render loop, a
+component that returns an array or other non-element, an object as a child, and a style value the browser ignores. Other
+mistakes are silent, and there is no lint rule. The main ones: a destructured name that has gone stale in a callback, an effect
+that is missing a value from its list, and a value computed during render used in a handler.
