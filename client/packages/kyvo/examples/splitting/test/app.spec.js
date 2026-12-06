@@ -32,7 +32,7 @@ describe('Routes', () => {
     const log = [];
     const Page = ({ params }, ctx) => {
       const s = ctx.state({ first: params.id });
-      ctx.mount(() => { log.push('mount ' + s.first); return () => log.push('unmount ' + s.first); });
+      ctx.effect(() => { log.push('mount ' + s.first); return () => log.push('unmount ' + s.first); });
       return <p>{s.first}</p>;
     };
     await go('/x/1');

@@ -54,8 +54,11 @@ export interface Ctx {
   /** Persistent per-instance store. One unkeyed slot per component; extra slots need a key. */
   state<T extends object>(init: () => T, key?: string | symbol): Store<T>;
   state<T extends object>(init: T, key?: string | symbol): Store<T>;
-  /** Runs once after the first commit. A returned function runs on unmount. */
-  mount(fn: () => void | (() => void)): void;
+  /**
+   * Runs `fn` after the commit, once, or again whenever a value in `deps` changes. A returned function runs before the
+   * next run and on unmount. Identified by call position: call it unconditionally and in the same order every render.
+   */
+  effect(fn: () => void | (() => void), deps?: readonly unknown[]): void;
 }
 
 export function h(

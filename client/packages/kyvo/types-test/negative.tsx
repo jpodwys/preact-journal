@@ -1,7 +1,7 @@
 // Each line marked @ts-expect-error MUST be a type error. If one compiles, tsc reports "Unused
 // '@ts-expect-error' directive", so this file fails when a type stops catching its mistake.
 import { h, store, watch, Ctx, Component, WithChildren } from '../core';
-import { listen, debounced, lazy, effect } from '../helpers';
+import { listen, debounced, lazy } from '../helpers';
 
 interface Entry { id: number; text: string; tags: string[] }
 const app = store({ view: '/entries', dark: false, entries: [] as Entry[], user: null as { name: string } | null });
@@ -48,20 +48,18 @@ const C = (props: {}, ctx: Ctx) => {
   ctx.state({}, 5);
   // @ts-expect-error a field nobody declared on ctx (declare yours by augmenting Ctx)
   ctx.timerr = 1;
-  // @ts-expect-error mount returning a non-function value (e.g. an arrow returning setInterval's id)
-  ctx.mount(() => setInterval(() => {}, 1000));
-  // @ts-expect-error mount takes a function
-  ctx.mount('x');
+  // @ts-expect-error effect returning a non-function value (e.g. an arrow returning setInterval's id)
+  ctx.effect(() => setInterval(() => {}, 1000));
+  // @ts-expect-error effect takes a function
+  ctx.effect('x');
   // @ts-expect-error mutating a stored array held in local state
   s.draft.length = 0;
   // @ts-expect-error unknown event name for window
   listen(ctx, window, 'resizee', () => {});
   // @ts-expect-error `key` does not exist on a click event
   listen(ctx, document.body, 'click', e => e.key);
-  // @ts-expect-error effect needs its deps
-  effect(ctx, () => {});
-  // @ts-expect-error effect wants a function
-  effect(ctx, 5, []);
+  // @ts-expect-error effect deps must be an array
+  ctx.effect(() => {}, 5);
   // @ts-expect-error debounced wants a function
   debounced(ctx, 5, 100);
   // @ts-expect-error debounced's trigger takes the arguments of fn

@@ -32,8 +32,8 @@ module.exports = Object.assign(function seed(dir) {
   edit('components/virtual-scroll/index.js', "listen(ctx, window, 'resize', resized, EVENT_OPTS);", "listen(ctx, window, 'resizee', resized, EVENT_OPTS);");
   // 6. misspelled local-state field
   edit('components/entry/index.js', "{s.text}\n      </div>", "{s.txt}\n      </div>");
-  // 7. ctx.mount whose arrow accidentally returns a timer id instead of a cleanup function
-  edit('components/router/index.js', "ctx.mount(() => {\n    onRoute(", "ctx.mount(() => setInterval(() => {}, 1000)); ctx.mount(() => {\n    onRoute(");
+  // 7. ctx.effect whose arrow accidentally returns a timer id instead of a cleanup function
+  edit('components/router/index.js', "ctx.effect(() => {\n    onRoute(", "ctx.effect(() => setInterval(() => {}, 1000)); ctx.effect(() => {\n    onRoute(");
   // 8. wrong value type written to the store
   edit('js/actions/global-actions.js', "set({ dark: !app.dark, dialogMode: '' });", "set({ dark: 'toggle', dialogMode: '' });");
 }, { annotate: module.exports.annotate });

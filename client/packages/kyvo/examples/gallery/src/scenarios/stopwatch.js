@@ -4,7 +4,7 @@ function Ticker(props, ctx) {
   const s = ctx.state({ total: 0 });
 
   // Runs once, after the first render. The returned function runs when the component is removed.
-  ctx.mount(() => {
+  ctx.effect(() => {
     // Read props.step here. A destructured `step` would keep its first value forever.
     const timer = setInterval(() => { s.total += props.step; }, 1000);
     return () => clearInterval(timer);

@@ -125,7 +125,7 @@ Framework (`test/helpers.spec.js`, import `memo`, `store`, `devOnly`): these wer
 - In a keyed list, changing one row re-runs only that row (`runs` counter per id).
 - Keeps working through keyed reorders and removals.
 - Accepts a custom equality function.
-- Unmounting a memoized component still runs its `ctx.mount` cleanup.
+- Unmounting a memoized component still runs its `ctx.effect` cleanup.
 - **Pins the hazard on purpose:** a memoized component that reads a store does NOT update after `store.n = 5` (assert it still shows the old value).
 - A memoized component updates from props passed by a store-reading parent.
 - `devOnly`: throws for children and for `ctx.state`.

@@ -1,5 +1,5 @@
 import { h } from '../../../core.js';
-import { listen, debounced, effect } from '../../../helpers.js';
+import { listen, debounced } from '../../../helpers.js';
 import { tasks, visible } from './store.js';
 import { api } from './api.js';
 import {
@@ -17,7 +17,7 @@ const Badge = ({ done }) => <span class="badge">{done ? 'done' : 'open'}</span>;
 function TaskRow({ task, index, last, ids }, ctx) {
   const s = ctx.state({ editing: false, draft: '', running: false });
   const running = s.running && task.secs > 0;
-  effect(ctx, () => {
+  ctx.effect(() => {
     if (!running) return;
     const t = setInterval(() => tickTask(task.id), 1000);
     return () => clearInterval(t);
@@ -87,10 +87,10 @@ const Filters = () => (
 );
 
 // Mounted with key={id}, so a new selection is a new instance: the fetch runs from
-// mount and its cleanup cancels a stale response. No effect dependency list.
+// the effect and its cleanup cancels a stale response. No dependency list.
 function Detail({ id }, ctx) {
   const s = ctx.state({ notes: null });
-  ctx.mount(() => {
+  ctx.effect(() => {
     let alive = true;
     api.notes(id).then(n => { if (alive) s.notes = n; });
     return () => { alive = false; };

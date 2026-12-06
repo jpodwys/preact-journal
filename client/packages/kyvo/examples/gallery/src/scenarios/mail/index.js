@@ -9,7 +9,7 @@ const typing = e => e.target.matches('input, textarea');
 export default function Mail(props, ctx) {
   // The open message is part of the address, so Back and reload work.
   listen(ctx, window, 'hashchange', openFromAddress);
-  ctx.mount(openFromAddress);
+  ctx.effect(openFromAddress);
 
   // j and k step through the list, except while typing.
   listen(ctx, document, 'keydown', e => {
