@@ -207,7 +207,7 @@ copied from props, the `if` under [Patterns](#patterns) is still better: an effe
 
 An effect is identified by **its position among the component's `ctx.effect` calls** (`listen` and `debounced` are
 effects too), so call them on every render, unconditionally and in the same order, never inside an `if`. Dev builds throw
-when a later render calls more of them than the first did; they cannot see a same-count swap. An exception in one effect
+when a later render calls more of them than the first did (production ignores a late call without `deps`); they cannot see a same-count swap. An exception in one effect
 does not stop the others; the first is rethrown after the render. A component that throws while rendering does not stop
 the render either: it keeps what it showed before (nothing, if new), its effects from that render do not run, and the
 error is thrown afterwards.

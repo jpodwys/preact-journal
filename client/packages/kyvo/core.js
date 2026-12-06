@@ -76,6 +76,16 @@ function freeze(v) {
 }
 
 // ---------------------------------------------------------------- ctx
+// Queues one run of an effect after the commit (see `effect`). Kept out of the method so that calls that return early do not
+// pay for creating its closure.
+const queue = (s, fn, deps) => mountQueue.push(() => {
+  s.d = deps;
+  const u = s.u;
+  s.u = 0;
+  if (u) u();
+  const r = fn();
+  s.u = typeof r == 'function' && r;
+});
 // A component's internal record IS its ctx (created from `proto`): one object per
 // instance, so `this` in the methods below is the instance. `_`-fields are internal.
 const proto = {
@@ -97,19 +107,17 @@ const proto = {
   // changed (Object.is; a different length counts as changed). Without `deps` it runs once. A function `fn` returns runs
   // before the next run and on unmount. An effect is identified by its position among the component's calls, so call
   // them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
-  effect(fn, deps = []) {
+  effect(fn, deps) {
+    const p = this._i++;
     if (typeof __DEV__ === 'undefined' || __DEV__) {
-      if (this._ok && this._i >= this._n0) throw new Error('ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally');
+      if (this._ok && p >= this._n0) throw new Error('ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally');
     }
-    const s = (this._e ||= [])[this._i++] ||= { d: 0 }, o = s.d;
-    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) mountQueue.push(() => {
-      s.d = deps;
-      const u = s.u;
-      s.u = 0;
-      if (u) u();
-      const r = fn();
-      s.u = typeof r == 'function' && r;
-    });
+    // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
+    // this method: one created in here is paid for on every call, even one that returns early.)
+    if (this._ok && !deps) return;
+    const s = (this._e ||= [])[p] ||= { d: 0 }, o = s.d;
+    deps ||= [];
+    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) queue(s, fn, deps);
   }
 };
 
@@ -171,12 +179,12 @@ function run(i) {
     return;
   }
   finally { i._r = 0; }
-  if ((typeof __DEV__ === 'undefined' || __DEV__) && !i._ok) { i._ok = 1; i._n0 = i._i; }
+  if (!i._ok) { i._ok = 1; if (typeof __DEV__ === 'undefined' || __DEV__) i._n0 = i._i; }
   return (typeof out == 'object' ? out && out[V] : out || out === 0) ? out : '';
 }
 
 function unmount(i) {
-  if (i._e) for (const s of i._e) try { if (s.u) s.u(); } catch (e) { later(e); }
+  if (i._e) for (const s of i._e) try { if (s?.u) s.u(); } catch (e) { later(e); }   // a skipped position leaves a hole
   if (i._kids) {
     try { i._vnode.props.ref?.(null); } catch (e) { later(e); }
     for (const k of i._kids) unmount(k);

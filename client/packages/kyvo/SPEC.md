@@ -115,7 +115,9 @@ private state on it with their own `Symbol`.
   There is no key.
 - **Dev:** a later render that calls `ctx.effect` *more* times than the first render did throws
   `ctx.effect: registered after the first render ...` (the conditional-late case). It cannot see a same-count swap. This
-  is a known soft spot. Calling it outside a render is the same error in dev; in production it queues a stray run.
+  is a known soft spot. Calling it outside a render is the same error in dev. In production, once a component's first render
+  has succeeded, a call **without `deps`** returns immediately (it is a run-once effect that already ran), so a late one is
+  ignored, as `ctx.mount`'s were; a call with `deps` is always compared.
 - A throwing effect (or cleanup) does not stop the others; the first error is rethrown after all have run. The run still
   counts as having happened, so a failed effect is not retried until its deps change.
 - A component that throws while rendering queues nothing: its effects from that render are dropped, its records still say
