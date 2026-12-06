@@ -1,6 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render } from '../core.js';
-import { listen, debounced, lazy, effect } from '../helpers.js';
+import { listen, debounced, lazy } from '../helpers.js';
 import { mount, frame } from './core.spec.js';
 import { store } from '../core.js';
 
@@ -355,7 +355,7 @@ describe('effect()', () => {
   let log;
   beforeEach(() => { log = []; });
   const C = (props, ctx) => {
-    effect(ctx, () => {
+    ctx.effect(() => {
       const id = props.id;
       log.push('run ' + id);
       return () => log.push('undo ' + id);
@@ -366,7 +366,7 @@ describe('effect()', () => {
   it('runs after commit, with the element attached', () => {
     let seen;
     const E = (props, ctx) => {
-      effect(ctx, () => { seen = ctx.el && ctx.el.isConnected; }, []);
+      ctx.effect(() => { seen = ctx.el && ctx.el.isConnected; }, []);
       return <p ref={el => { ctx.el = el; }} />;
     };
     mount(<E />);
@@ -382,13 +382,11 @@ describe('effect()', () => {
 
   it('cleans up, then reruns, after the DOM shows the new value', async () => {
     const E = (props, ctx) => {
-      effect(ctx, () => { log.push('dom ' + document.querySelector('#e').textContent); return () => log.push('undo'); }, [props.id]);
+      ctx.effect(() => { log.push('dom ' + document.querySelector('#e').textContent); return () => log.push('undo'); }, [props.id]);
       return <p id="e">{props.id}</p>;
     };
     const host = mount(<E id={1} />);
     render(<E id={2} />, host);
-    expect(log).to.deep.equal(['dom 1']);
-    await tick();
     expect(log).to.deep.equal(['dom 1', 'undo', 'dom 2']);
   });
 
@@ -397,7 +395,7 @@ describe('effect()', () => {
     render(<C id={2} />, host);
     render(<C id={3} />, host);
     await tick();
-    expect(log).to.deep.equal(['run 1', 'undo 1', 'run 3']);
+    expect(log).to.deep.equal(['run 1', 'undo 1', 'run 2', 'undo 2', 'run 3']);
   });
 
   it('cleans up on unmount, and a rerun still waiting never happens', async () => {
@@ -405,13 +403,13 @@ describe('effect()', () => {
     render(<C id={2} />, host);
     render(null, host);
     await tick();
-    expect(log).to.deep.equal(['run 1', 'undo 1']);
+    expect(log).to.deep.equal(['run 1', 'undo 1', 'run 2', 'undo 2']);
   });
 
   it('[] runs once; NaN deps count as unchanged; a different length counts as changed', async () => {
     const E = (props, ctx) => {
-      effect(ctx, () => { log.push('once'); }, []);
-      effect(ctx, () => { log.push('list ' + props.list.length); }, props.list, 'list');
+      ctx.effect(() => { log.push('once'); }, []);
+      ctx.effect(() => { log.push('list ' + props.list.length); }, props.list);
       return <p />;
     };
     const host = mount(<E list={[NaN]} />);
@@ -425,7 +423,7 @@ describe('effect()', () => {
   it('follows store values as well as props, on the scheduled render', async () => {
     const s = store({ user: 'a', other: 0 });
     const E = (props, ctx) => {
-      effect(ctx, () => { log.push(s.user); }, [s.user]);
+      ctx.effect(() => { log.push(s.user); }, [s.user]);
       return <p />;
     };
     mount(<E />);
@@ -437,7 +435,7 @@ describe('effect()', () => {
   });
 
   it('ignores a returned value that is not a function', async () => {
-    const E = (props, ctx) => { effect(ctx, async () => {}, [props.id]); return <p />; };
+    const E = (props, ctx) => { ctx.effect(async () => {}, [props.id]); return <p />; };
     const host = mount(<E id={1} />);
     render(<E id={2} />, host);
     await tick();
@@ -445,25 +443,20 @@ describe('effect()', () => {
   });
 
   it('does not call a cleanup twice when the rerun throws', async () => {
-    const errors = [], prev = window.onerror;
-    window.onerror = m => { errors.push(m); return true; };
     const E = (props, ctx) => {
-      effect(ctx, () => { if (props.id > 1) throw new Error('boom'); return () => log.push('undo'); }, [props.id]);
+      ctx.effect(() => { if (props.id > 1) throw new Error('boom'); return () => log.push('undo'); }, [props.id]);
       return <p />;
     };
     const host = mount(<E id={1} />);
-    render(<E id={2} />, host);
-    await new Promise(r => setTimeout(r, 30));
-    window.onerror = prev;
+    expect(() => render(<E id={2} />, host)).to.throw('boom');
     render(null, host);
     expect(log).to.deep.equal(['undo']);
-    expect(errors.length).to.equal(1);
   });
 
   it('never runs for a component that has not rendered successfully', async () => {
     const E = props => <p>{props.id}</p>;
     const F = (props, ctx) => {
-      effect(ctx, () => { log.push('run ' + props.id); return () => log.push('undo ' + props.id); }, [props.id]);
+      ctx.effect(() => { log.push('run ' + props.id); return () => log.push('undo ' + props.id); }, [props.id]);
       if (props.bad) throw new Error('boom');
       return <E id={props.id} />;
     };
@@ -476,14 +469,5 @@ describe('effect()', () => {
     await tick();
     render(null, host);
     expect(log).to.deep.equal(['run 3', 'undo 3']);
-  });
-
-  devOnly('throws when two effects share a name, which would silently overwrite each other', () => {
-    const E = (props, ctx) => {
-      effect(ctx, () => {}, [1]);
-      effect(ctx, () => {}, [2]);
-      return <p />;
-    };
-    expect(() => mount(<E />)).to.throw(/slot already used/);
   });
 });

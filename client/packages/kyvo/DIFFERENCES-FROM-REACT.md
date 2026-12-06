@@ -26,7 +26,7 @@ destructured name stays as it was.
 
 ```jsx
 const Ticker = (props, ctx) => {
-  ctx.mount(() => {
+  ctx.effect(() => {
     const t = setInterval(() => props.onTick(props.step), 1000);   // not a destructured `step`
     return () => clearInterval(t);
   });
@@ -39,14 +39,15 @@ A value computed during render can be a keystroke behind by the time a handler r
 
 | React | kyvo |
 |---|---|
-| `useEffect(fn, [])` | `ctx.mount(fn)` |
-| `useEffect(fn, [a, b])` | `effect(ctx, fn, [a, b])` |
+| `useEffect(fn, [])` | `ctx.effect(fn)` |
+| `useEffect(fn, [a, b])` | `ctx.effect(fn, [a, b])` |
 | remount with `key` | the same |
 
 - The list says only **when to restart**. `props.x` and store reads are current without being listed.
-- `effect` reruns just after the render, so state it resets can show its old value for one frame. To start over for a
-  new id, use `key`.
-- A second `effect` or `debounced` in one component needs its own key. `listen` and `debounced` are built in.
+- `ctx.effect` reruns just after the render commits, so state it resets can show its old value for one frame. To start
+  over for a new id, use `key`.
+- Effects are matched by call order, like hooks, so never call one inside an `if`. No key is needed for a second one.
+  `listen` and `debounced` are built on it.
 
 ## Refs
 
@@ -76,6 +77,6 @@ Suspense, error boundaries, portals, server rendering, developer tools. `lazy()`
 
 ## Fewer warnings
 
-Development builds throw for in-place mutation of an assigned store value, duplicate keys, a second `ctx.state`, `effect`
-or `debounced` under one name, a late `ctx.mount`, `watch` during a render and a render loop. Other mistakes are silent,
+Development builds throw for in-place mutation of an assigned store value, duplicate keys, a second `ctx.state`
+or `debounced` under one name, a late `ctx.effect`, `watch` during a render and a render loop. Other mistakes are silent,
 and there is no lint rule.

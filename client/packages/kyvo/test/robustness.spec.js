@@ -49,7 +49,7 @@ describe('keys and identity', () => {
     const log = [];
     const C = ({ label }, ctx) => {
       const s = ctx.state({ n: label });
-      ctx.mount(() => () => log.push('cleanup ' + label));
+      ctx.effect(() => () => log.push('cleanup ' + label));
       return <p>{s.n}</p>;
     };
     const host = mount(<div><C key="a" label="a" /></div>);
@@ -133,11 +133,11 @@ describe('a render that throws', () => {
 });
 
 describe('mount and cleanup ordering', () => {
-  it('mount callbacks run parent-first, only after the whole tree is attached', () => {
+  it('effects run parent-first, only after the whole tree is attached', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.mount(() => { log.push('child'); }); return <i id="rc" />; };
+    const Child = (p, ctx) => { ctx.effect(() => { log.push('child'); }); return <i id="rc" />; };
     const Parent = (p, ctx) => {
-      ctx.mount(() => { log.push('parent sees child: ' + !!document.getElementById('rc')); });
+      ctx.effect(() => { log.push('parent sees child: ' + !!document.getElementById('rc')); });
       return <div><Child /></div>;
     };
     mount(<Parent />);
@@ -146,8 +146,8 @@ describe('mount and cleanup ordering', () => {
 
   it('cleanups run parent-first on unmount', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.mount(() => () => log.push('child')); return <i />; };
-    const Parent = (p, ctx) => { ctx.mount(() => () => log.push('parent')); return <div><Child /></div>; };
+    const Child = (p, ctx) => { ctx.effect(() => () => log.push('child')); return <i />; };
+    const Parent = (p, ctx) => { ctx.effect(() => () => log.push('parent')); return <div><Child /></div>; };
     const host = mount(<Parent />);
     render(null, host);
     expect(log).to.deep.equal(['parent', 'child']);
@@ -156,25 +156,25 @@ describe('mount and cleanup ordering', () => {
   it('a component\'s mount sees the element its own ref captured', () => {
     let seen;
     const C = (p, ctx) => {
-      ctx.mount(() => { seen = ctx.el && ctx.el.tagName; });
+      ctx.effect(() => { seen = ctx.el && ctx.el.tagName; });
       return <div ref={el => { ctx.el = el; }} />;
     };
     mount(<C />);
     expect(seen).to.equal('DIV');
   });
 
-  it('every ref runs before any mount callback (refs in tree order, then mounts in tree order)', () => {
+  it('every ref runs before any effect (refs in tree order, then effects in tree order)', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.mount(() => log.push('child mount')); return <i ref={() => log.push('child ref')} />; };
-    const Parent = (p, ctx) => { ctx.mount(() => log.push('parent mount')); return <div ref={() => log.push('parent ref')}><Child /></div>; };
+    const Child = (p, ctx) => { ctx.effect(() => log.push('child mount')); return <i ref={() => log.push('child ref')} />; };
+    const Parent = (p, ctx) => { ctx.effect(() => log.push('parent mount')); return <div ref={() => log.push('parent ref')}><Child /></div>; };
     mount(<Parent />);
     expect(log).to.deep.equal(['parent ref', 'child ref', 'parent mount', 'child mount']);
   });
 
-  it('a throwing ref does not stop the other refs or the mount callbacks; the first error is rethrown', () => {
+  it('a throwing ref does not stop the other refs or the effects; the first error is rethrown', () => {
     const log = [];
     const C = (p, ctx) => {
-      ctx.mount(() => log.push('mount'));
+      ctx.effect(() => log.push('mount'));
       return <div ref={() => { log.push('ref 1'); throw new Error('ref boom'); }}><i ref={() => log.push('ref 2')} /></div>;
     };
     expect(() => mount(<C />)).to.throw('ref boom');
@@ -196,10 +196,10 @@ describe('mount and cleanup ordering', () => {
     expect(log).to.deep.equal(['SPAN', null]);
   });
 
-  it('a write from a mount callback schedules exactly one more render', async () => {
+  it('a write from an effect schedules exactly one more render', async () => {
     const g = store({ n: 0 });
     let calls = 0;
-    const C = (p, ctx) => { calls++; ctx.mount(() => { g.n = 1; g.n = 2; }); return <p>{g.n}</p>; };
+    const C = (p, ctx) => { calls++; ctx.effect(() => { g.n = 1; g.n = 2; }); return <p>{g.n}</p>; };
     const host = mount(<C />);
     await frame();
     expect(calls).to.equal(2);
@@ -432,7 +432,7 @@ describe('after a component or cleanup throws', () => {
   let log;
   beforeEach(() => { log = []; });
   const part = name => (p, ctx) => {
-    ctx.mount(() => { log.push('+' + name); return () => log.push('-' + name); });
+    ctx.effect(() => { log.push('+' + name); return () => log.push('-' + name); });
     return <i>{name}</i>;
   };
   const A = part('A'), B = part('B'), C = part('C');
@@ -491,7 +491,7 @@ describe('after a component or cleanup throws', () => {
   it('a component whose first render threw mounts normally once it succeeds', () => {
     let bad = true;
     const F = (p, ctx) => {
-      ctx.mount(() => { log.push('mount'); return () => log.push('cleanup'); });
+      ctx.effect(() => { log.push('mount'); return () => log.push('cleanup'); });
       if (bad) throw new Error('boom');
       return <p>ok</p>;
     };
@@ -505,7 +505,7 @@ describe('after a component or cleanup throws', () => {
   });
 
   it('a cleanup that throws does not stop the render or the other cleanups', () => {
-    const Bad = (p, ctx) => { ctx.mount(() => () => { log.push('bad cleanup'); throw new Error('cleanup boom'); }); return <i>x</i>; };
+    const Bad = (p, ctx) => { ctx.effect(() => () => { log.push('bad cleanup'); throw new Error('cleanup boom'); }); return <i>x</i>; };
     const view = on => <div>{on ? <Bad /> : <B />}{on ? <A /> : <C />}</div>;
     const host = mount(view(true));
     expect(() => render(view(false), host)).to.throw('cleanup boom');

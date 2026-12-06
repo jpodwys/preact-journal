@@ -50,7 +50,7 @@ changed write, in registration order, synchronously. A listener may write to the
 ### `update` scheduling
 - `update()` is internal (not exported; export only if a real need appears).
 - It schedules **one** `requestAnimationFrame` render if none is pending. All writes in
-  a tick (handlers, watchers, mount callbacks, any store, any `ctx.state`) share it.
+  a tick (handlers, watchers, effects, any store, any `ctx.state`) share it.
 - The render is never synchronous with the write.
 - It re-renders from the root with **no props short-circuit**: every component function
   runs again even when its props are identical.
@@ -73,7 +73,7 @@ parameter is always passed; plain components just ignore it.
 One **live** object per instance. The framework copies the incoming props into the same
 object every render (and deletes keys that disappeared), so a callback that outlives a
 render reads current values via `props.x`. `children` is included.
-**Rule:** destructuring snapshots. Inside a long-lived callback (a `ctx.mount` callback,
+**Rule:** destructuring snapshots. Inside a long-lived callback (a `ctx.effect` callback,
 a timer, a listener), read `props.x`; do not use a destructured name.
 
 ### `ctx`
@@ -99,23 +99,30 @@ private state on it with their own `Symbol`.
   ```
 - Writes to the state of an unmounted instance are silent no-ops.
 
-### `ctx.mount(fn)`
-- `fn` runs once, after the first commit, with the DOM attached. If it returns a
-  function, that runs on unmount (descendants unmount with their ancestors).
-- After the whole render pass commits, **every ref runs first, then every mount callback**, each in
-  tree order (parent first). So a component's `ctx.mount` can use an element captured by a ref in the same
-  component, and that also holds for components first mounted by a state-triggered render.
-- **Only the first render registers.** The body re-runs every render, so an
-  unconditional `ctx.mount(...)` (or `listen(...)`) is called again on each render; those
-  later calls are ignored.
-- **Dev:** a later render that calls `ctx.mount` *more* times than the first render did
-  throws `ctx.mount: registered after the first render ...` (the conditional-late case).
-  It cannot see a same-count swap. This is a known soft spot.
-- A throwing mount callback does not stop the others; the first error is rethrown after
-  all have run.
+### `ctx.effect(fn, deps = [])`
+- `fn` runs after the commit of a render, with the DOM attached: after the first render, and after any later render in
+  which `deps` differs from the deps of the last run (a different length, or any `Object.is` difference). With no `deps`
+  it runs once. If it returns a function, that runs before the next run and on unmount (descendants unmount with their
+  ancestors). Anything else it returns is ignored, so an `async` function is fine.
+- After the whole render pass commits, **every ref runs first, then every effect**, each in tree order
+  (parent first). So a component's `ctx.effect` can use an element captured by a ref in the same component, and that also
+  holds for components first mounted by a state-triggered render. A rerun is part of that same step: there is no
+  microtask, and several `render()` calls in a row run the effect once per call.
+- `fn` is the closure of the render that queued the run, so it reads `props.x`, not a destructured name, in work that
+  outlives a render. `deps` says only when to restart.
+- **Identity is position.** A component's effects (`ctx.effect`, and the `listen` and `debounced` built on it) are matched
+  by the order of the calls in the body, which re-runs every render. Call them unconditionally and in the same order.
+  There is no key.
+- **Dev:** a later render that calls `ctx.effect` *more* times than the first render did throws
+  `ctx.effect: registered after the first render ...` (the conditional-late case). It cannot see a same-count swap. This
+  is a known soft spot. Calling it outside a render is the same error in dev; in production it queues a stray run.
+- A throwing effect (or cleanup) does not stop the others; the first error is rethrown after all have run. The run still
+  counts as having happened, so a failed effect is not retried until its deps change.
+- A component that throws while rendering queues nothing: its effects from that render are dropped, its records still say
+  they have not run, and they run on its next successful render.
 
 ### Refs
-`ref={el => ...}` callback refs only. Called **after commit** (before any mount callback, so the
+`ref={el => ...}` callback refs only. Called **after commit** (before any effect, so the
 element is attached and `el.focus()` works) with the element after it is created; called with `null`
 when it is removed (the last render's function). A changed function on an existing element is **not**
 called. A ref added to or removed from an existing element is called with the element or `null`.
@@ -165,18 +172,13 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
   causes a render by itself). Each `key` (a second use in one component needs one; a changing key such as an
   id works too) has its own timer and pending call. **A pending call is never lost:** on unmount it runs once,
   immediately, with the latest arguments. There is no public flush or cancel.
-- `effect(ctx, fn, deps, key?)`: runs `fn` after the first commit and again, in a microtask after the render that saw it,
-  when `deps` differs in length or in any `Object.is` comparison. The function `fn` returned runs first, and on unmount;
-  a run still pending at unmount is dropped. Several changes before it runs make one run, with the latest `fn`. Each
-  effect in a component needs its own `key` (the unkeyed one is a key too). It follows the `ctx.mount` rule: call it
-  unconditionally.
 - `lazy(load, Loading?, Failed?)`: returns a component whose code arrives on first render. `load` returns a promise of the
   component or of a module whose default export it is (`() => import('./stats.js')`; the bundler cuts the `import()` into its own
   file). The load runs once, however many instances there are. While it runs the component renders `Loading` (nothing if
   omitted); if it rejects (or `load` throws) it renders `Failed` with `{ error, retry }`, and `retry()` loads again. Once loaded it
   renders the real component with the same props and children. Each instance writes to its own `ctx.state` when the load
   settles, because a write is what schedules a render. `L.preload()` starts the load early and returns its promise.
-  The first instance's `ctx.mount` is what subscribes it to the load, so `lazy` follows the same rule as any `ctx.mount`.
+  The first instance's `ctx.effect` is what subscribes it to the load, so `lazy` follows the same rule as any `ctx.effect`.
 
 ## Actions (convention, no framework support)
 Plain module functions that import stores and services. Anything with logic (fetching, syncing,

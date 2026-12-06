@@ -1,12 +1,11 @@
 import { h } from 'kyvo/core';
-import { effect } from 'kyvo/helpers';
 
 export default function Metronome(props, ctx) {
   const s = ctx.state({ ms: 1000, beats: 0 });
 
   // A new speed needs a new timer, but the count has to carry on.
   // The returned function stops the old timer before the next one starts, and on removal.
-  effect(ctx, () => {
+  ctx.effect(() => {
     const timer = setInterval(() => s.beats++, s.ms);
     return () => clearInterval(timer);
   }, [s.ms]);

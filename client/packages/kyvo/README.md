@@ -1,10 +1,10 @@
 # kyvo
 
-A tiny UI framework (1.7 KB brotli, or 2.1 KB with every helper) built on one idea: **brute force**. Any write to a store
+A tiny UI framework (1.7 KB brotli, or 2.0 KB with every helper) built on one idea: **brute force**. Any write to a store
 schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no hooks, no context, and no per-component scheduling,
 because nothing you display needs to know *what* changed. Only work that must restart does, and
-[`effect`](#effectctx-fn-deps-key-helpers) asks you to say when.
+[`ctx.effect`](#ctxeffectfn-deps) asks you to say when.
 
 ```jsx
 import { h, render, store } from './ui/core';
@@ -178,31 +178,48 @@ Put all of a component's fields in one object. A second unkeyed call in the same
 found by key, not by call order, so conditional calls are fine. Writes schedule a render, except a write to a
 component's own state *during its own render* (so the derive-from-props pattern costs no extra render).
 
-### `ctx.mount(fn)`
+### `ctx.effect(fn, deps?)`
 
-`fn` runs once, after the first render commits and the DOM is attached. If it returns a function, that function
-runs when the component unmounts (descendants unmount with their ancestors, parent first).
+`fn` runs after a render commits and the DOM is attached. With no `deps` it runs once, after the first render. With a
+`deps` array it runs again after any render in which a value in `deps` changed (`Object.is`; a different length counts as
+changed). If `fn` returns a function, that function runs before the next run and when the component unmounts
+(descendants unmount with their ancestors, parent first). Use it for work that starts with a component or must restart:
+a timer, a socket, a subscription, a fetch.
 
 ```jsx
-ctx.mount(() => {
+ctx.effect(() => {                                  // once
   const t = setInterval(() => props.onTick(), 1000);
   return () => clearInterval(t);
 });
+
+ctx.effect(() => {                                  // again when the room or the user changes
+  const socket = open(props.roomId);
+  socket.on('message', m => props.onMessage(m));   // current without being listed
+  return () => socket.close();
+}, [props.roomId, app.userId]);
 ```
 
-Only the first render registers: the body runs every render, so an unconditional `ctx.mount(...)` (or
-`listen(...)`) is called again each time and the later calls are ignored. **`fn` closes over the first render**, so it
-must read `props.x`, not destructured names. Registering *more* mounts than the first render did throws in dev (the
-conditional-late case); it cannot see a same-count swap. An exception in one mount callback does not stop the others; the first is rethrown. A component that throws while rendering does not stop the render either: it keeps what it showed before (nothing, if new) and the error is thrown afterwards.
+`deps` means only "restart when these change". `props.x` and store reads are always current, so a value you merely use
+does not belong in it; a value that should restart the work and is missing fails silently. **`fn` closes over the render
+that ran it**, so a destructured name is that render's value: read `props.x` in work that outlives a render. The rerun
+happens right after the commit, in the same call as the render, so the screen already shows the new values. For state
+copied from props, the `if` under [Patterns](#patterns) is still better: an effect runs after the old value has been drawn.
 
-After each commit the framework runs **every ref first, then every mount callback** (each group in tree order, parent first),
-so a component's `ctx.mount` can use an element a ref in the same component captured (`ctx.el`), and a parent's mount sees its
-children's refs already set.
+An effect is identified by **its position among the component's `ctx.effect` calls** (`listen` and `debounced` are
+effects too), so call them on every render, unconditionally and in the same order, never inside an `if`. Dev builds throw
+when a later render calls more of them than the first did; they cannot see a same-count swap. An exception in one effect
+does not stop the others; the first is rethrown after the render. A component that throws while rendering does not stop
+the render either: it keeps what it showed before (nothing, if new), its effects from that render do not run, and the
+error is thrown afterwards.
+
+After each commit the framework runs **every ref first, then every effect** (each group in tree order, parent first),
+so a component's `ctx.effect` can use an element a ref in the same component captured (`ctx.el`), and a parent's effect
+sees its children's refs already set.
 
 ### Refs
 
 `ref={el => ...}` on an element. Called after commit (so the element is attached and `el.focus()` works) with the
-element when it is created, and with `null` when it is removed. All refs of a commit run before any `ctx.mount` callback.
+element when it is created, and with `null` when it is removed. All refs of a commit run before any `ctx.effect`.
 It does **not** run again on later renders, even though an inline arrow is a new function each time, so inline is fine:
 
 ```jsx
@@ -259,26 +276,6 @@ it renders `Failed` with `{ error, retry }`; `retry()` tries again, and a failur
 starts the load early (on hover, say) and returns the promise. The type of a lazy component is exactly the type of the one it loads.
 Costs about 160 B brotli in a bundle that uses it, nothing in one that does not.
 
-### `effect(ctx, fn, deps, key?)` (helpers)
-
-Runs `fn` after the first render commits, and again whenever a value in `deps` changes (`Object.is`). A function that
-`fn` returns runs before the next run and on unmount. Use it for work that must restart: a socket, a subscription, a fetch.
-
-```jsx
-effect(ctx, () => {
-  const socket = open(props.roomId);
-  socket.on('message', m => props.onMessage(m));   // current without being listed
-  return () => socket.close();
-}, [props.roomId, app.userId]);
-```
-
-`deps` means only "restart when these change". `props.x` and store reads are always current, so a value you merely use
-does not belong in it; a value that should restart the work and is missing fails silently. A destructured name is the
-value from the last run's render. `[]` runs once. A later run happens in a microtask after the render, so the screen
-already shows the new values. A second effect in one component passes a `key` (dev builds throw otherwise). Like
-`listen`, call it on every render, never inside an `if`. For state copied from props, the `if` under
-[Patterns](#patterns) is still better: an effect runs after the old value has been drawn.
-
 ### `debounced(ctx, fn, ms, key?)` (helpers)
 
 Returns a stable trigger that debounces calls to the **latest** `fn`, passing it the most recent call's arguments.
@@ -310,22 +307,22 @@ if (s.id !== props.entry.id) Object.assign(s, { id: props.entry.id, text: props.
 ```
 
 **Run work only while something exists**: render a small component only
-while the work should run; its `ctx.mount` starts it and the cleanup stops it.
+while the work should run; its `ctx.effect` starts it and the cleanup stops it.
 
 ```jsx
-{running && <Ticker onTick={tick} />}               // Ticker's mount sets the interval; its cleanup clears it
+{running && <Ticker onTick={tick} />}               // Ticker's effect sets the interval; its cleanup clears it
 {modal && <Confirm id={modal.id} />}                // Confirm's `listen` exists only while the dialog is open
 ```
 
-**Reset a whole component when an id changes** (to restart one piece of work, use `effect`): key the component by that id. A new key
-is a new instance, so its `mount` runs again and the old instance's cleanup cancels stale work (this also fixes
+**Reset a whole component when an id changes** (to restart one piece of work, give `ctx.effect` a `deps` list): key the component by that id. A new key
+is a new instance, so its effect runs again and the old instance's cleanup cancels stale work (this also fixes
 races for free).
 
 ```jsx
-<Detail key={task.id} id={task.id} />               // Detail's mount fetches; its cleanup ignores a late response
+<Detail key={task.id} id={task.id} />               // Detail's effect fetches; its cleanup ignores a late response
 ```
 
-Without the `key`, the first render's `id` stays in the `mount` closure and the details silently show the wrong
+Without the `key`, the first render's `id` stays in the effect's closure and the details silently show the wrong
 task. Nothing warns you.
 
 **Actions are plain functions** that import the store and write to it. There is no `dispatch`, `fire` or context. Keep
@@ -363,10 +360,10 @@ that, so re-renders never touch the text the user is typing; key the editable el
 | Rule | If you break it | Caught? |
 |---|---|---|
 | Replace store values; never mutate them in place | The change is not detected, so nothing re-renders | Dev: values are deep-frozen, so it throws a `TypeError` at the line. Production: silent |
-| In long-lived callbacks (`mount`, timers, listeners) read `props.x`, not destructured names | You act on the first render's value forever | No |
-| `ctx.mount`/`listen` are registered by the first render only; do not call them conditionally | A late registration is dropped | Dev: throws when a later render registers more than the first did; not a same-count swap |
+| In long-lived callbacks (effects, timers, listeners) read `props.x`, not destructured names | You act on the value from the render that ran it, possibly forever | No |
+| `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally | A late or skipped call shifts the others onto the wrong effect | Dev: throws when a later render calls more than the first did; not a same-count swap |
 | One unkeyed `ctx.state` per component; extra slots need a key | The second call throws | Dev only |
-| Re-run mount-time work by keying the component | Stale closure (shows the old id) | No |
+| Re-run once-only effect work by keying the component, or list what it depends on in `deps` | Stale closure (shows the old id) | No |
 | In a handler, recompute from state; do not use a value computed during render | It can be a keystroke behind: two events can arrive before the next frame. Make it a function (`const errors = () => check(s)`) and call it where needed | No |
 | Numeric style values need units | The browser ignores `top: 40` | No |
 | A component returns one vnode; no fragments | Throws (a cryptic `reading 'ref'` error for arrays) | At render |
@@ -374,7 +371,7 @@ that, so re-renders never touch the text the user is typing; key the editable el
 ## Dev vs production
 
 Define `__DEV__` as `false` for production and these are removed from the bundle entirely: deep-freezing of
-assigned store values, the duplicate-slot and late-mount checks, and the render-loop guard. Dev also has this
+assigned store values, the duplicate-slot and late-effect checks, and the render-loop guard. Dev also has this
 **render-loop guard**: if 25 consecutive renders were each caused by a store write made *during* a render, the next
 one throws `render loop: "<key>" was written during render 25 times in a row`, naming the key. A component writing its own
 `ctx.state` during its own render never counts.
@@ -391,7 +388,7 @@ for relative imports, with no build step and zero bytes added to the bundle (the
 
 What they give you while authoring:
 
-- **Autocomplete and checking for `ctx`, stores, helpers and JSX.** `ctx.` offers `state` and `mount`; local state and store
+- **Autocomplete and checking for `ctx`, stores, helpers and JSX.** `ctx.` offers `state` and `effect`; local state and store
   fields complete from their initial objects; `<input ` offers its real attributes and `oninput`/`onInput`; event
   handlers get a typed event (`e.currentTarget.value` on an input, `e.key` on `keydown`); `listen(ctx, window, '` completes
   window event names; style objects complete CSS properties.
@@ -429,8 +426,8 @@ Because store reads are `readonly`, data you pass down through props must be dec
 For a store the initial value shapes the type, so `store({ entry: undefined })` types `entry` as `undefined`: write
 `store(/** @type {State} */ (initial))` or `store({ entry: /** @type {Entry | undefined} */ (undefined) })` when a field starts empty.
 
-**Limits:** types cannot express the runtime rules that need execution (a destructured name in a `mount` callback is stale,
-`mount` registers only on the first render, a missing `key`), so those still rely on the dev checks and this README. A
+**Limits:** types cannot express the runtime rules that need execution (a destructured name in an effect is stale, effects are matched by call
+order, a missing `key` on a `ctx.state` slot), so those still rely on the dev checks and this README. A
 local helper that takes an untyped argument (`const set = delta => Object.assign(app, delta)`) erases the store's typing at that boundary.
 JS destructured parameters are inferred as *required*, so optional props need JSDoc (or TypeScript).
 
@@ -500,4 +497,4 @@ kyvo owes the most to [Preact](https://github.com/preactjs/preact), by Jason Mil
   [PREACT11-IDEAS.md](PREACT11-IDEAS.md).
 
 From [React](https://react.dev), which Preact itself follows: function components and `props`, JSX, keys, callback refs,
-a setup function that returns its cleanup, dependency lists in `effect`, and `lazy()`.
+a setup function that returns its cleanup, dependency lists in `ctx.effect`, and `lazy()`.

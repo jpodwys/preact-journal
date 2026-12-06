@@ -1,5 +1,4 @@
 import { h } from 'kyvo/core';
-import { effect } from 'kyvo/helpers';
 
 // Two made-up data sources. Each returns the next value.
 const FEEDS = {
@@ -13,7 +12,7 @@ export default function Chart(props, ctx) {
   const s = ctx.state({ feed: 'wave', paused: false, n: 0, values: [] });
 
   // Restarts when the feed changes or pausing is toggled. The values already drawn are kept.
-  effect(ctx, () => {
+  ctx.effect(() => {
     if (s.paused) return;
     const feed = FEEDS[s.feed];
     const timer = setInterval(() => {

@@ -101,7 +101,7 @@ const range = (from, to, fn) => {
 };
 
 export const Grid = ({ components }, ctx) => {
-  ctx.mount(() => {
+  ctx.effect(() => {
     const el = els.grid, measure = () => { app.width = el.clientWidth; app.height = el.clientHeight; };
     const watcher = new ResizeObserver(measure);
     watcher.observe(el);

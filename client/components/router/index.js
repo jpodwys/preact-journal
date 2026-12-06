@@ -25,7 +25,7 @@ function Router(props, ctx) {
   listen(ctx, document, 'click', clickListener);
   listen(ctx, window, 'popstate', () => { notify(location.pathname); nav.n++; });
   // There is one Router. `props` is its live object, so onChange is read at call time.
-  ctx.mount(() => {
+  ctx.effect(() => {
     onRoute(url => props.onChange && props.onChange(url));
     notify(location.pathname);
     return () => onRoute();

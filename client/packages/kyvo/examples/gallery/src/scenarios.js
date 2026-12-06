@@ -131,8 +131,8 @@ export const scenarios = [
     tip: 'Call watch once, outside components. It cannot be removed, and a development build throws if it is called during a render.'
   },
   {
-    stage: 'Lifecycle', id: 'stopwatch', title: 'Stopwatch', teaches: 'ctx.mount, live props', Demo: Stopwatch, files: [file('stopwatch.js', stopwatchSource)],
-    about: 'ctx.mount starts work once and cleans it up on removal. Change the step while it runs: the timer picks it up without restarting.',
+    stage: 'Lifecycle', id: 'stopwatch', title: 'Stopwatch', teaches: 'ctx.effect, live props', Demo: Stopwatch, files: [file('stopwatch.js', stopwatchSource)],
+    about: 'ctx.effect starts work once and cleans it up on removal. Change the step while it runs: the timer picks it up without restarting.',
     footgun: 'If the timer used a destructured step, it would keep adding the first value after you change it, with no error. Read props.step.'
   },
   {

@@ -29,8 +29,8 @@ export default ({ items, renderer, rowHeight }, ctx) => {
 
 	listen(ctx, window, 'resize', resized, EVENT_OPTS);
 	listen(ctx, window, 'scroll', scrolled, EVENT_OPTS);
-	// Refs run before mount callbacks, so ctx.el is set by the time this measures.
-	ctx.mount(() => { resized(); scrolled(); });
+	// Refs run before effects, so ctx.el is set by the time this measures.
+	ctx.effect(() => { resized(); scrolled(); });
 
 	let start = (s.offset / rowHeight)|0;
 	let visibleRowCount = (s.height / rowHeight)|0;

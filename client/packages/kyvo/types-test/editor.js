@@ -47,7 +47,7 @@ const lacks = (list, ...bad) => bad.every(b => !list.includes(b));
 
 console.log('completions');
 let c = names(`const C = (p: {}, ctx: Ctx) => { ctx.| };`, '.');
-ok('ctx. offers state, mount and the app-declared field; nothing invented', has(c, 'state', 'mount', 'el') && lacks(c, 'statee', 'setState', 'useState'), c.slice(0, 12).join());
+ok('ctx. offers state, effect and the app-declared field; nothing invented', has(c, 'state', 'effect', 'el') && lacks(c, 'statee', 'setState', 'useState'), c.slice(0, 12).join());
 c = names(`const C = (p: {}, ctx: Ctx) => { const s = ctx.state({ editing: false, draft: '' }); s.| };`, '.');
 ok('local state fields autocomplete from the initial object', has(c, 'editing', 'draft'), c.slice(0, 12).join());
 c = names(`app.|`, '.');

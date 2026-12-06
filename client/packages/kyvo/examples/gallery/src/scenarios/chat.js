@@ -1,5 +1,4 @@
 import { h, store } from 'kyvo/core';
-import { effect } from 'kyvo/helpers';
 
 // A fake socket. It greets you shortly after connecting and echoes what you send.
 function connect(room, receive) {
@@ -19,14 +18,14 @@ const add = (room, text) => { chat.messages = { ...chat.messages, [room]: [...ch
 function Room(props, ctx) {
   const messages = chat.messages[props.room];
   // One connection per room. Changing room closes the old one first.
-  effect(ctx, () => {
+  ctx.effect(() => {
     const room = props.room;
     ctx.socket = connect(room, text => add(room, text));
     return () => ctx.socket.close();
-  }, [props.room], 'socket');
+  }, [props.room]);
 
-  // A second effect needs its own name. It runs after the new messages are on the page.
-  effect(ctx, () => { ctx.element.scrollTop = ctx.element.scrollHeight; }, [messages], 'scroll');
+  // A second effect needs nothing extra: effects are told apart by their order. It runs after the new messages are on the page.
+  ctx.effect(() => { ctx.element.scrollTop = ctx.element.scrollHeight; }, [messages]);
 
   const send = e => {
     e.preventDefault();

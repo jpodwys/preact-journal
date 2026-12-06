@@ -47,7 +47,7 @@ const MISTAKES = [
   ['misspelled store field (userIdd)', /header.*'userIdd' does not exist/],
   ['wrong event name (listen window "resizee")', /virtual-scroll.*No overload matches/],
   ['misspelled local-state field (s.txt)', /entry\/index.*'txt' does not exist/],
-  ['ctx.mount arrow returning a timer id', /router.*'number' is not assignable to type 'void \| \(\(\) => void\)'/],
+  ['ctx.effect arrow returning a timer id', /router.*'number' is not assignable to type 'void \| \(\(\) => void\)'/],
   ['wrong value type through an untyped helper (set({dark: "toggle"}))', /global-actions/]
 ];
 let caught = 0;

@@ -8,7 +8,7 @@ function Card(props, ctx) {
   const s = ctx.state({ name: 'Loading…', error: '', message: '' });
 
   // Runs once for each Card instance, so it only ever fetches the id it started with.
-  ctx.mount(() => {
+  ctx.effect(() => {
     let live = true;
     fetchUser(props.id).then(
       user => { if (live) s.name = user.name; },
@@ -40,7 +40,7 @@ export default function Profiles(props, ctx) {
         </section>
         <section aria-label="With a key">
           <h4>With a key (right)</h4>
-          {/* A new key is a new instance: fresh state, and mount runs again. */}
+          {/* A new key is a new instance: fresh state, and the effect runs again. */}
           <Card key={s.id} id={s.id} />
         </section>
       </div>

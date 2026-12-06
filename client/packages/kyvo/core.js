@@ -93,15 +93,22 @@ const proto = {
     }
     return s[key] ||= store(typeof init == 'function' ? init() : init, () => this._r || schedule());
   },
-  mount(fn) {
-    if (typeof __DEV__ === 'undefined' || __DEV__) this._n++;
-    if (this._ok) {
-      if ((typeof __DEV__ === 'undefined' || __DEV__) && this._n > this._n0) throw new Error('ctx.mount: registered after the first render (a conditional ctx.mount or listen); register unconditionally');
-      return;
+  // Runs `fn` after the commit of the render that first called it, and again after a render where a value in `deps`
+  // changed (Object.is; a different length counts as changed). Without `deps` it runs once. A function `fn` returns runs
+  // before the next run and on unmount. An effect is identified by its position among the component's calls, so call
+  // them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
+  effect(fn, deps = []) {
+    if (typeof __DEV__ === 'undefined' || __DEV__) {
+      if (this._ok && this._i >= this._n0) throw new Error('ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally');
     }
-    mountQueue.push(() => {
-      const c = fn();
-      if (typeof c == 'function') (this._cl || (this._cl = [])).push(c);
+    const s = (this._e ||= [])[this._i++] ||= { d: 0 }, o = s.d;
+    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) mountQueue.push(() => {
+      s.d = deps;
+      const u = s.u;
+      s.u = 0;
+      if (u) u();
+      const r = fn();
+      s.u = typeof r == 'function' && r;
     });
   }
 };
@@ -152,23 +159,24 @@ function run(i) {
   const p = i._props, next = i._vnode.props;
   for (const k in p) if (!(k in next)) delete p[k];
   Object.assign(p, next);
-  if (typeof __DEV__ === 'undefined' || __DEV__) { i._n = 0; i._u = 0; }
+  if (typeof __DEV__ === 'undefined' || __DEV__) i._u = 0;
+  i._i = 0;
   const queued = mountQueue.length;
   let out;
   i._r = 1;
   try { out = i._vnode.type(p, i); }
   catch (e) {
-    mountQueue.length = queued;   // the mounts it registered before throwing do not run
+    mountQueue.length = queued;   // the effects it queued before throwing do not run; its records still say they have not
     later(e);
     return;
   }
   finally { i._r = 0; }
-  if (!i._ok) { i._ok = 1; i._n0 = i._n; }
+  if ((typeof __DEV__ === 'undefined' || __DEV__) && !i._ok) { i._ok = 1; i._n0 = i._i; }
   return (typeof out == 'object' ? out && out[V] : out || out === 0) ? out : '';
 }
 
 function unmount(i) {
-  if (i._cl) for (const f of i._cl) try { f(); } catch (e) { later(e); }
+  if (i._e) for (const s of i._e) try { if (s.u) s.u(); } catch (e) { later(e); }
   if (i._kids) {
     try { i._vnode.props.ref?.(null); } catch (e) { later(e); }
     for (const k of i._kids) unmount(k);
@@ -270,7 +278,7 @@ function diffChildren(i, kids, svg) {
 }
 
 function drain() {
-  const q = refQueue.concat(mountQueue); // after commit: every ref first, then every mount callback
+  const q = refQueue.concat(mountQueue); // after commit: every ref first, then every effect
   let err, bad;
   mountQueue = [];
   refQueue = [];
