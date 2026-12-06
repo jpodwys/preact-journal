@@ -4,7 +4,7 @@ kyvo looks like React and mostly reads like it. This page lists what behaves dif
 
 ## State
 
-**Assign to it.** There is no setter and no hook order.
+**Assign to it.** There is no setter, and state does not depend on call order.
 
 ```jsx
 const Counter = (props, ctx) => {
@@ -45,20 +45,19 @@ A value computed during render can be a keystroke behind by the time a handler r
 | `useLayoutEffect` | `ctx.effect`, which already runs before paint |
 | remount with `key` | the same |
 
-- **`ctx.effect(fn)` with no list runs once, like React's `[]`, not after every render like React's no-array form.** The
-  same mistake the other way round is more likely than it sounds: a React habit of leaving the list off to "run every
-  time" does nothing here.
-- The list says only **when to restart**. `props` is one live object, so `props.x` inside an effect is the latest value,
-  not the render's (React's closures see the render's props, which is why it needs an exhaustive-deps lint). Store reads
-  are current too. A destructured name is still the render's value.
-- Timing and order differ: the effect runs right after the commit, before paint (React's `useEffect` runs after paint),
-  and effects run parent first, in tree order (React runs a child's effects before its parent's).
-- An effect that throws does not reach an error boundary: every effect runs, then the first error is rethrown from
-  `render()`. There is no strict-mode double run in development.
-- `ctx.effect` reruns just after the render commits, so state it resets can show its old value for one frame. To start
-  over for a new id, use `key`.
-- Effects are matched by call order, like hooks, so never call one inside an `if`. No key is needed for a second one.
-  `listen` and `debounced` are built on it.
+- **`ctx.effect(fn)` with no list runs once, like React's `[]`, not after every render like React's no-array form.** A React
+  habit of leaving the list off to "run every time" does nothing here.
+- **The list says only when to restart.** `props` is one live object, so `props.x` inside an effect is the latest value, not
+  the render's (React's closures see the render's props, which is why it needs an exhaustive-deps lint). Store reads are
+  current too. A destructured name is still the render's value.
+- **Effects are matched by call order, like hooks:** never call one inside an `if` or after an early return. No key is
+  needed for a second one. Dev builds throw when a render calls a different number than the first did. `listen` and
+  `debounced` are built on it and count too.
+- **Timing and order differ.** The effect runs right after the commit, before paint (React's `useEffect` runs after paint).
+  Effects run parent first, in tree order (React runs a child's effects before its parent's). So state an effect resets
+  can show its old value for one frame; to start over for a new id, use `key`.
+- **Errors do not reach an error boundary.** Every effect runs, then the first error is rethrown from `render()`. There is
+  no strict-mode double run in development.
 
 ## Refs
 
@@ -86,8 +85,8 @@ re-renders. On a component, `ref` is an ordinary prop.
 
 Suspense, error boundaries, portals, server rendering, developer tools. `lazy()` covers code splitting.
 
-## Fewer warnings
+## Fewer guard rails
 
 Development builds throw for in-place mutation of an assigned store value, duplicate keys, a second `ctx.state`
-or `debounced` under one name, a late `ctx.effect`, `watch` during a render and a render loop. Other mistakes are silent,
-and there is no lint rule.
+or `debounced` under one name, a render that adds or skips a `ctx.effect`, `watch` during a render and a render loop. Other
+mistakes are silent, and there is no lint rule.

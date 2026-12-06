@@ -5,13 +5,14 @@ re-render of the whole tree from the root, and a small keyed vdom diff makes tha
 That removes per-component scheduling, dirty sets, flush ordering, ancestor/descendant
 hazards, subscriptions, context, and read tracking.
 
-Everything below is settled in discussion unless marked OPEN.
+This is the contract: what every build of kyvo must do, edge cases included. The [README](README.md) is the guide. Items
+marked OPEN are undecided.
 
 ## Exports
 
 ```js
 import { h, render, store, watch } from './core.js'
-import { listen, debounced } from './helpers.js'   // userland, tree-shakeable
+import { listen, debounced, lazy } from './helpers.js'   // userland, tree-shakeable
 ```
 
 ### `h(type, props, ...children)`
@@ -25,7 +26,7 @@ other prop (see SPREAD-SAFETY.md).
 ### `render(vnode, hostElement)`
 Diffs `vnode` into `hostElement` (first call mounts, later calls diff). It also records
 `(vnode, hostElement)` as **the root** that `update()` re-renders. `render(null, host)`
-unmounts everything (running mount cleanups) and clears the root. One root at a time:
+unmounts everything (running effect cleanups) and clears the root. One root at a time:
 the most recent `render()` call wins.
 
 ### `store(obj)` returns a Proxy
@@ -99,7 +100,7 @@ private state on it with their own `Symbol`.
   ```
 - Writes to the state of an unmounted instance are silent no-ops.
 
-### `ctx.effect(fn, deps = [])`
+### `ctx.effect(fn, deps?)`
 - `fn` runs after the commit of a render, with the DOM attached: after the first render, and after any later render in
   which `deps` differs from the deps of the last run (a different length, or any `Object.is` difference). With no `deps`
   it runs once. If it returns a function, that runs before the next run and on unmount (descendants unmount with their
@@ -113,11 +114,12 @@ private state on it with their own `Symbol`.
 - **Identity is position.** A component's effects (`ctx.effect`, and the `listen` and `debounced` built on it) are matched
   by the order of the calls in the body, which re-runs every render. Call them unconditionally and in the same order.
   There is no key.
-- **Dev:** a later render that calls `ctx.effect` *more* times than the first render did throws
-  `ctx.effect: registered after the first render ...` (the conditional-late case). It cannot see a same-count swap. This
-  is a known soft spot. Calling it outside a render is the same error in dev. In production, once a component's first render
-  has succeeded, a call **without `deps`** returns immediately (it is a run-once effect that already ran), so a late one is
-  ignored (production only; dev throws); a call with `deps` is always compared.
+- **Dev:** a render that calls `ctx.effect` a different number of times than the first successful render did throws: more
+  (`ctx.effect: registered after the first render ...`, the conditional-late case) or fewer (`ctx.effect: this render called
+  fewer effects than the first ...`, a conditional call or an early return before one). It cannot see a same-count swap, which
+  is a known soft spot. Calling it outside a render is the "more" error. In production, once a component's first render has
+  succeeded, a call **without `deps`** returns immediately (it is a run-once effect that already ran), so a late one is ignored;
+  a call with `deps` is always compared.
 - A throwing effect (or cleanup) does not stop the others; the first error is rethrown after all have run. The run still
   counts as having happened, so a failed effect is not retried until its deps change.
 - A component that throws while rendering queues nothing: its effects from that render are dropped, its records still say
@@ -136,7 +138,7 @@ typed into a `contenteditable`, or a value typed into an input, is left alone by
 re-renders and is replaced only when the vnode's own value changes. (Preact 8 compared
 `value`/text with the live DOM, which brute-force rendering would turn into reverted typing.)
 
-### Renderer contract (carried over from the earlier mini-preact experiment)
+### Renderer contract
 Keyed + unkeyed children diff (DOM nodes and instances follow keys), text updated in
 place, SVG subtree via `createElementNS`, `class`, string or object `style`, boolean
 attributes, `value`/`checked` as properties, `on*` events (replaced, never duplicated),
@@ -144,8 +146,8 @@ null/false children as empty-text placeholders, prop removal between renders.
 
 ### Errors
 A component that throws does not stop the render. If it was already on the page it keeps what it
-showed (and its state); a new one renders nothing, and mounts it registered before throwing do not
-run. The rest of the tree renders, and its refs and mounts run. The first error is then thrown from
+showed (and its state); a new one renders nothing, and the effects it queued before throwing do not
+run (they run after its next good render). The rest of the tree renders, and its refs and effects run. The first error is then thrown from
 `render()` (for a scheduled render, as an uncaught error). A throwing cleanup or `ref(null)` is
 treated the same way. The failed render is still the current one: the next write renders it again.
 Errors from anywhere else in a render (an invalid tag name, say) are not contained.
@@ -165,7 +167,7 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
 - **`list` and `form`** are set as attributes (their DOM properties are read-only).
 
 ## Helpers (userland, take `ctx`)
-- `listen(ctx, target, event, fn, opts?)`: adds the listener on mount, removes it on unmount
+- `listen(ctx, target, event, fn, opts?)`: adds the listener after the first commit, removes it on unmount
   (`opts` goes to both calls).
   Call it unconditionally at the top level of the body. `fn` is the first render's
   closure, so it must read `props.x`, not destructured names.
@@ -198,4 +200,3 @@ read tracking, an exported `update()` (until needed), unsubscribe from `watch`.
 ## OPEN
 - Whether `listen` should call the first-render `fn` or the latest (currently first).
 - Final dev-loop threshold (25) and message wording.
-- Real size: measure `dist/index.html.br` after porting `Entry`, `VirtualScroll`, `Router`.

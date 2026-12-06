@@ -1,10 +1,10 @@
 # kyvo
 
-A tiny UI framework (1.7 KB brotli, or 2.0 KB with every helper) built on one idea: **brute force**. Any write to a store
-schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
-vdom diff keeps that cheap. There are no subscriptions, no hooks, no context, and no per-component scheduling,
-because nothing you display needs to know *what* changed. Only work that must restart does, and
-[`ctx.effect`](#ctxeffectfn-deps) asks you to say when.
+A tiny UI framework (1.7 KB brotli, or 2.0 KB with every helper; see [Size](#size)) built on one idea: **brute force**. Any
+write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
+vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
+nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
+[`ctx.effect`](#ctxeffectfn-deps).
 
 ```jsx
 import { h, render, store } from './ui/core';
@@ -86,6 +86,13 @@ esbuild.build({
 Leave `__DEV__` undefined while developing and tests run with all dev checks on. Every dev check is guarded by
 `typeof __DEV__ === 'undefined' || __DEV__`.
 
+### Size
+
+`node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
+(`h`, `render`, `store`, `watch`, `ctx.state`, `ctx.effect`) is 1.7 KB when `_`-prefixed internal fields are mangled with esbuild's
+`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`listen`, `debounced`, `lazy`) it is 2.0 KB mangled.
+`lazy` is the largest helper, about 150 B. These are the library's own sizes; an app's build may shave a little more.
+
 ## Mental model
 
 1. **State lives in plain objects.** `store(obj)` and `ctx.state(obj)` return a proxy over `obj`. Read it as normal;
@@ -97,6 +104,16 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
    likes) and a keyed diff updates only the DOM that actually changed.
 4. **Components are re-run, so they are plain functions.** `(props, ctx) => vnode`. Anything that must survive a
    render lives in `ctx.state`, a store, or on `ctx`.
+
+**Where does it go?**
+
+| You have | Put it in | A write |
+|---|---|---|
+| Data many components read (the signed-in user, the entries) | a `store()` you import | schedules a render |
+| Data one component owns (an open flag, a draft) | `ctx.state({...})` | schedules a render |
+| A value one component must keep but nobody displays (a timer id, an element, a socket) | a field on `ctx` (`ctx.timer = id`) | does nothing |
+| Work that starts with a component or must restart when a value changes | `ctx.effect` | n/a |
+| Something computed from state | a plain function of the store, called in the component | n/a |
 
 Consequences worth internalizing: reads need no subscription (any component can read any store by importing it);
 writes are synchronous but rendering never is (a write does not change the DOM until the next frame); and
@@ -166,8 +183,10 @@ side effects other than reading. Return `null`/`false`/`undefined` for nothing. 
 
 ### `ctx.state(init, key?)`
 
-Returns a persistent per-instance store (same rules as `store`, including frozen assigned values in dev). `init` is an object, or a function
-returning one (called once). It is used on the first call only; later renders get the same store and ignore `init`.
+Returns a persistent per-instance store (same rules as `store`, including frozen assigned values in dev). `init` is an object, or a
+function returning one. It is used on the first call only; later renders get the same store and ignore `init`. Pass a function when
+building the initial value costs something (`ctx.state(() => ({ rows: parse(props.csv) }))`): the component re-runs on every render,
+so a plain object would be built every time and then thrown away, where a function is called once.
 
 ```jsx
 const s = ctx.state({ editing: false, draft: '' });
@@ -180,11 +199,8 @@ component's own state *during its own render* (so the derive-from-props pattern 
 
 ### `ctx.effect(fn, deps?)`
 
-`fn` runs after a render commits and the DOM is attached. With no `deps` it runs once, after the first render. With a
-`deps` array it runs again after any render in which a value in `deps` changed (`Object.is`; a different length counts as
-changed). If `fn` returns a function, that function runs before the next run and when the component unmounts
-(descendants unmount with their ancestors, parent first). Use it for work that starts with a component or must restart:
-a timer, a socket, a subscription, a fetch.
+Runs `fn` after a render commits and the DOM is attached. Use it for work that starts with a component or must restart when a
+value changes: a timer, a socket, a subscription, a fetch.
 
 ```jsx
 ctx.effect(() => {                                  // once
@@ -199,22 +215,25 @@ ctx.effect(() => {                                  // again when the room or th
 }, [props.roomId, app.userId]);
 ```
 
-`ctx.effect(fn)` with no `deps` runs **once**, like React's `useEffect(fn, [])`; unlike React there is no "after every render" form (do that work in the body). `deps` means only "restart when these change". `props.x` and store reads are always current, so a value you merely use
-does not belong in it; a value that should restart the work and is missing fails silently. **`fn` closes over the render
-that ran it**, so a destructured name is that render's value: read `props.x` in work that outlives a render. The rerun
-happens right after the commit, in the same call as the render, so the screen already shows the new values. For state
-copied from props, the `if` under [Patterns](#patterns) is still better: an effect runs after the old value has been drawn.
-
-An effect is identified by **its position among the component's `ctx.effect` calls** (`listen` and `debounced` are
-effects too), so call them on every render, unconditionally and in the same order, never inside an `if`. Dev builds throw
-when a later render calls more of them than the first did (production ignores a late call without `deps`); they cannot see a same-count swap. An exception in one effect
-does not stop the others; the first is rethrown after the render. A component that throws while rendering does not stop
-the render either: it keeps what it showed before (nothing, if new), its effects from that render do not run, and the
-error is thrown afterwards.
-
-After each commit the framework runs **every ref first, then every effect** (each group in tree order, parent first),
-so a component's `ctx.effect` can use an element a ref in the same component captured (`ctx.el`), and a parent's effect
-sees its children's refs already set.
+- **When it runs.** Once after the first render; with `deps`, also after any render in which a value in `deps` changed (`Object.is`;
+  a different length counts as changed). A rerun happens right after the commit, in the same call as the render, so the DOM already
+  shows the new values. The browser has not painted yet, so state an effect writes can show its old value for one frame: for state
+  copied from props, use the [pattern below](#patterns) instead.
+- **Cleanup.** A returned function runs before the next run and when the component unmounts (descendants unmount with their
+  ancestors, parent first). Anything else it returns is ignored, so an `async` function is fine.
+- **No `deps` means once**, like React's `useEffect(fn, [])`. There is no "after every render" form; do that work in the body.
+- **`deps` says only when to restart.** `props.x` and store reads are always current, so a value you merely use does not belong in it;
+  a value that should restart the work and is missing fails silently. `fn` closes over the render that ran it, so a destructured
+  name is that render's value: read `props.x` in work that outlives a render.
+- **Order is identity.** Effects (`ctx.effect`, and `listen` and `debounced`, which are built on it) are matched by their position
+  among the component's calls, so call them unconditionally and in the same order on every render: never inside an `if`, never after an
+  early return. Dev builds throw when a render calls a different number of them than the first render did; they cannot see a
+  same-count swap. Production ignores a late call without `deps`.
+- **Errors.** An exception in one effect or cleanup does not stop the others; the first is rethrown after the render. A component
+  that throws while rendering keeps what it showed before (nothing, if it is new), its effects from that render do not run (they run
+  after its next good render), and the error is thrown afterwards.
+- **After each commit** every ref runs first, then every effect, each group in tree order (parent first). So an effect can use an
+  element that a ref in the same component captured (`ctx.el`), and a parent's effect sees its children's refs already set.
 
 ### Refs
 
@@ -274,7 +293,7 @@ const Stats = lazy(() => import('./pages/stats.js'), Loading, Failed);   // Load
 It loads once however many instances there are. While loading it renders `Loading` (nothing if you pass none). If the load fails
 it renders `Failed` with `{ error, retry }`; `retry()` tries again, and a failure is never retried on its own. `Stats.preload()`
 starts the load early (on hover, say) and returns the promise. The type of a lazy component is exactly the type of the one it loads.
-Costs about 160 B brotli in a bundle that uses it, nothing in one that does not.
+Costs about 150 B brotli in a bundle that uses it, nothing in one that does not.
 
 ### `debounced(ctx, fn, ms, key?)` (helpers)
 
@@ -315,15 +334,23 @@ while the work should run; its `ctx.effect` starts it and the cleanup stops it.
 {modal && <Confirm id={modal.id} />}                // Confirm's `listen` exists only while the dialog is open
 ```
 
-**Reset a whole component when an id changes** (to restart one piece of work, give `ctx.effect` a `deps` list): key the component by that id. A new key
-is a new instance, so its effect runs again and the old instance's cleanup cancels stale work (this also fixes
-races for free).
+**Restart work when an id changes.** There are two ways, and they differ in what they keep.
 
 ```jsx
-<Detail key={task.id} id={task.id} />               // Detail's effect fetches; its cleanup ignores a late response
+// 1. Restart only the work: the id goes in `deps`. State is kept, so old data stays up until the new data arrives.
+ctx.effect(() => {
+  let alive = true;
+  api.notes(props.id).then(n => { if (alive) s.notes = n; });
+  return () => { alive = false; };           // the cleanup runs first, so a late response is ignored
+}, [props.id]);
+
+// 2. Reset the whole component: key it by the id. A new key is a new instance, so state, effects and cleanups all start over.
+<Detail key={task.id} id={task.id} />
 ```
 
-Without the `key`, the first render's `id` stays in the effect's closure and the details silently show the wrong
+Use the key when the component's state belongs to the id (the details of one task must not show another's notes for a moment),
+and `deps` when it does not (a refresh that should keep the screen steady). Either way the old cleanup cancels stale work, which fixes
+races for free. An effect with no `deps` keeps the first render's `id` in its closure, so without a key it silently shows the wrong
 task. Nothing warns you.
 
 **Actions are plain functions** that import the store and write to it. There is no `dispatch`, `fire` or context. Keep
@@ -362,9 +389,9 @@ that, so re-renders never touch the text the user is typing; key the editable el
 |---|---|---|
 | Replace store values; never mutate them in place | The change is not detected, so nothing re-renders | Dev: values are deep-frozen, so it throws a `TypeError` at the line. Production: silent |
 | In long-lived callbacks (effects, timers, listeners) read `props.x`, not destructured names | You act on the value from the render that ran it, possibly forever | No |
-| `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally | A late or skipped call shifts the others onto the wrong effect | Dev: throws when a later render calls more than the first did; not a same-count swap |
+| `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally or after an early return | A late or skipped call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Dev: throws when a render calls a different number than the first did; not a same-count swap |
 | One unkeyed `ctx.state` per component; extra slots need a key | The second call throws | Dev only |
-| Re-run once-only effect work by keying the component, or list what it depends on in `deps` | Stale closure (shows the old id) | No |
+| Give work that depends on a value that value in `deps` (or key the component by it) | An effect with no `deps` keeps the first render's value: it shows the old id | No |
 | In a handler, recompute from state; do not use a value computed during render | It can be a keystroke behind: two events can arrive before the next frame. Make it a function (`const errors = () => check(s)`) and call it where needed | No |
 | Numeric style values need units | The browser ignores `top: 40` | No |
 | A component returns one vnode; no fragments | Throws (a cryptic `reading 'ref'` error for arrays) | At render |
@@ -372,8 +399,8 @@ that, so re-renders never touch the text the user is typing; key the editable el
 ## Dev vs production
 
 Define `__DEV__` as `false` for production and these are removed from the bundle entirely: deep-freezing of
-assigned store values, the duplicate-slot and late-effect checks, and the render-loop guard. Dev also has this
-**render-loop guard**: if 25 consecutive renders were each caused by a store write made *during* a render, the next
+assigned store values, the duplicate-slot and effect-order checks, the duplicate-key check and the render-loop guard. The
+**render-loop guard**, for example: if 25 consecutive renders were each caused by a store write made *during* a render, the next
 one throws `render loop: "<key>" was written during render 25 times in a row`, naming the key. A component writing its own
 `ctx.state` during its own render never counts.
 
@@ -433,7 +460,7 @@ local helper that takes an untyped argument (`const set = delta => Object.assign
 JS destructured parameters are inferred as *required*, so optional props need JSDoc (or TypeScript).
 
 **How this was verified** (`npm run test:types` from the repo root, needs `TS_PATH` pointing at a TypeScript install; the repo does not depend on one):
-(1) `positive.tsx` must compile cleanly and every `@ts-expect-error` line in `negative.tsx` (about 45 mistakes) must be a real error;
+(1) `positive.tsx` must compile cleanly and every `@ts-expect-error` line in `negative.tsx` (about 50 mistakes) must be a real error;
 (2) TypeScript's language service, the engine behind editor autocomplete, is driven at cursor positions (21 assertions on
 completions, hovers and diagnostics); (3) the real journal app is type-checked unannotated, then with seeded mistakes: **4 of 8
 seeded mistakes are caught in plain JS, and 7 of 8 with one JSDoc line on each of the 3 components that use `ctx`**
@@ -474,6 +501,7 @@ server rendering story.
 - `examples/spreadsheet/`: a 10,000 by 100 spreadsheet with formulas, virtualized on both axes, used to measure recalculation against rendering (with tests and a measurement script).
 - `examples/splitting/`: route-based code splitting with `lazy()`, lazily loaded store slices, and a real-browser check of which files are fetched (with a break-it-on-purpose check).
 - The journal app in `client/` is the main consumer, with the app's own test infrastructure in `test/` at the repo root.
+- [HISTORY.md](HISTORY.md): optimizations that were tried and not adopted, how `ctx.effect` came to be, and notes from porting the journal app.
 
 ### Run
 
@@ -482,7 +510,6 @@ From the repo root: `npm run test:kyvo` (the framework's specs in dev, minified 
 and `npm test` / `npm run test:all` for the journal app. Framework size: `node client/packages/kyvo/test/size.js`.
 
 `SPECS=components/entry,js/utils npm test` runs a subset of the app's specs (paths under `client/`).
-- [HISTORY.md](HISTORY.md): optimizations that were tried and not adopted, and notes from porting the journal app.
 
 ## Credits
 

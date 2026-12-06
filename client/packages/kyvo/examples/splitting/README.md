@@ -4,7 +4,7 @@ A small app ("Field notes": notes, a note page, a stats page) whose routes are s
 how does route-based code splitting work, and what happens to state that lives in code that has not loaded yet?
 
     node build.js app && node serve.js      # then open http://127.0.0.1:8080  (ES module chunks do not load from file://)
-    npm run test:splitting                  # from the repo root: 14 + 14 specs (dev, minified), 12 real-browser specs, a mutation check
+    npm run test:splitting                  # from the repo root: 15 + 15 specs (dev, minified), 12 real-browser specs, a mutation check
     node size.js                            # production sizes, per file
 
 ## How it works

@@ -7,7 +7,7 @@ what that would take, and where it stops being a good idea. Sizes marked *measur
 ## Two different things
 
 kyvo's helpers (`listen`, `debounced`, `lazy`) are **tree-shakeable exports**. They live in `helpers.js`, take `ctx`, and need nothing from the
-core. An app that never imports one does not ship it. That is automatic, and it is how `lazy()` costs about 160 B in a bundle that uses it and nothing
+core. An app that never imports one does not ship it. That is automatic, and it is how `lazy()` costs about 150 B in a bundle that uses it and nothing
 in one that does not.
 
 This document is about something else: **features that need code inside `core.js` itself**, in the render loop, the store or the scheduler.

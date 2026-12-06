@@ -29,6 +29,33 @@ them (its root render is about 0.5 ms).
 read non-store data `Component.fresh = 1`, and change the handful of tests that assert brute-force re-running (the same section lists them).
 
 
+## Effects: from `ctx.mount` and an `effect()` helper to one `ctx.effect`
+
+kyvo first had `ctx.mount(fn)` in the core (run once, return a cleanup) and an `effect(ctx, fn, deps, key?)` helper on top of it that
+added deps, reruns and keys, with its own flags and a microtask for reruns. They are now one core method, `ctx.effect(fn, deps?)`.
+Sizes (esbuild only, brotli q11, `_` mangled): core 1,642 to 1,730 B; core with every helper 2,079 to 2,013 B; the journal page, which
+never used the helper, 9,069 to 9,137 B.
+
+What the design came down to, and what was measured on the way:
+
+- **Position is the identity, so there is no key.** A key was only ever there to tell two effects in one component apart. Order does
+  that, at the price of hooks' rule (call them unconditionally); a dev check now throws when a render calls more or fewer than the first.
+  `ctx.state` and `debounced` keep their keys: state slots are deliberately findable by name (conditional calls are fine), and
+  `debounced`'s key is also what gives each item its own pending save.
+- **Every run goes through the post-commit queue**, so a rerun happens right after the commit in the same `render()` call. That dropped the
+  microtask, the "has it mounted yet" flag and the "was it unmounted while waiting" flag, and errors are contained like a mount's.
+- **A call that does nothing must not create closures.** The first version cost about 60 ns a call on a render that changed nothing, against
+  about 20 ns for `ctx.mount`. Nothing in the method's logic was slow. The likely cause (stub versions and the fix point to it, but we did not
+  inspect V8) is that V8 builds a context for the variables a function's inner closures capture on *every* call, even one that returns
+  early, and the deps comparison made a closure per call. The fix was an early return for a call without
+  deps once the first render has succeeded, and keeping the closure that queues a run in its own function. Measured, 20,000 components with two
+  effects each, nothing changing (best of 7): plain 5.4 ms, `ctx.mount` 5.8, `ctx.effect` 6.4 (7.5 before the fix).
+- **Rejected on the way:** keeping `effect` in helpers (the journal pays for the core anyway, and two concepts stay), a shared constant for the
+  default deps (no clear gain), storing records directly on the instance (smaller in isolation, bigger in the real build).
+- **Known and left alone:** an effect that synchronously unmounts its own tree leaves a sibling's queued effect running after unmount (the
+  old `mount` did the same); a `render()` from inside a ref during the drain can run an older effect after a newer one, and the next
+  render corrects it.
+
 ## The port from Preact 8
 
 ### Size (same gulp pipeline, `__DEV__` false, brotli q11, nothing mangled)

@@ -2,7 +2,7 @@
 
 10 kB offline-capable journaling PWA using [kyvo](client/packages/kyvo), a tiny UI framework that lives in this repo, plus node, MySQL, and IndexedDB.
 
-The repo name predates the framework: the front end was originally built on Preact 8 and now runs on kyvo (1.6 KB brotli, against 3.1 KB for Preact 8 alone). Served as a single inlined `index.html`, the app is about 10 KB brotli.
+The repo name predates the framework: the front end was originally built on Preact 8 and now runs on kyvo (1.7 KB brotli, against 3.1 KB for Preact 8 alone). Served as a single inlined `index.html`, the app is about 10 KB brotli.
 
 ## Layout
 
