@@ -244,6 +244,14 @@ describe('Router', () => {
       expect(location.pathname).to.equal('/');
     });
 
+    it('does not route a click event that is not a mouse click (no button)', () => {
+      env = mountRouter('/');
+      const a = addLink({ href: '/entries' });
+      a.addEventListener('click', e => e.preventDefault());   // keep the browser itself from following it
+      a.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+      expect(location.pathname).to.equal('/');
+    });
+
     it('does not route links with target="_blank"', () => {
       env = mountRouter('/');
       click(addLink({ href: '/entries', target: '_blank' }));

@@ -24,7 +24,7 @@ const route = (url, replace) => {
 };
 
 // A primary-button click with no modifier key asking for a new tab or window.
-const plainClick = e => !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button);
+const plainClick = e => !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0);
 
 // Same-origin links navigate in place, unless a modifier key or target asks for a new tab or window.
 const clickListener = e => {
