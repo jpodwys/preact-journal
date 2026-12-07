@@ -31,14 +31,13 @@ function apply (userId, change, timestamp){
   }
 }
 
-// `change(entry)` returns the new entry, or null to remove it. An entry that is no longer there leaves the list as it was.
-const patchEntry = (userId, id, change) => apply(userId, entries => findObjectIndexById(id, entries) < 0 ? entries : entries.flatMap(e => e.id === id ? change(e) || [] : e));
+// `change(entry)` returns the new entry, or a falsy value to remove it. An entry that is no longer there leaves the list as it was.
+const replace = (entries, id, change) => findObjectIndexById(id, entries) < 0 ? entries : entries.flatMap(e => e.id === id ? change(e) || [] : e);
+const patchEntry = (userId, id, change) => apply(userId, entries => replace(entries, id, change));
 
 // The server's changes applied to a list: updates replace, deletions remove, anything new goes first.
-const merge = (list, changes) => changes.reduce((entries, c) => {
-  const i = findObjectIndexById(c.id, entries);
-  return i > -1 ? entries.flatMap((e, j) => j === i ? c.deleted ? [] : c : e) : c.deleted ? entries : [c, ...entries];
-}, list);
+const merge = (list, changes) => changes.reduce((entries, c) =>
+  findObjectIndexById(c.id, entries) > -1 ? replace(entries, c.id, () => !c.deleted && c) : c.deleted ? entries : [c, ...entries], list);
 
 // Reads an account's cached entries and timestamp into the store, then fetches what the server has. `extra` goes first: it carries the new userId, which the persistence watcher
 // must see before `entries` so the old account's cache is not overwritten. Boot (js/load, before the app is drawn) and every login/switch go through here.
