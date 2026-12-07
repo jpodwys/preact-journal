@@ -280,6 +280,16 @@ describe('header', () => {
       expect(app.filterText).to.equal('beach');
     });
 
+    // Leaving search clears the text (app-state's view watcher); a write still pending must not bring it back on /entries.
+    it('drops a pending write when search is left before the debounce window ends', () => {
+      env = mountHeader(searchState());
+      fireEvent.input(env.host.querySelector('#fi'), 'beach');
+      clock.tick(50);
+      app.view = '/entries';
+      clock.tick(50);
+      expect(app.filterText).to.equal('');
+    });
+
     it('coalesces a burst of keystrokes into a single write of the last value', () => {
       env = mountHeader(searchState());
       const writes = [];

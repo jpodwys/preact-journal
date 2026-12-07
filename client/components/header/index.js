@@ -19,7 +19,8 @@ const onBack = e => {
 
 
 export default (props, ctx) => {
-	const search = debounced(ctx, e => { app.filterText = e.target.value; }, 100);
+	// Only on /search: leaving it clears the text, and a write still pending must not bring it back.
+	const search = debounced(ctx, e => { if(app.view === '/search') app.filterText = e.target.value; }, 100);
 	const { view, userId, filter, filterText } = app, [entry] = selected();
 	if(!userId || view === '/switch') return;
 	const entryCount = viewEntries().length;
