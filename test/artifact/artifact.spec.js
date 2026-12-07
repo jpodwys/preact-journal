@@ -187,8 +187,9 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     });
   });
 
-  // The same bug from the other side: the app renders without waiting for the cache, so it has to be safe to use meanwhile.
-  test('5. the app is usable while the cache read is pending, and a failed read leaves the cache alone', { timeout: 60000 }, async () => {
+  // The same bug from the other side: the app is drawn only once the cache read is in (#142), so nothing on screen can save
+  // over a list it has not read yet.
+  test('5. the app waits for the cache read, and a read that never answers leaves the cache alone', { timeout: 60000 }, async () => {
     await withApp(async (s) => {
       const cached = () => s.evaluate(`new Promise(res => { const r = indexedDB.open('keyval-store'); r.addEventListener('success', () => {
         const q = r.result.transaction('keyval').objectStore('keyval').get('entries_99'); q.addEventListener('success', () => { r.result.close(); res((q.result || []).map(e => e.id)); }); }); })`);
@@ -203,16 +204,19 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
 
       let script = await gate(`d.set.call(this, e => { window.__release = () => fn.call(this, e); });`);
       await s.goto('/entry/new');
-      await s.waitFor(`!!document.getElementById('et') && !!window.__release`, { label: 'editor on screen while the read is pending' });
-      await s.typeInto('#et', 'typed before the cache arrived');
-      await sleep(800);   // past the editor's save delay: nothing on screen signals that it ran
+      await s.waitFor(`!!window.__release`, { label: 'cache read pending' });
+      await sleep(300);
+      assert.equal(await s.evaluate(`!!document.getElementById('et')`), false, 'nothing is drawn while the read is pending');
       await s.evaluate('__release()');
+      await s.waitFor(`!!document.getElementById('et')`, { label: 'editor on screen once the read is in' });
+      await s.typeInto('#et', 'typed after the cache arrived');
+      const posts = () => s.api.filter(a => a.method === 'POST').map(a => a.body.text);
       const t0 = Date.now();
-      while((await cached()).length < 3 && Date.now() - t0 < 5000) await sleep(50);
+      while((!posts().length || (await cached()).length < 3) && Date.now() - t0 < 5000) await sleep(50);
       const ids = await cached();
       assert.ok(ids.includes(5) && ids.includes(6) && ids.length === 3, 'cached entries plus the new one: ' + JSON.stringify(ids));
-      assert.deepEqual(s.api.filter(a => a.method === 'POST').map(a => a.body.text), ['typed before the cache arrived'], 'sent once, and never as an empty entry');
-      assert.equal(await s.evaluate(`document.getElementById('et').innerText`), 'typed before the cache arrived', 'the editor kept its text');
+      assert.deepEqual(posts(), ['typed after the cache arrived'], 'sent once, and never as an empty entry');
+      assert.equal(await s.evaluate(`document.getElementById('et').innerText`), 'typed after the cache arrived', 'the editor kept its text');
       await s.page.send('Page.removeScriptToEvaluateOnNewDocument', script);
 
       await s.goto('/entries');   // a page without the gate: the one above still has the patched IndexedDB
@@ -220,8 +224,8 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
       await seed(s, ENTRIES);
       script = await gate('');   // the app's read never answers
       await s.goto('/entry/new');
-      await s.waitFor(`!!document.getElementById('et')`, { label: 'renders with a read that never answers' });
-      await sleep(300);
+      await sleep(500);
+      assert.equal(await s.evaluate(`!!document.getElementById('et')`), false, 'nothing is drawn while the read never answers');
       assert.deepEqual(await cached(), [5, 6], 'nothing was saved over the unread cache');
     });
   });
