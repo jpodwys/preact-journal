@@ -37,7 +37,7 @@ export default ({ entry, filterText, fresh }) => {
           key={entry.id + 'delete'}
           role="button"
           aria-label="Delete entry"
-          onclick={() => showConfirmDeleteEntryModal({ entry })}/>
+          onclick={() => showConfirmDeleteEntryModal(entry)}/>
         {navigator.share && <Icon icon="share"
           class="hide-icon"
           key={entry.id + 'sharre'}
@@ -49,7 +49,7 @@ export default ({ entry, filterText, fresh }) => {
           key={entry.id + 'favorite'}
           role="button"
           aria-label="Toggle favorite"
-          onclick={() => toggleFavorite({ id: entry.id, favorited: !entry.favorited })}/>
+          onclick={() => toggleFavorite(entry)}/>
       </span>
     </div>
   );

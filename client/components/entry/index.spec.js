@@ -296,7 +296,7 @@ describe('entry', () => {
       const entry = fresh({ text: 'Hello' });
       env = mountEntry({ entry });
       const et = $et();
-      createEntry({ entry, clientSync: true });   // the replay of an offline create
+      createEntry(entry, { clientSync: true });   // the replay of an offline create
       enter(et, 'Hello world');
       answer(77);
       await waitFor(() => expect(selected()[0].id).to.equal(77));

@@ -326,10 +326,10 @@ describe('entryActions', () => {
     it('should do nothing when entry is missing, or entry.id is missing or is not a number, or the provided id is not found', async () => {
       mockCreateEntry();
       const before = { entry: selected()[0], entries: app.entries };
+      createEntry();
       createEntry({});
-      createEntry({ entry: {} });
-      createEntry({ entry: { id: '0' } });
-      createEntry({ entry: { id: 1 } });
+      createEntry({ id: '0' });
+      createEntry({ id: 1 });
       expect(selected()[0]).to.equal(before.entry);
       expect(app.entries).to.equal(before.entries);
       await settleNetwork();
@@ -339,7 +339,7 @@ describe('entryActions', () => {
     it('should mark postPending and make no network call if !clientSync && postPending', async () => {
       mockCreateEntry({ id: 1 });
       const pending = { ...blank(), text: 'more', postPending: true };
-      createEntry({ entry: pending });
+      createEntry(pending);
 
       expect(selected()[0]).to.deep.equal(pending);
       expect(app.entries[0].postPending).to.be.true;
@@ -352,7 +352,7 @@ describe('entryActions', () => {
     it('should set postPending, POST, then swap in the server id and clear the flags if !postPending', async () => {
       mockCreateEntry({ id: 1 });
       const entry = { ...blank(), text: 'hello' };
-      createEntry({ entry });
+      createEntry(entry);
 
       expect(selected()[0].postPending).to.be.true;
       expect(app.entries[0].postPending).to.be.true;
@@ -376,7 +376,7 @@ describe('entryActions', () => {
       mockCreateEntry({ id: 1 });
       const pending = { ...blank(), postPending: true };
       seed({ entry: pending });
-      createEntry({ entry: pending, clientSync: true });
+      createEntry(pending, { clientSync: true });
 
       expect(selected()[0].postPending).to.be.true;
       expect(app.entries[0].postPending).to.be.true;
@@ -395,7 +395,7 @@ describe('entryActions', () => {
 
     it('should clear only postPending when the network call fails', async () => {
       mockCreateEntry({ httpStatus: 500 });
-      createEntry({ entry: blank() });
+      createEntry(blank());
       expect(app.entries[0].postPending).to.be.true;
 
       await settleNetwork();
@@ -413,7 +413,7 @@ describe('entryActions', () => {
       mockCreateEntry({ id: 1 });
       const other = { id: 50, date: '2010-01-01', text: 'other' };
       seed({ entry: other, entries: [blank(), other] });
-      createEntry({ entry: blank(), clientSync: true });
+      createEntry(blank(), { clientSync: true });
       seed({ entry: other }); // user navigated elsewhere meanwhile
       await settleNetwork();
       expect(selected()[0]).to.equal(other);
@@ -422,7 +422,7 @@ describe('entryActions', () => {
 
     it('should patch the original user\'s IDB cache (not the store) when the user switches before the POST returns', async () => {
       mockCreateEntry({ id: 1 });
-      createEntry({ entry: { ...blank(), text: 'hi' } });
+      createEntry({ ...blank(), text: 'hi' });
       switchToOtherUser();
       await settleNetwork();
 
@@ -447,27 +447,16 @@ describe('entryActions', () => {
       seed({ entry, entries: [entry] });
     });
 
-    it('should do nothing when entry, property, or entryId is missing', async () => {
-      mockUpdateEntry(0);
-      const before = app.entries;
-      updateEntry({});
-      updateEntry({ entry: { text: 'b' }, entryId: 0 });
-      updateEntry({ entry: { text: 'b' }, property: 'text' });
-      expect(app.entries).to.equal(before);
-      await settleNetwork();
-      expect(fetchMock.called()).to.be.false;
-    });
-
     it('should do nothing when no entry with the given id exists', () => {
       const before = app.entries;
-      updateEntry({ entry: { date: '2017-01-01' }, property: 'date', entryId: 1 });
+      updateEntry(1, 'date', '2017-01-01');
       expect(app.entries).to.equal(before);
     });
 
     it('should do nothing when there was no change', async () => {
       mockUpdateEntry(0);
       const before = app.entries;
-      updateEntry({ entry: { date: selected()[0].date }, property: 'date', entryId: 0 });
+      updateEntry(0, 'date', selected()[0].date);
       expect(app.entries).to.equal(before);
       await settleNetwork();
       expect(fetchMock.called()).to.be.false;
@@ -475,7 +464,7 @@ describe('entryActions', () => {
 
     it('should set entry.date, mark the entry for sync, and remove needsSync when the network call succeeds', async () => {
       mockUpdateEntry(0);
-      updateEntry({ entry: { date: '2017-01-01' }, property: 'date', entryId: 0 });
+      updateEntry(0, 'date', '2017-01-01');
 
       expect(selected()[0].date).to.equal('2017-01-01');
       expect(selected()[0].needsSync).to.be.true;
@@ -492,7 +481,7 @@ describe('entryActions', () => {
 
     it('should set entry.text, mark the entry for sync, and remove needsSync when the network call succeeds', async () => {
       mockUpdateEntry(0);
-      updateEntry({ entry: { text: 'b' }, property: 'text', entryId: 0 });
+      updateEntry(0, 'text', 'b');
 
       expect(selected()[0].text).to.equal('b');
       expect(selected()[0].needsSync).to.be.true;
@@ -509,7 +498,7 @@ describe('entryActions', () => {
 
     it('should keep needsSync when the network call fails', async () => {
       mockUpdateEntry(0, { httpStatus: 500 });
-      updateEntry({ entry: { text: 'b' }, property: 'text', entryId: 0 });
+      updateEntry(0, 'text', 'b');
 
       expect(selected()[0].text).to.equal('b');
       expect(app.entries[0].needsSync).to.be.true;
@@ -525,7 +514,7 @@ describe('entryActions', () => {
       seed({ entries: [app.entries[0], older] });
       const before = app.entries;
       expect(ids(viewEntries())).to.deep.equal([0, 1]);
-      updateEntry({ entry: { date: '2000-01-01' }, property: 'date', entryId: 0 });
+      updateEntry(0, 'date', '2000-01-01');
       expect(ids(viewEntries())).to.deep.equal([1, 0]);
       expect(ids(app.entries)).to.deep.equal([0, 1]);   // the store does not re-sort
       expect(ids(before)).to.deep.equal([0, 1]);        // and never mutates the old array
@@ -537,7 +526,7 @@ describe('entryActions', () => {
     // cache instead of the now-current user's in-memory state.
     it('should patch IDB for the original user (not in-memory state) when the user switches accounts before the response arrives', async () => {
       mockUpdateEntry(0);
-      updateEntry({ entry: { date: '2017-01-01' }, property: 'date', entryId: 0 });
+      updateEntry(0, 'date', '2017-01-01');
       switchToOtherUser();
       await settleNetwork();
 
@@ -556,7 +545,7 @@ describe('entryActions', () => {
     it('should select the entry and set dialogMode', () => {
       const entry = { id: 4 };
       seed({ entries: [entry] });
-      showConfirmDeleteEntryModal({ entry });
+      showConfirmDeleteEntryModal(entry);
       expect(selected()[0]).to.equal(entry);
       expect(app.dialogMode).to.equal('modal:delete');
     });
@@ -572,22 +561,22 @@ describe('entryActions', () => {
 
     it('should do nothing when id is not passed', () => {
       const before = app.entries;
-      deleteEntry({});
-      deleteEntry({ id: '0' });
+      deleteEntry();
+      deleteEntry('0');
       expect(app.entries).to.equal(before);
       expect(app.dialogMode).to.equal('modal:delete');
     });
 
     it('should do nothing when no entry with the given id exists', () => {
       const before = app.entries;
-      deleteEntry({ id: 1 });
+      deleteEntry(1);
       expect(app.entries).to.equal(before);
       expect(selected()[0].id).to.equal(0);
     });
 
     it('should clear entry, mark the entry deleted, route to /entries, and remove the entry when the network call succeeds', async () => {
       mockDeleteEntry(0);
-      deleteEntry({ id: 0 });
+      deleteEntry(0);
 
       expect(selected()[0]).to.be.undefined;
       expect(app.dialogMode).to.equal('');
@@ -608,7 +597,7 @@ describe('entryActions', () => {
       seed({ view: '/entries' });
       const replaceSpy = sinon.spy(history, 'replaceState');
       try {
-        deleteEntry({ id: 0 });
+        deleteEntry(0);
         expect(replaceSpy.called).to.be.false;
       } finally {
         replaceSpy.restore();
@@ -617,7 +606,7 @@ describe('entryActions', () => {
 
     it('should keep the entry marked for deletion when the network call fails', async () => {
       mockDeleteEntry(0, { httpStatus: 500 });
-      deleteEntry({ id: 0 });
+      deleteEntry(0);
 
       expect(selected()[0]).to.be.undefined;
       expect(app.entries[0].deleted).to.be.true;
@@ -634,7 +623,7 @@ describe('entryActions', () => {
     it('should not corrupt entries when the target is removed from state before the delete response resolves', async () => {
       mockDeleteEntry(0);
       seed({ entries: [app.entries[0], { id: 99, date: '2010-01-01', text: 'keep' }] });
-      deleteEntry({ id: 0 });
+      deleteEntry(0);
 
       // Without the guard, splice(-1, 1) would remove { id: 99 }.
       const remaining = [{ id: 99, date: '2010-01-01', text: 'keep' }];
@@ -647,7 +636,7 @@ describe('entryActions', () => {
     it('should remove the entry from the original user\'s IDB cache when the user switches before the response', async () => {
       mockDeleteEntry(0);
       seed({ entries: [app.entries[0], { id: 99, date: '2010-01-01', text: 'keep' }] });
-      deleteEntry({ id: 0 });
+      deleteEntry(0);
       switchToOtherUser();
       await settleNetwork();
 
@@ -811,7 +800,7 @@ describe('entryActions', () => {
       const entry = { id: 0, date: '2020-01-01', text: 'a', favorited: false };
       seed({ entry, entries: [entry] });
 
-      toggleFavorite({ id: 0, favorited: true });
+      toggleFavorite(entry);
 
       expect(selected()[0].favorited).to.be.true;
       expect(selected()[0].needsSync).to.be.true;
@@ -827,7 +816,7 @@ describe('entryActions', () => {
       seed({ view: '/entry', filter: 'favorites', entry, entries: [entry] });
       expect(viewEntries().length).to.equal(1);
 
-      toggleFavorite({ id: 0, favorited: false });
+      toggleFavorite(entry);
 
       expect(viewEntries().length).to.equal(0);
       expect(selected()[0]).to.include({ id: 0, favorited: false });
@@ -838,7 +827,7 @@ describe('entryActions', () => {
       seed({ view: '/entry', filterText: 'beach', entry, entries: [entry] });
       expect(viewEntries().length).to.equal(1);
 
-      updateEntry({ entry: { text: 'mountain day' }, property: 'text', entryId: 0 });
+      updateEntry(0, 'text', 'mountain day');
 
       expect(viewEntries().length).to.equal(0);
       expect(selected()[0].text).to.equal('mountain day');
@@ -850,7 +839,7 @@ describe('entryActions', () => {
     it('leaves selected()[0] alone when favoriting an entry that is not the active one', () => {
       const other = { id: 5, date: '2019-01-01', text: 'b' };
       seed({ entry: other, entries: [{ id: 0, date: '2020-01-01', text: 'a', favorited: false }, other] });
-      toggleFavorite({ id: 0, favorited: true });
+      toggleFavorite(app.entries[0]);
       expect(selected()[0]).to.equal(other);
       expect(app.entries[0].favorited).to.be.true;
       expect(app.entries[0].needsSync).to.be.true;
@@ -859,7 +848,7 @@ describe('entryActions', () => {
     it('does nothing when no entry with that id exists', () => {
       seed({ entries: [{ id: 0, date: '2020-01-01', text: 'a', favorited: false }] });
       const before = app.entries;
-      toggleFavorite({ id: 99, favorited: true });
+      toggleFavorite({ id: 99, favorited: false });
       expect(app.entries).to.equal(before);
       expect(selected()[0]).to.be.undefined;
     });
@@ -952,7 +941,7 @@ describe('entryActions', () => {
       newEntry();
       const clientId = selected()[0].id;
       expect(app.fresh).to.deep.equal([clientId]);
-      createEntry({ entry: { ...selected()[0], text: 'hello' } });
+      createEntry({ ...selected()[0], text: 'hello' });
       await settleNetwork();
       expect(app.entries[0].id).to.equal(777);
       expect(app.fresh).to.deep.equal([777]);

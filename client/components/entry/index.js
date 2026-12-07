@@ -14,10 +14,10 @@ const slowUpsert = ({ pending, id, entry, property, date, text }) => {
   delete pending[id];
   const current = app.entries.find(e => e.id === entry.id || e.clientId === entry.id);
   if(!current || current.deleted) return;
-  if(current.newEntry) return createEntry({ entry: { ...current, date, text } });
+  if(current.newEntry) return createEntry({ ...current, date, text });
   // If it was new when typed, its POST has returned since, and may have carried neither field as it is now.
   const values = { date: date.trim(), text: text.trim() };
-  (entry.newEntry ? ['date', 'text'] : [property]).forEach(p => updateEntry({ entry: { [p]: values[p] }, property: p, entryId: current.id }));
+  (entry.newEntry ? ['date', 'text'] : [property]).forEach(p => updateEntry(current.id, p, values[p]));
 };
 
 const read = id => document.getElementById(id).innerText;

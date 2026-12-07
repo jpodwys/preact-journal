@@ -71,7 +71,7 @@ export default () => {
     const message = isDel ? 'Delete this entry?' : 'Logout?';
     const confirmText = isDel ? 'Delete' : 'Logout';
     const onConfirm = isDel
-      ? () => deleteEntry({ id: entry.id })
+      ? () => deleteEntry(entry.id)
       : logout;
     markup = (
       <div>
