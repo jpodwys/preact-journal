@@ -171,11 +171,6 @@ export function newEntry (){
   app.fresh = [entry.id];
 };
 
-export function filterByText (query = ''){
-  if(app.filterText === query) return;
-  app.filterText = query;
-};
-
 // sort order is switched off
 // export function toggleSort (){
 //   set({ sort: app.sort === 'desc' ? 'asc' : 'desc', dialogMode: '' });

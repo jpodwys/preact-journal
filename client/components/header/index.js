@@ -2,7 +2,7 @@ import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
 import { app, viewEntries, selected } from '../../js/app-state';
-import { filterByText, clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
+import { clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
 const cancelAndBlur = e => {
 	e.preventDefault();
@@ -18,7 +18,7 @@ const onBack = e => {
 
 
 export default (props, ctx) => {
-	const search = debounced(ctx, e => filterByText(e.target.value), 100);
+	const search = debounced(ctx, e => { app.filterText = e.target.value; }, 100);
 	const { view, userId, filter, filterText } = app, [entry] = selected();
 	if(!userId || view === '/switch') return;
 	const entryCount = viewEntries().length;

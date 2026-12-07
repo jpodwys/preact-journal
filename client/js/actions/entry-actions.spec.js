@@ -11,7 +11,6 @@ import {
   showConfirmDeleteEntryModal,
   deleteEntry,
   newEntry,
-  filterByText,
   shiftEntry,
   toggleFavorite,
   // toggleSort,   // sort order is switched off
@@ -714,27 +713,14 @@ describe('entryActions', () => {
 
   });
 
-  describe('filterByText', () => {
+  describe('search text', () => {
 
-    it('should set filterText when appropriate', () => {
-      seed({ view: '/search', filterText: 'bogus' });
-
-      filterByText('bogus');
-      expect(app.filterText).to.equal('bogus');
-
-      filterByText();
-      expect(app.filterText).to.equal('');
-
-      filterByText('one');
-      expect(app.filterText).to.equal('one');
-    });
-
-    it('recomputes viewEntries from the new query (store watcher)', () => {
+    it('recomputes viewEntries from the new query', () => {
       seed({ view: '/search', entries: [
         { id: 1, date: '2020-01-01', text: 'beach day' },
         { id: 2, date: '2020-01-02', text: 'office' }
       ] });
-      filterByText('beach');
+      app.filterText = 'beach';
       expect(ids(viewEntries())).to.deep.equal([1]);
     });
 
