@@ -5,7 +5,6 @@ import { get, set as idbSet } from '../idb';
 import { app, viewEntries, set, selected } from '../app-state';
 import { route } from '../../components/router';
 
-let dataFetched = false;
 
 
 // Rows that just appeared (a new entry, or one that arrived from the server) slide in once.
@@ -42,22 +41,16 @@ const merge = (list, changes) => changes.reduce((entries, c) =>
 // Reads an account's cached entries and timestamp into the store, then fetches what the server has. `extra` goes first: it carries the new userId, which the persistence watcher
 // must see before `entries` so the old account's cache is not overwritten. Boot (js/load, before the app is drawn) and every login/switch go through here.
 export function loadAccount (id, extra){
-  dataFetched = false;
   return get('entries_' + id).then((cached = []) => {
     set({ ...extra, entries: cached, timestamp: localStorage.getItem('timestamp_' + id) || undefined });
     getEntries();   // re-sends what the cache holds unsent
   });
 };
 
+// With a timestamp, fetch what changed since and re-send what the cache holds unsent; without one, fetch everything.
 export function getEntries (){
-  if(!app.userId) return dataFetched = false;
-  if(dataFetched) return;
-  dataFetched = true;
-  if(app.timestamp){
-    syncEntries();
-  } else {
-    send(xhr('/api/entries'), getAllEntriesSuccess);
-  }
+  if(app.timestamp) syncEntries();
+  else send(xhr('/api/entries'), getAllEntriesSuccess);
 };
 
 function getAllEntriesSuccess (userId, { timestamp, entries }){
@@ -77,10 +70,6 @@ function syncClientEntries (){
 function syncEntries (){
   send(xhr('/api/entries/sync/' + app.timestamp), syncEntriesSuccess);
   syncClientEntries();
-};
-
-export function resetDataFetched () {
-  dataFetched = false;
 };
 
 function syncEntriesSuccess (userId, { entries, timestamp }){

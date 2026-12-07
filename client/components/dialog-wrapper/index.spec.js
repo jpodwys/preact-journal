@@ -4,7 +4,6 @@ import { clear as idbClear } from 'idb-keyval';
 import { mount, fireEvent, waitFor, waitForElementToBeRemoved } from '../../../test/mount';
 import { mockGetAllEntries, mockDeleteEntry, mockLogout } from '../../../test/api-mocks';
 import { app, selected } from '../../js/app-state';
-import { resetDataFetched } from '../../js/actions/entry-actions';
 import DialogWrapper from './index';
 
 describe('dialog-wrapper', () => {
@@ -18,7 +17,6 @@ describe('dialog-wrapper', () => {
   beforeEach(() => {
     localStorage.clear();
     fetchMock.restore();
-    resetDataFetched();
   });
   afterEach(async () => {
     if(env) env.cleanup();

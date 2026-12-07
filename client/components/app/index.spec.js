@@ -3,7 +3,6 @@ import fetchMock from 'fetch-mock';
 import { clear as idbClear, get as idbGet, set as idbSet } from 'idb-keyval';
 import { mount, within, fireEvent, waitFor, networkIdle } from '../../../test/mount';
 import App from './index';
-import { resetDataFetched } from '../../js/actions/entry-actions';
 import { loadEntries } from '../../js/load';
 import { saveAccounts } from '../../../test/accounts';
 import {
@@ -34,9 +33,6 @@ describe('App — integration journeys', () => {
     fetchMock.restore();
     localStorage.clear();
     await idbClear();
-    // dataFetched is module-scoped in entry-actions; production resets it via
-    // login. Tests don't run login each time, so reset it explicitly.
-    resetDataFetched();
     history.replaceState(null, null, '/entries');
     saveAccounts([{ id: 99, username: 'alice', active: true }]);
   });

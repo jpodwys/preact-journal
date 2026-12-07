@@ -3,7 +3,6 @@ import { get, set, clear, keys } from 'idb-keyval';
 import { app, initialState, resetState, viewEntries, selected } from './index';
 import { loadEntries } from '../load';
 import { handleRouteChange } from '../actions/global-actions';
-import { resetDataFetched } from '../actions/entry-actions';
 import { saveAccounts } from '../../../test/accounts';
 import { devOnly } from '../../../test/mount';
 import { mockGetAllEntries } from '../../../test/api-mocks';
@@ -352,13 +351,11 @@ describe('appState', () => {
     beforeEach(() => {
       fetchMock.restore();
       mockGetAllEntries({ entries: [] });
-      resetDataFetched();
     });
 
     afterEach(async () => {
       await fetchMock.flush();
       fetchMock.restore();
-      resetDataFetched();
     });
 
     it('loads the entries stored in IDB for the active account into the store', async () => {

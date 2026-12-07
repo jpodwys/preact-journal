@@ -5,7 +5,6 @@ import { handleRouteChange } from './global-actions';
 import {
   loadAccount,
   getEntries,
-  resetDataFetched,
   createEntry,
   updateEntry,
   showConfirmDeleteEntryModal,
@@ -84,61 +83,7 @@ describe('entryActions', () => {
 
   });
 
-  describe('resetDataFetched', () => {
-
-    it('should allow getEntries to fetch again after being called', async () => {
-      mockGetAllEntries({ entries: [], timestamp: 1 });
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.calls('/api/entries').length).to.equal(1);
-
-      // Second call should be a no-op (dataFetched is true). Clear the
-      // timestamp the first fetch wrote so every call would be a full fetch.
-      app.timestamp = undefined;
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.calls('/api/entries').length).to.equal(1);
-
-      app.timestamp = undefined;
-      resetDataFetched();
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.calls('/api/entries').length).to.equal(2);
-    });
-
-  });
-
   describe('getEntries', () => {
-
-    it('should do nothing while logged out', async () => {
-      await resetAll();
-      mockGetAllEntries();
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.called()).to.be.false;
-    });
-
-    it('should reset the dataFetched flag while logged out, so the next logged-in call fetches', async () => {
-      mockGetAllEntries();
-      getEntries();
-      await settleNetwork();
-      app.timestamp = undefined;
-      app.userId = '';
-      getEntries();
-      app.userId = '1';
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.calls('/api/entries').length).to.equal(2);
-    });
-
-    it('should do nothing on the second call (when the private dataFetched variable is true)', async () => {
-      mockGetAllEntries({ entries: [{ id: 0, date: '2018-01-01', text: 'x' }] });
-      getEntries();
-      getEntries();
-      await settleNetwork();
-      expect(fetchMock.calls().length).to.equal(1);
-      expect(app.entries.length).to.equal(1);
-    });
 
     it('should fetch entries and timestamp when timestamp is undefined', async () => {
       mockGetAllEntries({
