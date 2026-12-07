@@ -32,7 +32,7 @@ export const initialState = () => {
     fresh: [],
     view: getViewFromPathname(location.pathname),
     dark: localStorage.getItem('dark') === 'true',
-    timestamp: userId ? localStorage.getItem('timestamp_' + userId) || undefined : undefined
+    timestamp: undefined   // loadAccount reads the account's, with its cached entries
   };
 };
 
