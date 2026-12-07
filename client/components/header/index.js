@@ -1,6 +1,7 @@
 import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
+import { plainClick } from '../router';
 import { app, viewEntries, selected } from '../../js/app-state';
 import { clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
@@ -10,7 +11,7 @@ const cancelAndBlur = e => {
 }
 
 const onBack = e => {
-	if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+	if(!plainClick(e)) return;
 	e.preventDefault();
 	e.stopPropagation();
 	history.back();

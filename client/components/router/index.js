@@ -23,9 +23,12 @@ const route = (url, replace) => {
   nav.n++;
 };
 
+// A primary-button click with no modifier key asking for a new tab or window.
+const plainClick = e => !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button);
+
 // Same-origin links navigate in place, unless a modifier key or target asks for a new tab or window.
 const clickListener = e => {
-  if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+  if(!plainClick(e)) return;
   const a = e.target.closest?.('a'),
     href = a && a.getAttribute('href'),
     target = a && a.getAttribute('target');
@@ -52,5 +55,5 @@ function Router(props, ctx) {
   return props.children.find(c => c && matches(c.props.path, location.pathname));
 }
 
-export { Router, route };
+export { Router, route, plainClick };
 export default Router;
