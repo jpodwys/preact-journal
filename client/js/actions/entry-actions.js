@@ -3,9 +3,8 @@ import { findObjectIndexById } from '../utils';
 import { get, set as idbSet } from '../idb';
 // import exportAllEntries from '../export-entries';   // export is switched off, see components/dialog-wrapper
 import { app, viewEntries, set, selected } from '../app-state';
-import { route } from '../route';
+import { route } from '../../components/router';
 
-let dataFetched = false;
 
 
 // Rows that just appeared (a new entry, or one that arrived from the server) slide in once.
@@ -17,8 +16,6 @@ const send = (request, ok) => {
   const userId = app.userId;
   request.then(data => ok(userId, data)).catch(() => {});
 };
-const patch = (id, body) => xhr('/api/entry/' + id, { method: 'PATCH', body });
-const dropSync = ({ needsSync, ...rest }) => rest;
 
 // Every server response lands here: `change(entries)` is applied to the user's entries, and `timestamp` (when given) is
 // recorded. For the active user that is the live store; for a user who has since been switched away from it is their cached
@@ -33,34 +30,27 @@ function apply (userId, change, timestamp){
   }
 }
 
-// `change(entry)` returns the new entry, or null to remove it. An entry that is no longer there leaves the list as it was.
-const patchEntry = (userId, id, change) => apply(userId, entries => findObjectIndexById(id, entries) < 0 ? entries : entries.flatMap(e => e.id === id ? change(e) || [] : e));
+// `change(entry)` returns the new entry, or a falsy value to remove it. An entry that is no longer there leaves the list as it was.
+const replace = (entries, id, change) => findObjectIndexById(id, entries) < 0 ? entries : entries.flatMap(e => e.id === id ? change(e) || [] : e);
+const patchEntry = (userId, id, change) => apply(userId, entries => replace(entries, id, change));
 
 // The server's changes applied to a list: updates replace, deletions remove, anything new goes first.
-const merge = (list, changes) => changes.reduce((entries, c) => {
-  const i = findObjectIndexById(c.id, entries);
-  return i > -1 ? entries.flatMap((e, j) => j === i ? c.deleted ? [] : c : e) : c.deleted ? entries : [c, ...entries];
-}, list);
+const merge = (list, changes) => changes.reduce((entries, c) =>
+  findObjectIndexById(c.id, entries) > -1 ? replace(entries, c.id, () => !c.deleted && c) : c.deleted ? entries : [c, ...entries], list);
 
 // Reads an account's cached entries and timestamp into the store, then fetches what the server has. `extra` goes first: it carries the new userId, which the persistence watcher
 // must see before `entries` so the old account's cache is not overwritten. Boot (js/load, before the app is drawn) and every login/switch go through here.
 export function loadAccount (id, extra){
-  dataFetched = false;
   return get('entries_' + id).then((cached = []) => {
     set({ ...extra, entries: cached, timestamp: localStorage.getItem('timestamp_' + id) || undefined });
     getEntries();   // re-sends what the cache holds unsent
   });
 };
 
+// With a timestamp, fetch what changed since and re-send what the cache holds unsent; without one, fetch everything.
 export function getEntries (){
-  if(!app.userId) return dataFetched = false;
-  if(dataFetched) return;
-  dataFetched = true;
-  if(app.timestamp){
-    syncEntries();
-  } else {
-    send(xhr('/api/entries'), getAllEntriesSuccess);
-  }
+  if(app.timestamp) syncEntries();
+  else send(xhr('/api/entries'), getAllEntriesSuccess);
 };
 
 function getAllEntriesSuccess (userId, { timestamp, entries }){
@@ -71,7 +61,7 @@ function getAllEntriesSuccess (userId, { timestamp, entries }){
 function syncClientEntries (){
   app.entries.forEach(entry => {
     if(entry.needsSync){
-      (entry.newEntry ? createEntry : entry.deleted ? resendDelete : putEntry)({ id: entry.id, entry, clientSync: true });
+      entry.newEntry ? createEntry(entry, { clientSync: true }) : entry.deleted ? resendDelete(entry.id) : put(entry.id, entry);
     }
   });
 };
@@ -82,10 +72,6 @@ function syncEntries (){
   syncClientEntries();
 };
 
-export function resetDataFetched () {
-  dataFetched = false;
-};
-
 function syncEntriesSuccess (userId, { entries, timestamp }){
   // Entries that are new to this device slide in once.
   const added = entries.filter(c => !c.deleted && !app.entries.some(e => e.id === c.id)).map(c => c.id);
@@ -93,7 +79,7 @@ function syncEntriesSuccess (userId, { entries, timestamp }){
   apply(userId, list => entries.length ? merge(list, entries) : list, timestamp);
 };
 
-export function createEntry ({ entry, clientSync }){
+export function createEntry (entry, { clientSync } = {}){
   if(!entry || typeof entry.id !== 'number') return;
   /**
    * When a user navigates to the new entry page, a blank entry is unshifted
@@ -124,31 +110,30 @@ export function createEntry ({ entry, clientSync }){
     .catch(() => patchEntry(userId, entry.id, ({ postPending, ...rest }) => rest));
 };
 
-export function toggleFavorite ({ id, favorited }){
-  updateEntry({
-    entry: { favorited },
-    property: 'favorited',
-    entryId: id
-  });
+export const toggleFavorite = entry => updateEntry(entry.id, 'favorited', !entry.favorited);
+
+export const shareEntry = entry => navigator.share({ text: entry.date + ' ' + entry.text });
+
+export function updateEntry (id, property, value){
+  const current = app.entries.find(e => e.id === id);
+  if(!current || current[property] === value) return;
+  patchEntry(app.userId, id, e => ({...e, [property]: value, needsSync: true}));
+  put(id, { [property]: value });
 };
 
-export function updateEntry ({ entry, property, entryId }){
-  if(!entry || !property || typeof entryId !== 'number') return;
-  const current = app.entries.find(e => e.id === entryId);
-  if(!current || current[property] === entry[property]) return;
-
-  patchEntry(app.userId, entryId, e => ({...e, [property]: entry[property], needsSync: true}));
-
-  send(patch(entryId, entry), userId => patchEntry(userId, entryId, dropSync));
+// PATCHes the entry. Once the server has it, the entry is no longer marked unsent, unless it has changed since the PATCH
+// went out: a later edit's PATCH may still be on its way, or may fail, and the mark is what gets it resent.
+const put = (id, body) => {
+  const sent = app.entries.find(e => e.id === id);
+  send(xhr('/api/entry/' + id, { method: 'PATCH', body }), userId => patchEntry(userId, id, ({ needsSync, ...rest }) =>
+    rest.date === sent.date && rest.text === sent.text && rest.favorited === sent.favorited ? rest : { ...rest, needsSync }));
 };
 
-const putEntry = ({ entry }) => send(patch(entry.id, entry), userId => patchEntry(userId, entry.id, dropSync));
-
-export function showConfirmDeleteEntryModal ({ entry }){
+export function showConfirmDeleteEntryModal (entry){
   set({ entryId: entry?.id, dialogMode: 'modal:delete' });
 };
 
-export function deleteEntry ({ id }){
+export function deleteEntry (id){
   if(typeof id !== 'number') return;
 
   if(findObjectIndexById(id, app.entries) < 0) return;
@@ -157,12 +142,12 @@ export function deleteEntry ({ id }){
   set({ entryId: undefined, dialogMode: '' });
   if(app.view !== '/entries') route('/entries', true);
 
-  resendDelete({ id });
+  resendDelete(id);
 };
 
 // Replay of an offline delete: the entry is already marked deleted, so only
 // the request is resent (no navigation, no change to the open entry/dialog).
-function resendDelete ({ id }){
+function resendDelete (id){
   send(xhr('/api/entry/' + id, { method: 'DELETE' }), userId => patchEntry(userId, id, () => null));
 };
 
@@ -177,11 +162,6 @@ export function newEntry (){
 
   set({ entryId: entry.id, entries: [entry, ...app.entries] });
   app.fresh = [entry.id];
-};
-
-export function filterByText (query = ''){
-  if(app.filterText === query) return;
-  app.filterText = query;
 };
 
 // sort order is switched off

@@ -3,7 +3,6 @@ import { clear as idbClear } from 'idb-keyval';
 import api from './index';
 import '../actions/user-actions';   // registers the 401 handler
 import { app, resetState } from '../app-state';
-import { resetDataFetched } from '../actions/entry-actions';
 import { getAccounts, saveAccounts } from '../../../test/accounts';
 import { mockGetAllEntries } from '../../../test/api-mocks';
 
@@ -27,7 +26,6 @@ describe('api', () => {
     fetchMock.get('api-500', 500);
     localStorage.clear();
     await idbClear();
-    resetDataFetched();
     resetState();
     history.replaceState(null, '', '/entries');
   });
@@ -47,10 +45,11 @@ describe('api', () => {
     expect(data.hello).to.equal('world');
   });
 
-  it('should set credentials and default JSON headers on every request', async () => {
+  it('should set the default JSON headers on every request, and leave credentials at fetch\'s same-origin default', async () => {
     await api('api-200');
     const options = fetchMock.lastOptions();
-    expect(options.credentials).to.equal('same-origin');
+    expect(options.credentials).to.be.undefined;
+    expect(new Request('/api/entries').credentials).to.equal('same-origin');   // what fetch uses when none is given
     expect(options.headers['Content-Type']).to.equal('application/json');
     expect(options.headers['Accept']).to.equal('application/json');
     // No active account, so no X-User-Id header is added.

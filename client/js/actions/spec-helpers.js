@@ -2,7 +2,6 @@
 import fetchMock from 'fetch-mock';
 import { clear as idbClear } from 'idb-keyval';
 import { app, resetState } from '../app-state';
-import { resetDataFetched } from './entry-actions';
 
 import { networkIdle } from '../../../test/wait';
 
@@ -11,7 +10,7 @@ export { sleep as tick, networkIdle as settleNetwork, waitFor as eventually } fr
 export const ACCOUNT_1 = { id: 1, username: 'test', active: true };
 
 // Clean slate: no network routes, empty localStorage and IndexedDB, the
-// private dataFetched flag cleared, then a store recomputed from that storage.
+// then a store recomputed from that storage.
 // `accounts` seeds localStorage first, so `[ACCOUNT_1]` boots logged in as '1'.
 export async function resetAll ({ accounts } = {}) {
   // Let the previous test's in-flight responses land first, so a late
@@ -20,7 +19,6 @@ export async function resetAll ({ accounts } = {}) {
   fetchMock.restore();
   localStorage.clear();
   await idbClear();
-  resetDataFetched();
   if(accounts) localStorage.setItem('accounts', JSON.stringify(accounts));
   resetState();
 }

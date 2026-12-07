@@ -1,7 +1,7 @@
 import { clearData } from '../utils';
 import xhr, { onUnauthorized } from '../api';
 import { app, resetState, loadAccounts } from '../app-state';
-import { route } from '../route';
+import { route } from '../../components/router';
 import { loadAccount } from './entry-actions';
 
 
@@ -26,7 +26,7 @@ export function logout (){
 // After an account is removed or expires: switch to the first usable account, or start over at the sign-in route.
 function switchToNext (accounts, wipe){
   const next = accounts.find(a => !a.expired);
-  if(next) switchAccount(String(next.id));
+  if(next) switchAccount(next.id);
   else {
     if(wipe) clearData();
     resetState();
@@ -36,14 +36,14 @@ function switchToNext (accounts, wipe){
 
 function logoutSuccess (){
   const userId = app.userId;
-  const accounts = loadAccounts().filter(a => String(a.id) !== userId);
+  const accounts = loadAccounts().filter(a => a.id != userId);
   app.accounts = accounts;
   clearData(userId);
   switchToNext(accounts, 1);
 };
 
 export function switchAccount (userId) {
-  const accounts = loadAccounts(), account = accounts.find(a => String(a.id) === String(userId));
+  const accounts = loadAccounts(), account = accounts.find(a => a.id == userId);
   if(!account) return;
   app.accounts = accounts.map(a => ({ ...a, active: a.id === account.id }));
   activateAccount(account.id, { dialogMode: '' });
@@ -53,7 +53,7 @@ export function handleExpiredSession (userId) {
   if(!userId || app.userId !== userId) return;
 
   const accounts = loadAccounts().map(a =>
-    String(a.id) === userId ? {...a, expired: true, active: false} : a
+    a.id == userId ? {...a, expired: true, active: false} : a
   );
   app.accounts = accounts;
   clearData(userId);

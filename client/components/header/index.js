@@ -1,8 +1,9 @@
 import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
+import { plainClick } from '../router';
 import { app, viewEntries, selected } from '../../js/app-state';
-import { filterByText, clearFilters, showConfirmDeleteEntryModal, toggleFavorite } from '../../js/actions/entry-actions';
+import { clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
 const cancelAndBlur = e => {
 	e.preventDefault();
@@ -10,7 +11,7 @@ const cancelAndBlur = e => {
 }
 
 const onBack = e => {
-	if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+	if(!plainClick(e)) return;
 	e.preventDefault();
 	e.stopPropagation();
 	history.back();
@@ -18,7 +19,8 @@ const onBack = e => {
 
 
 export default (props, ctx) => {
-	const search = debounced(ctx, e => filterByText(e.target.value), 100);
+	// Only on /search: leaving it clears the text, and a write still pending must not bring it back.
+	const search = debounced(ctx, e => { if(app.view === '/search') app.filterText = e.target.value; }, 100);
 	const { view, userId, filter, filterText } = app, [entry] = selected();
 	if(!userId || view === '/switch') return;
 	const entryCount = viewEntries().length;
@@ -71,13 +73,13 @@ export default (props, ctx) => {
 						</a>
 					}
 					{entry && !entry.newEntry && isEntry &&
-						<Icon icon="delete" key="header-delete" onclick={() => showConfirmDeleteEntryModal({ entry })} class="fade-up" role="button" aria-label="Delete entry"/>
+						<Icon icon="delete" key="header-delete" onclick={() => showConfirmDeleteEntryModal(entry)} class="fade-up" role="button" aria-label="Delete entry"/>
 					}
-					{isEntry && navigator.share &&
-						<Icon icon="share" key="header-share" onclick={() => navigator.share({ text: entry.date + ' ' + entry.text })} class="fade-up" role="button" aria-label="Share entry"/>
+					{entry && isEntry && navigator.share &&
+						<Icon icon="share" key="header-share" onclick={() => shareEntry(entry)} class="fade-up" role="button" aria-label="Share entry"/>
 					}
 					{entry && !entry.newEntry && isEntry &&
-						<Icon icon={favoriteIcon} onclick={() => toggleFavorite({ id: entry.id, favorited: !entry.favorited })} class="fade-up" role="button" aria-label="Toggle favorite"/>
+						<Icon icon={favoriteIcon} onclick={() => toggleFavorite(entry)} class="fade-up" role="button" aria-label="Toggle favorite"/>
 					}
 				</div>
 

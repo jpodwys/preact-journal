@@ -3,7 +3,6 @@ import { get, set, clear, keys } from 'idb-keyval';
 import { app, initialState, resetState, viewEntries, selected } from './index';
 import { loadEntries } from '../load';
 import { handleRouteChange } from '../actions/global-actions';
-import { resetDataFetched } from '../actions/entry-actions';
 import { saveAccounts } from '../../../test/accounts';
 import { devOnly } from '../../../test/mount';
 import { mockGetAllEntries } from '../../../test/api-mocks';
@@ -57,7 +56,7 @@ describe('appState', () => {
       });
     });
 
-    it('should derive the logged-in user, timestamp and dark mode from localStorage', () => {
+    it('should derive the logged-in user and dark mode from localStorage, leaving the timestamp to loadAccount', () => {
       saveAccounts([
         { id: 7, username: 'other', active: false },
         { id: 42, username: 'testuser', active: true }
@@ -68,13 +67,8 @@ describe('appState', () => {
       const state = initialState();
 
       expect(state.userId).to.equal('42');
-      expect(state.timestamp).to.equal('1234');
+      expect(state.timestamp).to.be.undefined;
       expect(state.dark).to.be.true;
-    });
-
-    it('should leave timestamp undefined for a logged-in user without one', () => {
-      saveAccounts([{ id: 42, username: 'testuser', active: true }]);
-      expect(initialState().timestamp).to.be.undefined;
     });
 
     it('should not clear data when accounts exist but none is active', () => {
@@ -352,13 +346,11 @@ describe('appState', () => {
     beforeEach(() => {
       fetchMock.restore();
       mockGetAllEntries({ entries: [] });
-      resetDataFetched();
     });
 
     afterEach(async () => {
       await fetchMock.flush();
       fetchMock.restore();
-      resetDataFetched();
     });
 
     it('loads the entries stored in IDB for the active account into the store', async () => {

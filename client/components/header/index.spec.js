@@ -233,6 +233,20 @@ describe('header', () => {
       }
     });
 
+    // /entry/999, or an entry a sync from another device just removed: the page says it doesn't exist.
+    it('is not rendered when the entry does not exist', () => {
+      const original = Object.getOwnPropertyDescriptor(navigator, 'share');
+      Object.defineProperty(navigator, 'share', { configurable: true, value: sinon.spy() });
+      try {
+        env = mountHeader({ userId: '1', view: '/entry', entries: [entry], entryId: 999 });
+        expect(selected()[0]).to.be.undefined;
+        expect(env.queryByRole('button', { name: 'Share entry' })).to.not.exist;
+      } finally {
+        if(original) Object.defineProperty(navigator, 'share', original);
+        else delete navigator.share;
+      }
+    });
+
     it('is not rendered when navigator.share is unsupported', () => {
       const original = Object.getOwnPropertyDescriptor(navigator, 'share');
       Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
@@ -264,6 +278,16 @@ describe('header', () => {
       clock.tick(1);
 
       expect(app.filterText).to.equal('beach');
+    });
+
+    // Leaving search clears the text (app-state's view watcher); a write still pending must not bring it back on /entries.
+    it('drops a pending write when search is left before the debounce window ends', () => {
+      env = mountHeader(searchState());
+      fireEvent.input(env.host.querySelector('#fi'), 'beach');
+      clock.tick(50);
+      app.view = '/entries';
+      clock.tick(50);
+      expect(app.filterText).to.equal('');
     });
 
     it('coalesces a burst of keystrokes into a single write of the last value', () => {

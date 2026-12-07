@@ -1,6 +1,6 @@
 import { h } from '../../packages/kyvo/core';
 import Icon from '../icon';
-import { showConfirmDeleteEntryModal, toggleFavorite } from '../../js/actions/entry-actions';
+import { showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
 const getEntryText = (entry, filterText) => {
   const { previewText: p, text } = entry, start = p && p.toLowerCase().indexOf(filterText.toLowerCase());
@@ -37,19 +37,19 @@ export default ({ entry, filterText, fresh }) => {
           key={entry.id + 'delete'}
           role="button"
           aria-label="Delete entry"
-          onclick={() => showConfirmDeleteEntryModal({ entry })}/>
+          onclick={() => showConfirmDeleteEntryModal(entry)}/>
         {navigator.share && <Icon icon="share"
           class="hide-icon"
           key={entry.id + 'sharre'}
           role="button"
           aria-label="Share entry"
-          onclick={() => navigator.share({ text: entry.date + ' ' + entry.text })}/>}
+          onclick={() => shareEntry(entry)}/>}
         <Icon icon={favoriteIcon}
           class={entry.favorited ? '' : 'hide-icon'}
           key={entry.id + 'favorite'}
           role="button"
           aria-label="Toggle favorite"
-          onclick={() => toggleFavorite({ id: entry.id, favorited: !entry.favorited })}/>
+          onclick={() => toggleFavorite(entry)}/>
       </span>
     </div>
   );

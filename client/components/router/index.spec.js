@@ -116,6 +116,19 @@ describe('Router', () => {
       expect(onChange.args[0][0]).to.equal('/entries');
     });
 
+    it('keeps a redirect that onChange makes during a navigation', async () => {
+      const onChange = url => { if(url === '/entries') route('/', true); };
+      await mountSettled('/', { onChange });
+      const before = history.length;
+
+      route('/entries');
+
+      expect(location.pathname).to.equal('/');
+      expect(history.length).to.equal(before + 1);
+      await env.findByText('HOME-ROUTE');
+      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
+    });
+
     it('calls the latest onChange prop after a re-render with a new callback', () => {
       const first = sinon.spy(), second = sinon.spy();
       env = mountRouter('/', { onChange: first });
@@ -231,6 +244,14 @@ describe('Router', () => {
       expect(location.pathname).to.equal('/');
     });
 
+    it('does not route a click event that is not a mouse click (no button)', () => {
+      env = mountRouter('/');
+      const a = addLink({ href: '/entries' });
+      a.addEventListener('click', e => e.preventDefault());   // keep the browser itself from following it
+      a.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+      expect(location.pathname).to.equal('/');
+    });
+
     it('does not route links with target="_blank"', () => {
       env = mountRouter('/');
       click(addLink({ href: '/entries', target: '_blank' }));
@@ -252,6 +273,19 @@ describe('Router', () => {
       env.host.appendChild(span);
       click(span);
       expect(routerPrevented).to.be.false;
+      expect(location.pathname).to.equal('/');
+    });
+
+    // A listener's error does not reach dispatchEvent's caller, so it is caught where the browser reports it.
+    it('ignores a click whose target is not an element', () => {
+      env = mountRouter('/');
+      const errors = [], onError = e => { errors.push(e.message); e.preventDefault(); };
+      window.addEventListener('error', onError);
+      try {
+        click(document);
+        click(env.host.appendChild(document.createTextNode('x')));
+      } finally { window.removeEventListener('error', onError); }
+      expect(errors).to.deep.equal([]);
       expect(location.pathname).to.equal('/');
     });
   });

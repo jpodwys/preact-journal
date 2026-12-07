@@ -6,12 +6,8 @@ export const onUnauthorized = fn => { unauthorized = fn; };
 
 export default (url, config = {}) => {
   var userId = app.userId;
-  config.credentials = 'same-origin';
-  config.headers = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    ...config.headers
-  };
+  // credentials are left at fetch's default, 'same-origin', which sends the session cookie.
+  config.headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
   if(userId) config.headers['X-User-Id'] = userId;
   if(config.body) config.body = JSON.stringify(config.body);
 

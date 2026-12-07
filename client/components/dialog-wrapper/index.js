@@ -1,7 +1,7 @@
 import { h } from '../../packages/kyvo/core';
 import Icon from '../icon';
 import { app, selected, loadAccounts } from '../../js/app-state';
-import { route } from '../../js/route';
+import { route } from '../router';
 import { toggleDarkMode } from '../../js/actions/global-actions';
 import { deleteEntry /* , toggleSort, exportEntries */ } from '../../js/actions/entry-actions';
 import { logout, switchAccount } from '../../js/actions/user-actions';
@@ -9,10 +9,10 @@ import { logout, switchAccount } from '../../js/actions/user-actions';
 const closeDialog = () => { app.dialogMode = ''; };
 
 const onSwitch = (userId) => {
-  var other = loadAccounts().find(a => String(a.id) !== String(userId));
+  var other = loadAccounts().find(a => a.id != userId);
   if(!other) return;
   closeDialog();
-  switchAccount(String(other.id));
+  switchAccount(other.id);
 };
 
 export default () => {
@@ -22,7 +22,7 @@ export default () => {
 
   let markup, mode = dialogMode;
   if(dialogMode === 'menu'){
-    var hasOtherAccount = loadAccounts().some(a => String(a.id) !== String(userId));
+    var hasOtherAccount = loadAccounts().some(a => a.id != userId);
     markup = (
       <ul class={`menu ${dark ? '' : 'dark-fill'}`}>
         <li class="menu-username">{accounts.find(a => a.active)?.username}</li>
@@ -71,7 +71,7 @@ export default () => {
     const message = isDel ? 'Delete this entry?' : 'Logout?';
     const confirmText = isDel ? 'Delete' : 'Logout';
     const onConfirm = isDel
-      ? () => deleteEntry({ id: entry.id })
+      ? () => deleteEntry(entry.id)
       : logout;
     markup = (
       <div>

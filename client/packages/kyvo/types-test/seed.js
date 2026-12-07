@@ -33,7 +33,7 @@ module.exports = Object.assign(function seed(dir) {
   // 6. misspelled local-state field
   edit('components/entry/index.js', "{s.text}\n      </div>", "{s.txt}\n      </div>");
   // 7. ctx.effect whose arrow accidentally returns a timer id instead of a cleanup function
-  edit('components/router/index.js', "ctx.effect(() => {\n    onRoute(", "ctx.effect(() => setInterval(() => {}, 1000)); ctx.effect(() => {\n    onRoute(");
+  edit('components/router/index.js', "ctx.effect(() => {\n    router = props;", "ctx.effect(() => setInterval(() => {}, 1000)); ctx.effect(() => {\n    router = props;");
   // 8. wrong value type written to the store
   edit('js/actions/global-actions.js', "set({ dark: !app.dark, dialogMode: '' });", "set({ dark: 'toggle', dialogMode: '' });");
 }, { annotate: module.exports.annotate });

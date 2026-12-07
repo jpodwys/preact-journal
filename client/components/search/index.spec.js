@@ -51,7 +51,7 @@ describe('search', () => {
 
   describe('non-empty viewEntries', () => {
     it('renders the entries list, not the menu or zero-state', () => {
-      env = mountSearch({ viewEntries: [{ id: 1, date: 'today', text: 'first' }] });
+      env = mountSearch({ view: '/search', filter: 'favorites', viewEntries: [{ id: 1, date: 'today', text: 'first', favorited: true }] });
       expect(env.queryByText('Favorites')).to.be.null;
       expect(env.queryByText("It's empty in here!")).to.be.null;
       expect(env.getByText('first')).to.exist;

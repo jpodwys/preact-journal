@@ -5,6 +5,7 @@ import { getViewFromPathname, applyFilters, clearData } from '../utils';
 // The one global store. Components import `app` and read it during render; any
 // write re-renders the app on the next frame. Replace values, never mutate them
 // in place (dev builds freeze assigned values so a mutation throws).
+// An account's id is the server's number; `userId` is the same id as a string, so the two are compared with ==.
 // The 'accounts' localStorage key is written by the watcher below only. It is read at startup, and again before any
 // change to it: another tab may have changed it since, and writing this tab's copy back would lose its accounts.
 export const loadAccounts = () => {
@@ -32,7 +33,7 @@ export const initialState = () => {
     fresh: [],
     view: getViewFromPathname(location.pathname),
     dark: localStorage.getItem('dark') === 'true',
-    timestamp: userId ? localStorage.getItem('timestamp_' + userId) || undefined : undefined
+    timestamp: undefined   // loadAccount reads the account's, with its cached entries
   };
 };
 
