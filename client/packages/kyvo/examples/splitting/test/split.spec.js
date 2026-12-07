@@ -35,7 +35,7 @@ for (const [label, opts] of VARIANTS) {
       page.on('Runtime.exceptionThrown', p => mine.push('exception: ' + (p.exceptionDetails.exception?.description || p.exceptionDetails.text)));
       page.on('Runtime.consoleAPICalled', p => { if (p.type === 'error') mine.push('console.error: ' + p.args.map(a => a.value ?? a.description).join(' ')); });
       await page.send('Page.navigate', { url: server.origin + '/' });
-      await waitFor(`document.body.innerText.includes('Field notes')`, 'home renders');
+      await waitFor(`document.body?.innerText.includes('Field notes')`, 'home renders');
     };
     // Runs a test against a fresh server, and always stops it, so a failing test cannot leave the process hanging.
     const app = fn => async () => { await open(); try { await fn(); } finally { await server.close(); } };
@@ -48,7 +48,7 @@ for (const [label, opts] of VARIANTS) {
     async function waitFor(expr, what, timeout = 8000) {
       const t0 = Date.now();
       while (Date.now() - t0 < timeout) { if (await ev(expr)) return; await sleep(25); }
-      throw new Error('timed out waiting for: ' + what + '\npage text: ' + (await ev('document.body.innerText')) + '\nrequests: ' + js().join(', '));
+      throw new Error('timed out waiting for: ' + what + '\npage text: ' + (await ev('document.body?.innerText')) + '\nrequests: ' + js().join(', '));
     }
     const js = () => server.requests.filter(r => r.url.endsWith('.js')).map(r => r.url.replace('/dist/', ''));
     const fetched = re => server.requests.filter(r => re.test(r.url) && r.status === 0).length;
