@@ -2,7 +2,7 @@ const path = require('path');
 
 // Own karma page for the bootstrap smoke test: client/js/index.js renders into
 // document.body *on import*, so it must not share a page with other specs.
-// Scenario is chosen with BOOT_SCENARIO=in|out (passed to the page as
+// Scenario is chosen with BOOT_SCENARIO=in|out|new (passed to the page as
 // client.args). BOOT_ENTRY=<abs path> swaps the entry module for a temporary
 // copy (used only to prove the test can fail).
 module.exports = function(config) {

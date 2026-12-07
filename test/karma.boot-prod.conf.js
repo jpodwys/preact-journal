@@ -1,5 +1,5 @@
 // Loads the esbuild bundle of boot.spec.js (test/build-boot-prod.js). No webpack.
-// Scenario via BOOT_SCENARIO=in|out, as in karma.boot.conf.js.
+// Scenario via BOOT_SCENARIO=in|out|new, as in karma.boot.conf.js.
 module.exports = function(config) {
   config.set({
     basePath: '../',

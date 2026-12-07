@@ -1,6 +1,6 @@
 import fetchMock from 'fetch-mock';
-import { clear as idbClear, set as idbSet } from 'idb-keyval';
-import { fireEvent, getByText, queryByText, getByRole, queryByRole, findByText, within, networkIdle, sleep } from './mount';
+import { clear as idbClear, get as idbGet, set as idbSet } from 'idb-keyval';
+import { fireEvent, getByText, queryByText, getByRole, queryByRole, findByText, findBySelector, within, networkIdle, sleep } from './mount';
 import { saveAccounts } from './accounts';
 import { resetState } from '../client/js/app-state';
 import { mockSyncEntries, mockUnmatchedFail } from './api-mocks';
@@ -10,6 +10,7 @@ import { mockSyncEntries, mockUnmatchedFail } from './api-mocks';
 // One scenario per page run (the entry executes once per page):
 //   BOOT_SCENARIO=in  npx karma start test/karma.boot.conf.js --single-run
 //   BOOT_SCENARIO=out npx karma start test/karma.boot.conf.js --single-run
+//   BOOT_SCENARIO=new npx karma start test/karma.boot.conf.js --single-run
 const scenario = (window.__karma__.config.args || [])[0] || 'in';
 const body = () => document.body;
 
@@ -89,6 +90,35 @@ describe('bootstrap (client/js/index.js) — ' + scenario, () => {
 
       await networkIdle();
       expect(fetchMock.calls('unmatched'), 'no unexpected network calls').to.have.length(0);
+      expect(errors, 'no errors recorded').to.deep.equal([]);
+    });
+  } else if(scenario === 'new') {
+    // A cold start straight to /entry/new (a home-screen shortcut or bookmark): the route makes a blank entry as soon as the
+    // app mounts. That must not reach IndexedDB ahead of the boot read, or the cache (unsent entries included) is replaced by
+    // the one blank entry.
+    it('logged-in boot on /entry/new keeps the cached entries and puts the new entry on top of them', async () => {
+      saveAccounts([{ id: 99, username: 'alice', active: true }]);
+      const cached = [
+        { id: 1, date: '2024-01-01', text: 'first boot entry' },
+        { id: 2, date: '2024-01-02', text: 'unsent boot entry', needsSync: true }
+      ];
+      await idbSet('entries_99', cached);
+      localStorage.setItem('timestamp_99', '1000');
+      mockSyncEntries({ entries: [], timestamp: 2000 });
+      mockUnmatchedFail();
+      history.replaceState(null, '', '/entry/new');
+
+      resetState();
+      require('../client/js/index.js');
+
+      await findBySelector(body(), '#et');   // the new entry's editor
+      expect(queryByText(body(), "Looks like that doesn't exist!"), 'no not-found heading').to.be.null;
+      await networkIdle();
+      await sleep(100);   // let any IndexedDB write the boot made land
+
+      const stored = await idbGet('entries_99');
+      expect(stored.slice(1), 'cached entries kept').to.deep.equal(cached);
+      expect(stored[0].newEntry, 'the new entry, on top').to.be.true;
       expect(errors, 'no errors recorded').to.deep.equal([]);
     });
   } else {
