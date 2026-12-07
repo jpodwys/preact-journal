@@ -56,7 +56,7 @@ We load-tested kyvo to find where it breaks, on an M4 Mac mini and a Pixel 9.
 | [`dashboard`](examples/dashboard/README.md), live data | Heavy live data holds up: a 5,000-symbol dashboard stays at about 60 fps on the phone and a 25,000-symbol one on the computer. The phone took 210,000 store writes a second. |
 | [`spreadsheet`](examples/spreadsheet/README.md) | Demanding interactive UI works: 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone, and an edit that changes 10,000 cells is on screen in about 20 ms. Plain app code does the memoizing. |
 | [`splitting`](examples/splitting/README.md) | Apps can grow without loading everything up front: routes and their state load on demand, checked in a real browser. |
-| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 28 scenarios, from a first component to small apps, each with its source. |
+| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 29 scenarios, from a first component to small apps, each with its source. |
 | [`tasks`](examples/tasks/README.md) | The fiddly parts behave: row state through reorders, timers, debounced search, dialogs and cancelled fetches. |
 
 The journal app in `client/` is a whole app built on it.
@@ -385,6 +385,23 @@ the result in a field: a stored derived field can be assigned, and then it is si
 **Contenteditable and uncontrolled DOM**: keep a local `ctx.state` copy seeded when the item's id changes and render
 that, so re-renders never touch the text the user is typing; key the editable element by the item's id.
 
+**Another library's widget** (a map, a chart, an editor): render an element with no children, take it with a ref, create
+the library in a `ctx.effect` with no `deps` and destroy it in the cleanup, and pass prop changes in with a second effect
+that lists them in `deps`. kyvo compares its own renders, never the page, so it never looks inside that element.
+
+```jsx
+function Map(props, ctx) {
+  ctx.effect(() => { ctx.map = createMap(ctx.el, { onMove: c => props.onMove(c) }); return () => ctx.map.destroy(); });
+  ctx.effect(() => ctx.map.setCenter(props.center), [props.center]);   // refs run before effects, so ctx.el is set
+  return <div class="map" ref={el => { ctx.el = el; }} />;
+}
+```
+
+Nodes a library adds beside kyvo's own children stay too, and an element it moves elsewhere (a tooltip to `body`) stays
+there and is still updated. What is not left alone: when kyvo's own `class` on the element changes it sets the whole
+attribute, so classes the library added go, and so does a `style` string (a `style` object writes only the keys it
+names). The gallery's "Another library" scenario runs this.
+
 ## Rules and footguns
 
 | Rule | If you break it | Caught? |
@@ -499,7 +516,7 @@ server rendering story.
 - `test/`: the framework's specs (including a seeded keyed-diff fuzz) plus the build, karma config and size script that run them.
 - `types-test/`: the type tests (`positive.tsx`, `negative.tsx`, an editor-behavior check and a seeded-mistakes run over the journal app).
 - `examples/tasks/`: a second, different app on kyvo.
-- `examples/gallery/`: twenty-eight scenarios from a first component to small apps, each with its explanation, live demo and source.
+- `examples/gallery/`: twenty-nine scenarios from a first component to small apps, each with its explanation, live demo and source.
 - `examples/dashboard/`: a live stock dashboard in four sizes and a scrolling app screen, used to measure performance on a computer and a phone (with tests and a measurement script).
 - `examples/spreadsheet/`: a 10,000 by 100 spreadsheet with formulas, virtualized on both axes, used to measure recalculation against rendering (with tests and a measurement script).
 - `examples/splitting/`: route-based code splitting with `lazy()`, lazily loaded store slices, and a real-browser check of which files are fetched (with a break-it-on-purpose check).

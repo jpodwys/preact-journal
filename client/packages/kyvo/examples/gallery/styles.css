@@ -89,3 +89,6 @@ th:first-child, td:first-child { width: 1%; }
 .compact .column li { padding: 4px 8px; font-size: 13px; }
 .settings { margin-top: 8px; }
 @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); position: static; height: auto; max-height: 40vh; } main { padding: 16px; } }
+.slider { max-width: 320px; padding: 14px 10px; }
+.slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); cursor: pointer; touch-action: none; }
+.slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }

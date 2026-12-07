@@ -36,6 +36,9 @@ import Metronome from './scenarios/metronome.js';
 import metronomeSource from './scenarios/metronome.js?source';
 import Notes from './scenarios/notes.js';
 import notesSource from './scenarios/notes.js?source';
+import Widget from './scenarios/widget/index.js';
+import widgetIndexSource from './scenarios/widget/index.js?source';
+import widgetSliderSource from './scenarios/widget/slider.js?source';
 import Tabs from './scenarios/tabs.js';
 import tabsSource from './scenarios/tabs.js?source';
 import Signup from './scenarios/signup.js';
@@ -153,6 +156,12 @@ export const scenarios = [
     stage: 'Lifecycle', id: 'notes', title: 'Autosaving notes', teaches: 'keyed debounced, key', Demo: Notes, files: [file('notes.js', notesSource)],
     about: 'Type, then switch notes at once. The pending save still reaches the note you typed in.',
     tip: "Store what's typed right away and delay only the save. Otherwise, switching notes and back before the save runs shows the old text."
+  },
+  {
+    stage: 'Lifecycle', id: 'widget', title: 'Another library', teaches: 'ref, effect, DOM kyvo does not own', Demo: Widget, files: [file('index.js', widgetIndexSource), file('slider.js', widgetSliderSource)],
+    about: 'slider.js is written without kyvo, like a map or chart library. Drag it or use the arrow keys, then press +10: changes flow both ways, and the slider is built once however often the page re-renders.',
+    tip: 'Give the library an element that kyvo renders with no children. kyvo compares its own renders, never the page, so it leaves the library\'s nodes alone.',
+    footgun: "If kyvo's own class on that element changes, kyvo sets the whole attribute and any classes the library added are gone. Let one of them own the class, or wrap the element."
   },
   {
     stage: 'Building blocks', id: 'tabs', title: 'Tabs and accordion', teaches: 'reusable components', Demo: Tabs, files: [file('tabs.js', tabsSource)],

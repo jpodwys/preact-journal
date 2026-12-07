@@ -3,6 +3,7 @@ const { expect } = window.chai;
 import { h, render } from 'kyvo/core';
 import { App, nav, sync } from '../src/app.js';
 import { scenarios } from '../src/scenarios.js';
+import { slidersRunning } from '../src/scenarios/widget/slider.js';
 
 const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -412,6 +413,37 @@ describe('gallery', () => {
     expect(text('.reading')).to.equal('Latest: 20');
     await go('counter');
     expect(clock.countTimers ? clock.countTimers() : Object.keys(clock.timers || {}).length).to.equal(0);
+  });
+
+  it('another library: built once, driven both ways, its nodes kept through renders and taken down on removal', async () => {
+    await go('widget');
+    const thumb = $('.slider-thumb');
+    expect(thumb.getAttribute('aria-valuenow')).to.equal('30');
+    expect(slidersRunning()).to.equal(1);
+    const key = async k => { $('.slider-thumb').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await frame(); };
+    await key('ArrowRight');
+    await key('ArrowRight');
+    expect(text('.reading')).to.equal('Volume: 32');
+    await click('+10');
+    expect(thumb.getAttribute('aria-valuenow')).to.equal('42');
+    const track = $('.slider-track'), r = track.getBoundingClientRect();
+    track.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX: r.left + r.width * 0.75, clientY: r.top }));
+    track.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+    await frame();
+    expect(text('.reading')).to.equal('Volume: 75');
+    await click('Mute');
+    expect(thumb.getAttribute('aria-valuenow')).to.equal('0');
+    // Every one of those was a re-render; the library's nodes are the ones it built at the start.
+    expect($('.slider-thumb')).to.equal(thumb);
+    expect(slidersRunning()).to.equal(1);
+    await click('Remove slider');
+    expect($('.slider-track')).to.equal(null);
+    expect(slidersRunning()).to.equal(0);
+    await click('Add slider');
+    expect($('.slider-thumb').getAttribute('aria-valuenow')).to.equal('0');
+    expect(slidersRunning()).to.equal(1);
+    await go('counter');
+    expect(slidersRunning()).to.equal(0);
   });
 
   it('favorites: saves, rolls back a failure, and a newer click wins over an older failure', async () => {

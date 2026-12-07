@@ -143,6 +143,12 @@ The DOM is touched only when the **virtual** state changes: text and attributes 
 typed into a `contenteditable`, or a value typed into an input, is left alone by unrelated
 re-renders and is replaced only when the vnode's own value changes. (Preact 8 compared
 `value`/text with the live DOM, which brute-force rendering would turn into reverted typing.)
+The same holds for nodes kyvo did not create. It never looks inside an element it rendered with no
+children; nodes added beside its own children stay (they may shift as kyvo places its own); an element
+moved elsewhere stays there, is still updated, and is removed from there; a node of its own that was
+taken out stays out. Attributes are compared with the previous vnode too, so a library's additions stay
+until kyvo's value for that attribute changes: then `class` and a `style` string are set whole, while a
+`style` object writes only the keys it names.
 
 ### Renderer contract
 Keyed + unkeyed children diff (DOM nodes and instances follow keys), text updated in
