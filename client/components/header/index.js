@@ -74,7 +74,7 @@ export default (props, ctx) => {
 					{entry && !entry.newEntry && isEntry &&
 						<Icon icon="delete" key="header-delete" onclick={() => showConfirmDeleteEntryModal(entry)} class="fade-up" role="button" aria-label="Delete entry"/>
 					}
-					{isEntry && navigator.share &&
+					{entry && isEntry && navigator.share &&
 						<Icon icon="share" key="header-share" onclick={() => shareEntry(entry)} class="fade-up" role="button" aria-label="Share entry"/>
 					}
 					{entry && !entry.newEntry && isEntry &&

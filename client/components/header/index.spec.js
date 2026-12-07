@@ -233,6 +233,20 @@ describe('header', () => {
       }
     });
 
+    // /entry/999, or an entry a sync from another device just removed: the page says it doesn't exist.
+    it('is not rendered when the entry does not exist', () => {
+      const original = Object.getOwnPropertyDescriptor(navigator, 'share');
+      Object.defineProperty(navigator, 'share', { configurable: true, value: sinon.spy() });
+      try {
+        env = mountHeader({ userId: '1', view: '/entry', entries: [entry], entryId: 999 });
+        expect(selected()[0]).to.be.undefined;
+        expect(env.queryByRole('button', { name: 'Share entry' })).to.not.exist;
+      } finally {
+        if(original) Object.defineProperty(navigator, 'share', original);
+        else delete navigator.share;
+      }
+    });
+
     it('is not rendered when navigator.share is unsupported', () => {
       const original = Object.getOwnPropertyDescriptor(navigator, 'share');
       Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
