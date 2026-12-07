@@ -267,6 +267,19 @@ describe('Router', () => {
       expect(routerPrevented).to.be.false;
       expect(location.pathname).to.equal('/');
     });
+
+    // A listener's error does not reach dispatchEvent's caller, so it is caught where the browser reports it.
+    it('ignores a click whose target is not an element', () => {
+      env = mountRouter('/');
+      const errors = [], onError = e => { errors.push(e.message); e.preventDefault(); };
+      window.addEventListener('error', onError);
+      try {
+        click(document);
+        click(env.host.appendChild(document.createTextNode('x')));
+      } finally { window.removeEventListener('error', onError); }
+      expect(errors).to.deep.equal([]);
+      expect(location.pathname).to.equal('/');
+    });
   });
 
   describe('listener cleanup', () => {

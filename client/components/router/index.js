@@ -26,7 +26,7 @@ const route = (url, replace) => {
 // Same-origin links navigate in place, unless a modifier key or target asks for a new tab or window.
 const clickListener = e => {
   if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
-  const a = e.target.closest('a'),
+  const a = e.target.closest?.('a'),
     href = a && a.getAttribute('href'),
     target = a && a.getAttribute('target');
   if(href && href[0] === '/' && (!target || /^_?self$/i.test(target))){
