@@ -17,9 +17,10 @@ let listener;
 const onRoute = fn => { listener = fn; };
 const notify = url => listener && listener(url);
 
+// History is written before onChange hears about it, so a redirect onChange makes is the last write and wins.
 const route = (url, replace) => {
-  notify(url);
   history[replace ? 'replaceState' : 'pushState'](null, null, url);
+  notify(url);
   nav.n++;
 };
 

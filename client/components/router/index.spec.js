@@ -116,6 +116,19 @@ describe('Router', () => {
       expect(onChange.args[0][0]).to.equal('/entries');
     });
 
+    it('keeps a redirect that onChange makes during a navigation', async () => {
+      const onChange = url => { if(url === '/entries') route('/', true); };
+      await mountSettled('/', { onChange });
+      const before = history.length;
+
+      route('/entries');
+
+      expect(location.pathname).to.equal('/');
+      expect(history.length).to.equal(before + 1);
+      await env.findByText('HOME-ROUTE');
+      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
+    });
+
     it('calls the latest onChange prop after a re-render with a new callback', () => {
       const first = sinon.spy(), second = sinon.spy();
       env = mountRouter('/', { onChange: first });
