@@ -1,6 +1,27 @@
-import { h } from '../../packages/kyvo/core';
+import { store } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
-import { route, nav, notify, onRoute } from '../../js/route';
+
+// Make sure new pages are always scrolled to the top
+// while history entries maintain their scroll position.
+const { pushState } = history;
+history.pushState = (a, b, url) => {
+  pushState.call(history, a, b, url);
+  scrollTo(0, 0);
+};
+
+// `location` IS the router state: the Router renders from location.pathname, so there is
+// nothing to keep in sync. This store exists only so that a navigation re-renders the app.
+const nav = store({ n: 0 });
+
+let listener;
+const onRoute = fn => { listener = fn; };
+const notify = url => listener && listener(url);
+
+const route = (url, replace) => {
+  notify(url);
+  history[replace ? 'replaceState' : 'pushState'](null, null, url);
+  nav.n++;
+};
 
 const clickListener = e => {
   if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
