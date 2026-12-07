@@ -46,6 +46,12 @@ describe('entry', () => {
     expect(env.getByRole('heading').textContent).to.equal("Looks like that doesn't exist!");
   });
 
+  it('renders nothing on /new before the new entry exists (it waits for the cached entries)', () => {
+    env = mountEntry({ view: '/new', entry: null });
+    expect(env.queryByRole('heading')).to.not.exist;
+    expect(env.host.textContent).to.equal('');
+  });
+
   it('renders the entry date and text in contenteditable elements', () => {
     env = mountEntry({
       entry: { id: 5, date: '2024-04-04', text: 'hello world' },

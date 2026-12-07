@@ -1,7 +1,7 @@
 import { app, set } from '../app-state';
 import { getViewFromPathname } from '../utils';
 import { route } from '../route';
-import { newEntry } from './entry-actions';
+import { newEntry, cacheRead } from './entry-actions';
 
 
 export function toggleDarkMode () {
@@ -22,7 +22,8 @@ function handleRoute (view, url) {
     case '/entries':  // Fallthrough
     case '/search':   handleEntriesView();  break;
     case '/entry':    // Fallthrough
-    case '/new':      { const id = url.substr(url.lastIndexOf('/') + 1); if(id === 'new') newEntry(); else app.entryId = parseInt(id); } break;
+    // A new entry waits for the cached entries (see cacheRead).
+    case '/new':      { const id = url.substr(url.lastIndexOf('/') + 1); if(id === 'new') cacheRead.then(newEntry); else app.entryId = parseInt(id); } break;
     default:          route('/', true);     break;
   }
 };

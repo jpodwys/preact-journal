@@ -40,7 +40,8 @@ export default (props, ctx) => {
   // and leaving the screen runs whatever is pending (debounced never drops a call).
   const upsert = debounced(ctx, slowUpsert, 500, String(s.id));
   const onInput = e => upsert(pending[s.id] = { pending, id: s.id, entry, property: e.target.id === 'ed' ? 'date' : 'text', date: read('ed'), text: read('et') });
-  if(!entry) return <h2 class="center-text fade-up">Looks like that doesn't exist!</h2>
+  // On /new the entry is made once the cached entries are in (see cacheRead); until then there is nothing to show yet.
+  if(!entry) return view === '/new' ? null : <h2 class="center-text fade-up">Looks like that doesn't exist!</h2>
   return (
     <div class="fade-up">
       <div class="entry-header nav-set dark-fill">

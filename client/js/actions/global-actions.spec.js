@@ -1,7 +1,10 @@
 import fetchMock from 'fetch-mock';
+import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { app, selected } from '../app-state';
 import { toggleDarkMode, handleRouteChange } from './global-actions';
-import { resetAll, seed, preserveLocation, ACCOUNT_1 } from './spec-helpers';
+import { loadAccount } from './entry-actions';
+import { mockGetAllEntries } from '../../../test/api-mocks';
+import { resetAll, seed, preserveLocation, eventually, ACCOUNT_1 } from './spec-helpers';
 
 describe('globalActions', () => {
   preserveLocation();
@@ -115,10 +118,25 @@ describe('globalActions', () => {
       app.entries = [{ id: 1, date: '2000-01-01', text: 'old' }];
       handleRouteChange('/entry/new');
       expect(app.view).to.equal('/new');
-      expect(app.entries.length).to.equal(2);
+      await eventually(() => expect(app.entries.length).to.equal(2));
       expect(app.entries[0].newEntry).to.be.true;
       expect(selected()[0]).to.equal(app.entries[0]);
       expect(selected()[1]).to.equal(0);
+    });
+
+    it('on /entry/new during the cache read, should make the entry once the cached entries are in, and save both', async () => {
+      await resetAll({ accounts: [ACCOUNT_1] });
+      mockGetAllEntries();
+      await idbSet('entries_1', [{ id: 1, date: '2000-01-01', text: 'cached' }]);
+      const loading = loadAccount('1');
+      handleRouteChange('/entry/new');
+      expect(app.entries, 'nothing added before the read').to.deep.equal([]);
+      await loading;
+      await eventually(() => expect(app.entries.length).to.equal(2));
+      expect(app.entries[0].newEntry).to.be.true;
+      expect(app.entries[1].id).to.equal(1);
+      expect(selected()[0]).to.equal(app.entries[0]);
+      await eventually(async () => expect((await idbGet('entries_1')).map(e => e.id)).to.deep.equal(app.entries.map(e => e.id)));
     });
 
     it('should not redirect on /switch while logged in', async () => {
