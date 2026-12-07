@@ -397,6 +397,18 @@ describe('entryActions', () => {
       expect(app.entries).to.equal(before);
     });
 
+    // Favorite (PATCH A), then edit the text (PATCH B) before A answers. A succeeding must not clear the mark B still
+    // needs: B fails, and only the mark gets the text resent on the next sync.
+    it('keeps the entry marked unsent when it changed after the PATCH that succeeded', async () => {
+      let n = 0;
+      fetchMock.patch('/api/entry/0', () => ++n === 1 ? 204 : 500);
+      toggleFavorite(app.entries[0]);
+      updateEntry(0, 'text', 'b');
+      await settleNetwork();
+      expect(n).to.equal(2);
+      expect(app.entries[0]).to.include({ favorited: true, text: 'b', needsSync: true });
+    });
+
     it('should do nothing when there was no change', async () => {
       mockUpdateEntry(0);
       const before = app.entries;

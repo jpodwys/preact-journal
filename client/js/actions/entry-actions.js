@@ -121,8 +121,13 @@ export function updateEntry (id, property, value){
   put(id, { [property]: value });
 };
 
-// PATCHes the entry; once the server has it, it is no longer marked unsent.
-const put = (id, body) => send(xhr('/api/entry/' + id, { method: 'PATCH', body }), userId => patchEntry(userId, id, ({ needsSync, ...rest }) => rest));
+// PATCHes the entry. Once the server has it, the entry is no longer marked unsent, unless it has changed since the PATCH
+// went out: a later edit's PATCH may still be on its way, or may fail, and the mark is what gets it resent.
+const put = (id, body) => {
+  const sent = app.entries.find(e => e.id === id);
+  send(xhr('/api/entry/' + id, { method: 'PATCH', body }), userId => patchEntry(userId, id, ({ needsSync, ...rest }) =>
+    rest.date === sent.date && rest.text === sent.text && rest.favorited === sent.favorited ? rest : { ...rest, needsSync }));
+};
 
 export function showConfirmDeleteEntryModal (entry){
   set({ entryId: entry?.id, dialogMode: 'modal:delete' });
