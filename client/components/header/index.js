@@ -2,7 +2,7 @@ import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
 import { app, viewEntries, selected } from '../../js/app-state';
-import { filterByText, clearFilters, showConfirmDeleteEntryModal, toggleFavorite } from '../../js/actions/entry-actions';
+import { filterByText, clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
 const cancelAndBlur = e => {
 	e.preventDefault();
@@ -74,7 +74,7 @@ export default (props, ctx) => {
 						<Icon icon="delete" key="header-delete" onclick={() => showConfirmDeleteEntryModal(entry)} class="fade-up" role="button" aria-label="Delete entry"/>
 					}
 					{isEntry && navigator.share &&
-						<Icon icon="share" key="header-share" onclick={() => navigator.share({ text: entry.date + ' ' + entry.text })} class="fade-up" role="button" aria-label="Share entry"/>
+						<Icon icon="share" key="header-share" onclick={() => shareEntry(entry)} class="fade-up" role="button" aria-label="Share entry"/>
 					}
 					{entry && !entry.newEntry && isEntry &&
 						<Icon icon={favoriteIcon} onclick={() => toggleFavorite(entry)} class="fade-up" role="button" aria-label="Toggle favorite"/>

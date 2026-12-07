@@ -124,6 +124,8 @@ export function createEntry (entry, { clientSync } = {}){
 
 export const toggleFavorite = entry => updateEntry(entry.id, 'favorited', !entry.favorited);
 
+export const shareEntry = entry => navigator.share({ text: entry.date + ' ' + entry.text });
+
 export function updateEntry (id, property, value){
   const current = app.entries.find(e => e.id === id);
   if(!current || current[property] === value) return;
