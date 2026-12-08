@@ -10,6 +10,7 @@ are part of kyvo's safety net.
 | `core.js`, `helpers.js` | The framework. |
 | `core.d.ts`, `helpers.d.ts` | Hand-written type declarations. The JavaScript is the source of truth. |
 | `docs/` | These docs. `nav.md` is the sidebar, in order. |
+| `site/` | Renders `docs/` as the site at `/kyvo/`. `node site/serve.js` previews it at http://127.0.0.1:4300/kyvo/; a GitHub Action publishes it to [GitHub Pages](https://jpodwys.github.io/preact-journal/) when it changes on `master`. |
 | `test/` | The framework's specs (`core`, `helpers`, `renderer`, `robustness`, including a seeded keyed-diff fuzz), their build and Karma config, and `size.js`. |
 | `types-test/` | Type tests: `positive.tsx`, `negative.tsx`, an editor-behavior check, and a seeded-mistakes run over the journal app. |
 | `examples/` | Six example apps, each with its own tests (see [Examples](examples.md)). |

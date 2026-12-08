@@ -1,0 +1,42 @@
+# Publishes kyvo's docs (client/packages/kyvo/docs, rendered by client/packages/kyvo/site) to GitHub Pages at
+# https://jpodwys.github.io/preact-journal/ whenever they change on master. Needs Settings → Pages → Source: GitHub Actions.
+name: kyvo docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'client/packages/kyvo/docs/**'
+      - 'client/packages/kyvo/site/**'
+      - '.github/workflows/kyvo-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push replaces a queued one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # The site has no dependencies, so there is nothing to install.
+      - run: node client/packages/kyvo/site/build.js _site /preact-journal/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
