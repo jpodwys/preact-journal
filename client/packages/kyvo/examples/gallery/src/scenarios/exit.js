@@ -22,20 +22,23 @@ export default function ExitDemo(props, ctx) {
       <button onclick={() => { s.toasts = []; }}>Dismiss all</button>
       <button onclick={() => { s.panel = !s.panel; }}>{s.panel ? 'Hide panel' : 'Show panel'}</button>
 
-      {/* Exit is the list element. Each child that is removed stays until the stylesheet's exit animation ends. */}
+      {/* Exit is the list element. Each child that is removed stays until the stylesheet's exit animation ends.
+          Exit has no animation of its own: each rule below picks one, so the two lists leave differently. */}
       <Exit tag="ul" class="toasts">
         {s.toasts.map(t => <Toast key={t.id} toast={t} onClose={close} />)}
       </Exit>
 
       {/* It works for one conditional child too. The key is what lets Exit recognize it. */}
       <Exit>
-        {s.panel && <section key="panel" class="panel">A panel that fades out when hidden.</section>}
+        {s.panel && <section key="panel" class="exit-panel">A panel that shrinks and drops away when hidden.</section>}
       </Exit>
     </div>
   );
 }
 
-// In the stylesheet:
-// .toasts [data-exit] { animation: slide-out .25s forwards }
-// .panel[data-exit] { animation: fade-out .3s forwards }
+// In the stylesheet, one rule for each:
+// .toasts [data-exit] { animation: slide-out .25s forwards }        toasts slide off to the right
+// .exit-panel[data-exit] { animation: drop-out .45s ease-in forwards }   the panel shrinks, drops and blurs
+// @keyframes slide-out { to { opacity: 0; transform: translateX(120%) } }
+// @keyframes drop-out { 30% { transform: scale(1.03) } to { opacity: 0; transform: scale(.7) translateY(24px); filter: blur(3px) } }
 // @media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }

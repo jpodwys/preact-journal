@@ -195,7 +195,7 @@ export const scenarios = [
   },
   {
     stage: 'Interaction and time', id: 'exit', title: 'Exit animations', teaches: 'Exit', Demo: ExitDemo, files: [file('exit.js', exitSource)],
-    about: 'Add a few toasts, then dismiss one in the middle: it slides out where it was, and the others close up after it. While it leaves it cannot be clicked.',
+    about: 'Add a few toasts, then dismiss one in the middle: it slides out where it was, and the others close up after it. Hide the panel: it shrinks and drops away instead. Exit has no animation of its own; each [data-exit] rule in the stylesheet chooses one. While a child leaves it cannot be clicked.',
     tip: 'Exit waits only for animations its [data-exit] rule starts. With no rule, or with animation turned off for reduced motion, the item goes on the next frame.',
     footgun: 'A leaving child is drawn with its last props. A component that looks its item up in a store by id finds it already gone, so pass the data itself as a prop, as Toast does.'
   },

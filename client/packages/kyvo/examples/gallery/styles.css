@@ -96,9 +96,9 @@ th:first-child, td:first-child { width: 1%; }
 .toast { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 6px 12px; margin-bottom: 6px; animation: slide-in .2s; }
 .toast button { margin: 0; padding: 0 8px; }
 .toasts [data-exit] { animation: slide-out .25s forwards; }
-.panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-width: 320px; }
-.panel[data-exit] { animation: fade-out .3s forwards; }
+.exit-panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-width: 320px; transform-origin: 50% 0; }
+.exit-panel[data-exit] { animation: drop-out .45s ease-in forwards; }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
-@keyframes slide-out { to { opacity: 0; transform: translateX(24px); } }
-@keyframes fade-out { to { opacity: 0; } }
+@keyframes slide-out { to { opacity: 0; transform: translateX(120%); } }
+@keyframes drop-out { 30% { transform: scale(1.03); } to { opacity: 0; transform: scale(.7) translateY(24px); filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { .toast, [data-exit] { animation: none !important; } }
