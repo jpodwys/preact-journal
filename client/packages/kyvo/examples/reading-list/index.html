@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading list (kyvo tutorial)</title>
+<style>
+body { font: 16px system-ui; max-width: 36rem; margin: 2rem auto; padding: 0 1rem }
+.books { padding: 0 } .book { list-style: none; margin: .3rem 0 } .book.read .title { text-decoration: line-through; opacity: .6 }
+.toast { position: fixed; bottom: 1rem; left: 50%; translate: -50%; background: #222; color: #fff; padding: .5rem 1rem; border-radius: .4rem }
+[data-exit] { animation: fade-out .2s forwards }
+@keyframes fade-out { to { opacity: 0; transform: translateX(-1rem) } }
+@media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }
+</style>
+<body>
+<script src="dist/app.js"></script>

@@ -112,4 +112,5 @@ Or call `render(...)` directly, which throws the error to the caller.
 - Chrome silently ignores `history.pushState` and `replaceState` after about 200 calls in 10 seconds. A long suite that
   navigates needs Chrome's `--disable-ipc-flooding-protection` flag.
 
-Related: [Working on kyvo](../contributing.md), for kyvo's own suite
+Working examples: kyvo's own harness in [`test/core.spec.js`](../../test/core.spec.js), and the
+[reading list's specs](../../examples/reading-list/test/reading-list.spec.js).

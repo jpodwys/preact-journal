@@ -8,11 +8,11 @@ someone would notice its absence on a realistic screen.
 | Fragments and array returns | Wrap siblings in one element. |
 | Context | Import a store. Every component sees current values without subscribing. |
 | `memo`, `shouldUpdate`, selectors | Virtualize long lists. `memo` was built, measured and removed; [the recipe](../design/memo.md) puts it back. |
-| Subscriptions, read tracking, signals | Not needed: everything re-renders. See [Why re-render everything](../concepts/why-re-render.md). |
+| Subscriptions, read tracking, signals | Not needed: everything re-renders. See [How kyvo works](../concepts/how-kyvo-works.md). |
 | Deep reactivity | Replace values; development builds freeze them so in-place changes throw. |
 | Portals | Render a modal at the end of the app's root element and position it with CSS. |
 | Error boundaries | A component that throws keeps its last output; the error is rethrown after the render. |
-| Suspense | [`lazy`](lazy.md) with a `Loading` component; data loading in [effects](../concepts/effects.md#fetching-data). |
+| Suspense | [`lazy`](helpers.md#lazy) with a `Loading` component; data loading in [effects](../concepts/effects.md#fetching-data). |
 | Server rendering and hydration | None. kyvo renders in the browser. |
 | Synthetic events | The browser's own events. |
 | `className` and `htmlFor` aliases | Write `class` and `for`. |

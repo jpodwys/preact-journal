@@ -81,13 +81,12 @@ function Signup(props, ctx) {
 }
 ```
 
-Validation is a function (`errors()`), called where it is needed, including inside the handler. A value computed
-during render could be a keystroke behind when the submit arrives. (If the component is removed during the `await`, the
-writes after it go to state nobody shows, which is harmless.)
+Validation is a function (`errors()`), called inside the handler too: a value computed during render could be a
+keystroke behind when the submit arrives.
 
 ## Debouncing input
 
-To wait until the user pauses, wrap the handler with [`debounced`](../reference/debounced.md):
+To wait until the user pauses, wrap the handler with [`debounced`](../reference/helpers.md#debounced):
 
 ```jsx
 const search = debounced(ctx, e => { app.query = e.target.value; }, 200);
@@ -133,5 +132,7 @@ function Entry({ entry }, ctx) {
   carry over from another entry.
 - kyvo tolerates the browser rearranging the text nodes inside the element while the user types.
 
-Related: [Elements](elements.md) · [State](../concepts/state.md#local-state) · gallery scenarios "Text input", "Settings form",
-"Sign-up form" and "Autosaving notes" ([Examples](../examples.md))
+Examples: the gallery's [text input](../../examples/gallery/src/scenarios/text-input.js),
+[settings form](../../examples/gallery/src/scenarios/settings.js), [sign-up form](../../examples/gallery/src/scenarios/signup.js)
+and [autosaving notes](../../examples/gallery/src/scenarios/notes.js). The journal's editor is the `contenteditable`
+pattern above: [`components/entry`](../../../../components/entry/index.js).

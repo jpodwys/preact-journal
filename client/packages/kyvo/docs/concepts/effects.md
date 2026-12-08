@@ -3,7 +3,7 @@
 Displaying state needs no effects: every render re-runs every component. Effects are for **work that lives alongside a
 component**: a timer, a socket, a subscription, a fetch, a listener on `window`, another library's widget. Such work has
 to start when the component appears, stop when it goes, and sometimes restart when a value changes.
-[`ctx.effect`](../reference/ctx-effect.md) is how you say that.
+[`ctx.effect`](../reference/core.md#ctxeffect) is how you say that.
 
 ```jsx
 ctx.effect(() => {
@@ -42,14 +42,12 @@ There is no "after every render" form. Work that should happen on every render b
 
 **Only the values that should restart the work.** Not every value the effect reads.
 
-This is where kyvo differs most from React. `props` is one live object, and stores are read when you read them, so
-`props.onMessage` and `app.userId` inside an effect are always the current values, even from a run that started long
-ago. Nothing needs to be listed to stay fresh. In the example above, a new `onMessage` callback on every render does
-not reconnect the socket; a new `roomId` does.
+This is where kyvo differs most from React. `props` is one live object and stores are read when you read them, so
+`props.onMessage` and `app.userId` inside an effect are always current, even in a run that started long ago. In the
+example above, a new `onMessage` on every render does not reconnect the socket; a new `roomId` does.
 
-The flip side: **a value that should restart the work and is missing from the list fails silently.** The effect keeps
-working with the old room. Nothing warns you. When you write an effect, ask what should make it start over, and list
-exactly that.
+The flip side: **a value that should restart the work and is missing from the list fails silently.** Ask what should
+make the work start over, and list exactly that.
 
 | Value used inside the effect | Should a change restart the work? | List it? |
 |---|---|---|
@@ -60,8 +58,8 @@ exactly that.
 
 ## Destructured names are snapshots
 
-The effect's function is a closure over the render that ran it. `props.x` and store reads are live; a destructured
-prop or a local variable is that render's value:
+This is the one place the rule is explained; other pages link here. An effect's function is a closure over the render
+that ran it. `props.x` and store reads are live; a destructured prop or a local variable is that render's value:
 
 ```jsx
 function Room({ roomId, onMessage }, ctx) {
@@ -73,8 +71,9 @@ function Room({ roomId, onMessage }, ctx) {
 }
 ```
 
-Read `props.onMessage` inside long-lived callbacks. Values in the list are safe to use destructured, because a change
-re-runs the effect with the new ones.
+Read `props.x` in anything that outlives a render: effects, timers, listeners, `.then` callbacks. Values in the list
+are safe to use destructured, because a change re-runs the effect with the new ones. Handlers written inline in JSX are
+created on every render, so destructured names are fine there.
 
 ## Call effects unconditionally
 
@@ -90,8 +89,7 @@ function Panel(props, ctx) {
 }
 ```
 
-A development build throws when a render calls a different number of effects than the first render did, or when the
-effect at a position has different code than the one the first render put there.
+A development build throws when a render calls a different number of effects than the first, or swaps two.
 
 To run work only some of the time, render a component only some of the time:
 
@@ -106,13 +104,9 @@ An effect runs **after the render's changes are on the page, before the browser 
 1. every new ref runs, in tree order;
 2. then every effect that is due, in tree order: parent before child.
 
-So an effect can use an element its own component captured with a ref (`ctx.el`), and a parent's effect can see its
-children's elements.
-
-Because an effect runs before paint, an effect that writes state causes a second render on the next frame, and the
-screen shows the old value for one frame in between. For state that should follow a prop, compute it during render
-instead (see [Derive local state from props](state.md#derive-local-state-from-props)), or reset the component with a
-key.
+So an effect can use an element its component captured with a ref (`ctx.el`). An effect that writes state causes a
+second render on the next frame, so the screen shows the old value for a frame; for state that should follow a prop,
+[derive it during render](state.md#derive-local-state-from-props) or reset the component with a key.
 
 ## Cleanups
 
@@ -127,7 +121,6 @@ ctx.effect(() => {
 }, [props.id]);
 ```
 
-When a component is removed, its descendants are removed with it, and cleanups run parent first.
 
 ## Fetching data
 
@@ -153,32 +146,15 @@ function Notes(props, ctx) {
 <Notes key={task.id} id={task.id} />
 ```
 
-Use the key when the state belongs to the id (one task's notes must never show under another task, not even for a
-moment), and the list when it does not (a refresh that should keep the screen steady). Either way, the cleanup stops a
-stale response.
-
-The trap: an effect with no list keeps the first render's id. Without a key, it silently shows the wrong item's data.
+Use the key when the state belongs to the id (one task's notes must never show under another, even for a moment), and
+the list when it does not (a refresh that should keep the screen steady). The tasks example's
+[`Detail`](../../examples/tasks/src/components.js) is the keyed form. The trap: an effect with no list keeps the first
+render's id.
 
 ## Listening to the window or document
 
-The [`listen`](../reference/listen.md) helper is a ready-made effect that adds a listener when the component appears and
-removes it when it goes:
-
-```jsx
-import { listen } from './kyvo/helpers.js';
-
-function Dialog(props, ctx) {
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
-  return <div role="dialog">...</div>;
-}
-```
-
-The listener is the first render's function, so read `props.onClose`, not a destructured name.
-
-## Errors
-
-An error thrown by one effect or cleanup does not stop the others. After all of them have run, the first error is
-rethrown. A failed run still counts as having run, so the effect does not run again until its list changes.
+[`listen(ctx, target, event, fn)`](../reference/helpers.md#listen) is a ready-made effect: it adds a listener when the
+component appears and removes it when it goes. Its `fn` is the first render's, so read `props.x` inside it.
 
 ## Effects or `watch`?
 
@@ -188,5 +164,6 @@ rethrown. A failed run still counts as having run, so the effect does not run ag
 
 If you find an effect that copies one piece of state into another, it probably wants to be derived data or a `watch`.
 
-Related: [`ctx.effect` reference](../reference/ctx-effect.md) · [`listen`](../reference/listen.md) ·
-[Coming from React](../coming-from-react.md#effects)
+Examples: the gallery's [stopwatch](../../examples/gallery/src/scenarios/stopwatch.js) (an interval reading live props)
+and [profile by id](../../examples/gallery/src/scenarios/profile.js) (fetching by key). Reference:
+[`ctx.effect`](../reference/core.md#ctxeffect), including what happens when an effect throws.

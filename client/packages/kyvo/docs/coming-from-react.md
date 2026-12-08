@@ -21,13 +21,14 @@ function Counter(props, ctx) {
 - `ctx.state` is found by name, not call order, so it may be called conditionally. Put all fields in one object; a
   second slot needs a key.
 - Shared state is a `store()` any component imports. There is no context or provider.
-- Any write re-renders the whole app. There is no `memo`, `useMemo` or `useCallback`, and nothing to keep stable.
+- Any write re-renders the whole app. There is no `memo`, `useMemo` or `useCallback`, and nothing to keep stable
+  ([How kyvo works](concepts/how-kyvo-works.md)).
 
 ## Props are one live object
 
 `props` is **one object per instance, updated in place** on every render. In a long-lived callback (an effect, a timer,
 a listener), `props.x` is the current value. A destructured name stays what it was when the callback was made.
-(**Silent.**)
+(**Silent.**) See [Destructured names are snapshots](concepts/effects.md#destructured-names-are-snapshots).
 
 ```jsx
 function Ticker(props, ctx) {
@@ -40,7 +41,7 @@ function Ticker(props, ctx) {
 ```
 
 A value computed during render can be a keystroke behind by the time a handler runs. Compute it in the handler.
-(**Silent.**)
+(**Silent.**) See [In handlers, compute again](concepts/state.md#in-handlers-compute-again).
 
 ## Effects
 
@@ -59,7 +60,7 @@ A value computed during render can be a keystroke behind by the time a handler r
   the render's props; kyvo does not. But a value that *should* restart the work and is missing from the list fails
   silently. (**Silent.**)
 - **Effects are matched by call order, like hooks:** never inside an `if` or after an early return. `listen` and
-  `debounced` count too. Development builds throw when a render calls a different number than the first, or swaps two.
+  `debounced` count too. Development builds throw if you get it wrong.
 - **Timing and order differ.** Effects run right after the commit, before paint (React's `useEffect` runs after paint),
   and parent before child (React runs a child's effects first). An effect that resets state shows the old value for one
   frame; to start over for a new id, use `key`.
@@ -89,18 +90,9 @@ persists and never re-renders. On a component, `ref` is an ordinary prop, so for
   children, skip them in place: `props.children.map(c => c && <li>{c}</li>)`.
 - `props.children` is always a flat array.
 
-## Not there
+## Not there, and not caught
 
-Context, portals, Suspense (use [`lazy`](reference/lazy.md) with a `Loading` component), error boundaries, server
-rendering and hydration, `forwardRef`, `useReducer` (an action is a plain function), `useId`, concurrent rendering and
-transitions, developer tools. See [Not included](reference/not-included.md).
-
-## Fewer guard rails
-
-Development builds throw for: in-place mutation of an assigned store value, duplicate keys, a second `ctx.state` or
-`debounced` under one name, a render that adds, skips or swaps an effect, `watch` during a render, a render loop, a
-component that returns an array or other non-element, an object as a child, and a style value the browser ignores. See
-[Dev errors](reference/errors.md).
-
-Other mistakes are silent, and there is no lint rule. The main ones: a destructured name gone stale in a callback, an
-effect missing a value from its list, and a value computed during render used in a handler.
+Context, portals, Suspense, error boundaries, server rendering, `forwardRef`, `useReducer` and developer tools are left
+out on purpose; [Not included](reference/not-included.md) gives the alternative for each. Development builds throw for
+most mistakes ([Dev errors](reference/errors.md)). The ones they cannot catch are marked **silent** above;
+[Rules and footguns](reference/rules.md) lists every rule.

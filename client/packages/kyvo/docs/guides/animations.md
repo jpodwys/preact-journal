@@ -36,8 +36,7 @@ import { Exit } from './kyvo/helpers.js';
 @media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }
 ```
 
-`Exit` renders a wrapper element (`tag`, a `div` by default; its other props go to the wrapper) around its children. When
-a keyed child disappears from the children:
+`Exit` renders a wrapper element (`tag`, a `div` by default) around its children. When a keyed child disappears:
 
 1. `Exit` keeps rendering it, in the place it was.
 2. It sets `data-exit` on the child's element, so your stylesheet can start an animation or transition, and makes the
@@ -73,15 +72,8 @@ const Toast = ({ toast }) => <li>{toast.text}</li>;
 
 Pass the data a leaving child needs as props.
 
-### Rules
-
-- Each child of `Exit` must render exactly **one element** (it can be a component that returns one).
-- Nothing else may add nodes to the wrapper element: `Exit` matches its children to the wrapper's nodes by position.
-- A transition needs the element to have been on screen for at least one frame. One removed in the same frame it was
-  created simply goes.
-- `Exit` only handles leaving. Use CSS for entering, as above.
-
-`Exit` adds about 420 B (brotli) to a bundle that imports it. Full details: [`Exit` reference](../reference/exit.md).
+Each child must render one element, and nothing else may add nodes to the wrapper. The [`Exit` reference](../reference/helpers.md#exit)
+has the exact rules. `Exit` adds about 420 B (brotli) to a bundle that imports it.
 
 ## Animating values
 
@@ -103,5 +95,5 @@ ctx.effect(() => {
 });
 ```
 
-Related: gallery scenario "Exit animations" ([Examples](../examples.md)) · the tasks example, where deleted and
-filtered-out rows fade out
+Examples: the gallery's [exit animations](../../examples/gallery/src/scenarios/exit.js), and the
+[tasks example](../../examples/tasks/src/components.js), where deleted and filtered-out rows fade out.

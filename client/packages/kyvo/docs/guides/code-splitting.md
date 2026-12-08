@@ -4,8 +4,9 @@ Splitting an app so each route's code loads when it is first visited needs three
 on demand, a plan for state that lives in code that has not loaded, and a build that produces the files.
 
 Before you split: every chunk is an extra request, a chunk the entry imports adds a round trip, and an app that works
-offline must precache every chunk. For a small app, one file is often faster. The splitting example measured its own
-case: the first download was 21% smaller, but visiting every page cost 737 more bytes in total.
+offline must precache every chunk. For a small app, one file is often faster. The
+[splitting example measured its own case](../../examples/splitting/README.md#what-the-numbers-say-production-mangled-brotli-q11):
+the first download was 21% smaller, but visiting every page cost 737 more bytes in total.
 
 ## Routes: `lazy`
 
@@ -59,7 +60,7 @@ Two things are left to the app:
   including ones not loaded this session, whose saved data is still in storage. Give every feature's storage key a
   common prefix and have the reset remove every key with that prefix.
 
-The splitting example does both in a `slice()` helper of about ten lines (`examples/splitting/src/session.js`):
+The splitting example does both in a `slice()` helper of about ten lines ([`src/session.js`](../../examples/splitting/src/session.js)):
 
 ```js
 const PREFIX = 'app:';
@@ -86,22 +87,8 @@ A page then creates its state with `export const stats = slice('stats', () => ({
 
 ## The build
 
-One esbuild call with splitting turned on:
-
-```js
-require('esbuild').build({
-  entryPoints: ['src/main.js'],
-  outdir: 'dist',
-  bundle: true,
-  splitting: true,
-  format: 'esm',                       // splitting needs ES modules
-  loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
-  inject: ['src/kyvo/jsx.js'],
-  define: { __DEV__: 'false' },
-  minify: true,
-  mangleProps: /^_/,
-});
-```
+The [usual build](setup.md#the-build), as one esbuild call with three changes: `splitting: true`, `format: 'esm'`
+(splitting needs ES modules) and `outdir: 'dist'` instead of `outfile`.
 
 - Load the entry with `<script type="module" src="dist/main.js">`. ES module chunks do not load from `file://`; serve
   the folder over HTTP.
@@ -110,5 +97,6 @@ require('esbuild').build({
 - The framework ends up in a chunk shared by the entry and the pages, so the first load is two round trips. Add
   `<link rel="modulepreload">` for the shared chunk to fetch both at once.
 
-Related: [`lazy` reference](../reference/lazy.md) · `examples/splitting/` ([Examples](../examples.md)), which checks in
-a real browser which files each step fetches
+Example: [`examples/splitting`](../../examples/splitting/README.md), whose router is
+[about 40 lines](../../examples/splitting/src/router.js) and whose tests check in a real browser which files each step
+fetches. Reference: [`lazy`](../reference/helpers.md#lazy).

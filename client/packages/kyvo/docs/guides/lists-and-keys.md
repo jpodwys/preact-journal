@@ -12,17 +12,13 @@ position.
 
 ## Give list items stable keys
 
-Use the item's id, or anything else that belongs to the item and does not change. Do not use the array index: when an
-item is added at the front or removed from the middle, every index after it changes, so state moves to the wrong rows.
+Use the item's id, or anything else that belongs to the item and does not change. Not the array index: when an item is
+added at the front or removed from the middle, every index after it changes, and a row's editing state, focus and
+effects move to the wrong item.
 
-What goes wrong without stable keys:
-
-- A row being edited (local state) jumps to a different item when the list above it changes.
-- A focused input loses focus, or keeps focus on the wrong item.
-- An effect keeps running for the item that used to be in that position.
-
-Keys are strings or numbers. `0` is a valid key, and `1` and `'1'` are different keys. They must be unique among one
-element's children; a development build throws on a duplicate.
+Keys are strings or numbers: `0` is valid, and `1` and `'1'` are different keys. They must be unique among one
+element's children; a development build throws on a duplicate. (Avoid string keys like `'#3'`, which kyvo uses for
+positions.)
 
 ## Lists next to other children
 
@@ -71,9 +67,9 @@ const Detail = ({ id }) => <TaskView key={id} id={id} />;
 ## Long lists
 
 Every rendered row costs a little on every render, so a list of thousands should render only the rows near the screen:
-**virtualize** it. kyvo has no virtual list built in; the pattern is a scroll container with a tall spacer and the
-visible slice of rows positioned inside it, with the scroll position in `ctx.state`. The dashboard and spreadsheet
-examples each have one (see [Examples](../examples.md)), and [Performance](performance.md) says when you need it.
+**virtualize** it. kyvo has no virtual list built in; it is a short component ([Performance](performance.md#virtualizing-a-list)
+has one). Real ones: the journal's [`virtual-scroll`](../../../../components/virtual-scroll/index.js), the dashboard's
+[grid](../../examples/dashboard/src/iter2/grid.js) and the spreadsheet's [two-way grid](../../examples/spreadsheet/src/grid.js).
 
 ## Reordering
 
@@ -81,6 +77,6 @@ kyvo moves existing nodes rather than recreating them, and uses the browser's `m
 focus, selection and running CSS animations on a moved element. Rows removed from the list are taken out before the
 others are placed, so deleting one row does not move the rows after it.
 
-To animate rows out when they leave the list, see [Animations](animations.md).
-
-Related: [Elements and the diff reference](../reference/elements.md#children-and-keys)
+To animate rows out when they leave the list, see [Animations](animations.md). Examples: the gallery's
+[todo list](../../examples/gallery/src/scenarios/todos.js) (per-row state) and
+[drag to reorder](../../examples/gallery/src/scenarios/reorder.js).

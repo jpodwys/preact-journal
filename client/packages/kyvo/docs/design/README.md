@@ -1,7 +1,7 @@
 # Design notes
 
-These pages record decisions: what was built, measured, adopted or left out, and why. They are background, not
-instructions. Figures are from when each was measured, often on older versions of kyvo, and patches in them may not
+These pages record decisions: what was built, measured, adopted or left out, and why. They are an archive, not part of
+the guide: background, not instructions. Figures are from when each was measured, often on older versions of kyvo, and patches in them may not
 apply to today's `core.js`. Several refer to the journal app, the first app built on kyvo.
 
 | Note | What it covers |
@@ -18,7 +18,7 @@ apply to today's `core.js`. Several refer to the journal app, the first app buil
 The decisions above follow a few rules:
 
 - **Re-render everything first.** Any write re-renders the whole app. A way of rendering less must earn its bytes and its new ways to
-  go wrong on a realistic screen. ([Why re-render everything](../concepts/why-re-render.md))
+  go wrong on a realistic screen. ([How kyvo works](../concepts/how-kyvo-works.md))
 - **Fail loudly in development, cost nothing in production.** A mistake that would fail silently gets a development
   check, removed by `__DEV__`.
 - **Measure, and keep the measurement.** Sizes are brotli q11 of a minified production build; performance claims name the

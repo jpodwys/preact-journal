@@ -15,17 +15,19 @@ The things that keep an app fast are the ordinary ones, whichever framework you 
 
 ## What has been measured
 
-Load tests on an M4 Mac mini and a Pixel 9, using production builds:
+Load tests on an M4 Mac mini and a Pixel 9, using production builds. Each example's README has the full numbers and the
+script that measures them (`node measure.js`).
 
 | Example | What it shows |
 |---|---|
-| Dashboard, app screen | A virtualized list of 10,000 items scrolls and swipes at 60 fps on the phone, about 2 ms a render. A tap is on screen in about 20 ms. |
-| Dashboard, live data | A 5,000-symbol dashboard with stats, watchlist, movers and order book holds about 60 fps on the phone; a 25,000-symbol one on the computer. The phone took 210,000 unbatched store writes a second. |
-| Spreadsheet | 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone. An edit that changes 10,000 cells is on screen in about 20 ms, most of it recalculation. Plain app code does the memoizing. |
+| [Dashboard, app screen](../../examples/dashboard/README.md#an-app-screen) | A virtualized list of 10,000 items scrolls and swipes at 60 fps on the phone, about 2 ms a render. A tap is on screen in about 20 ms. |
+| [Dashboard, live data](../../examples/dashboard/README.md#the-four-dashboards) | A 5,000-symbol dashboard with stats, watchlist, movers and order book holds about 60 fps on the phone; a 25,000-symbol one on the computer. The phone took [210,000 unbatched store writes a second](../../examples/dashboard/README.md#smooth-up-to-about). |
+| [Spreadsheet](../../examples/spreadsheet/README.md) | 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone. An edit that changes 10,000 cells is on screen in about 20 ms, most of it recalculation. Plain app code does the memoizing. |
 
 ## Where it stops
 
-Without virtualization, how many live rows fit in one frame (prices changing 10 times a second, everything rendered):
+Without virtualization, how many live rows fit in one frame (prices changing 10 times a second, everything rendered;
+[details](../../examples/dashboard/README.md#smooth-up-to-about)):
 
 | | Computer | 4x CPU slowdown | Pixel 9 |
 |---|---|---|---|
@@ -64,8 +66,9 @@ function VirtualList({ items, rowHeight, height, Row }, ctx) {
 }
 ```
 
-Every scroll event writes `s.top`; all writes in a frame share one render. The dashboard and spreadsheet examples have
-fuller versions (variable viewport, both axes).
+Every scroll event writes `s.top`; all writes in a frame share one render. Fuller versions: the journal's
+[`virtual-scroll`](../../../../components/virtual-scroll/index.js) (window scrolling) and the spreadsheet's
+[grid](../../examples/spreadsheet/src/grid.js) (both axes).
 
 ## Measuring
 
@@ -77,9 +80,7 @@ fuller versions (variable viewport, both axes).
 
 ## What kyvo does not do, and why
 
-kyvo has no `memo` and no automatic skipping of unchanged components. Several approaches were built and measured:
-hand-written `memo` (1.0 to 4.7x faster on large lists of pure rows), automatic memo by recording store reads,
-re-rendering only the component whose local state changed, and a rewrite on signals. Each helped large unvirtualized
-screens, and each made stale UI possible again. None is in the core, because virtualizing serves the same cases without
-that risk. The measurements, and recipes to add each one back, are in the [design notes](../design/README.md),
-starting with [the memo recipe](../design/memo.md).
+kyvo has no `memo` and no automatic skipping of unchanged components. Hand-written `memo` (1.0 to 4.7x faster on large
+lists of pure rows), automatic memo, per-component re-rendering and a signals rewrite were all built and measured; each
+helped only large unvirtualized screens and made stale UI possible again. [Render ideas](../design/render-ideas.md) has
+the measurements, and [the memo recipe](../design/memo.md) puts `memo` back if you need it.

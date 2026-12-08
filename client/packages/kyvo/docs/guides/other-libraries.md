@@ -51,4 +51,5 @@ Custom elements work as ordinary elements: `<my-widget some-attr="x" onmy-event=
 the element has one, and an attribute otherwise. A custom element that is not yet defined has no properties, so its props
 are set as attributes until it is.
 
-Related: gallery scenario "Another library" ([Examples](../examples.md)) · [Elements](elements.md#what-kyvo-leaves-alone)
+Example: the gallery's [another library](../../examples/gallery/src/scenarios/widget/index.js) scenario, which wraps a
+slider kyvo does not own. See also [What kyvo leaves alone](elements.md#what-kyvo-leaves-alone).

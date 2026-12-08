@@ -9,10 +9,10 @@ are part of kyvo's safety net.
 |---|---|
 | `core.js`, `helpers.js` | The framework. |
 | `core.d.ts`, `helpers.d.ts` | Hand-written type declarations. The JavaScript is the source of truth. |
-| `docs/` | These docs. |
+| `docs/` | These docs. `nav.md` is the sidebar, in order. |
 | `test/` | The framework's specs (`core`, `helpers`, `renderer`, `robustness`, including a seeded keyed-diff fuzz), their build and Karma config, and `size.js`. |
 | `types-test/` | Type tests: `positive.tsx`, `negative.tsx`, an editor-behavior check, and a seeded-mistakes run over the journal app. |
-| `examples/` | Five example apps, each with its own tests (see [Examples](examples.md)). |
+| `examples/` | Six example apps, each with its own tests (see [Examples](examples.md)). |
 | `THIRD-PARTY-NOTICES.md` | The Preact license for the code adapted from it. Keep it with any copy of `core.js`. |
 
 ## Running the tests
@@ -34,7 +34,7 @@ seeded mistakes: 4 of 8 are caught in plain JavaScript, and 7 of 8 with one JSDo
 
 ## Changing the core
 
-- **Every behavior in the [reference](reference/README.md) is a contract.** A change to one needs a spec, and a change
+- **Every behavior in the [reference](reference/core.md) is a contract.** A change to one needs a spec, and a change
   to the docs in the same commit.
 - **Measure size** with `node test/size.js` before and after, and say what the bytes buy.
 - **Development checks** go behind `typeof __DEV__ === 'undefined' || __DEV__`, so production removes them. Each needs a

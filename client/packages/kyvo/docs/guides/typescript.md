@@ -29,14 +29,11 @@ Even without checking turned on, editors use the declarations for autocomplete.
 
 ## What you get
 
-- **Autocomplete for `ctx`, stores, helpers and JSX.** `ctx.` offers `state` and `effect`. Fields of local state and
-  stores complete from their initial objects. `<input ` offers its real attributes and events. Handlers get a typed
-  event (`e.currentTarget.value` on an input, `e.key` on `keydown`). `listen(ctx, window, '` completes window event
-  names. Style objects complete CSS properties.
+- **Autocomplete for `ctx`, stores, helpers and JSX:** state and store fields, element attributes and events, typed
+  handler events (`e.currentTarget.value`, `e.key`), event names in `listen`, and CSS properties in style objects.
 - **"Replace, don't mutate" at compile time.** Values read from a store are deeply `readonly`, so `app.items.push(x)`
-  and `app.items[0].text = 'y'` are errors in the editor. Assigning a field (`app.items = [...app.items, x]`) and
-  copying methods (`slice`, `map`, spread) are fine. This is the compile-time twin of the development build's freezing,
-  and it also covers production.
+  is an error in the editor, while `app.items = [...app.items, x]` is fine. It is the compile-time twin of the
+  development build's freezing.
 - **Typos and wrong types:** `ctx.statee`, a misspelled state or store field, `app.dark = 'yes'` when `dark` is a
   boolean, an unknown tag or attribute, `value={5}` on an input, an event name that does not exist, and unitless style
   numbers (`top: 40` is an error; write `'40px'`).
@@ -113,6 +110,7 @@ Because store reads are `readonly`, data passed down through props should be dec
   parameter.
 - **JavaScript destructured parameters are inferred as required**, so optional props need a JSDoc type.
 
-The declarations are tested: a file of valid code must compile cleanly, about 50 deliberate mistakes must each be an
-error, and editor behavior (completions, hovers, errors) is checked at specific cursor positions. See
+The declarations are tested: [valid code](../../types-test/positive.tsx) must compile cleanly,
+[about 50 deliberate mistakes](../../types-test/negative.tsx) must each be an error, and
+[editor behavior](../../types-test/editor.js) (completions, hovers, errors) is checked at specific cursor positions. See
 [Working on kyvo](../contributing.md).

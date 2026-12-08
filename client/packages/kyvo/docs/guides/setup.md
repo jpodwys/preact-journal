@@ -1,0 +1,95 @@
+# Setup and builds
+
+kyvo is two ES modules with no dependencies and nothing to install. You copy them into your project and your bundler
+builds them with your code, so one build decides how both are minified.
+
+## The files
+
+```
+src/kyvo/
+  core.js        render, store, watch (and ctx.state, ctx.effect on every component)
+  helpers.js     listen, debounced, lazy, Exit (each costs nothing unless imported)
+  jsx.js         export { h } from './core.js';   (one line you add, so JSX needs no import)
+  core.d.ts      types: optional, never bundled
+  helpers.d.ts
+```
+
+`core.js` carries code adapted from Preact: keep [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) with any copy
+of it. The `.d.ts` files give editors autocomplete and checking, even in plain JavaScript ([TypeScript](typescript.md)).
+
+## The build
+
+kyvo needs three things from a bundler: JSX that calls kyvo's `h`, `import { h }` added to files that use JSX, and a
+`__DEV__` constant. With esbuild, during development:
+
+```sh
+npx esbuild src/main.js --bundle --outfile=dist/app.js --loader:.js=jsx --jsx-factory=h --inject:src/kyvo/jsx.js
+```
+
+For production, add `--minify --define:__DEV__=false`, and optionally `--mangle-props=^_` (about 30 B smaller). As a
+script:
+
+```js
+// build.js: `node build.js`, or `PROD=1 node build.js` for production
+const prod = process.env.PROD === '1';
+
+require('esbuild').build({
+  entryPoints: ['src/main.js'],
+  outfile: 'dist/app.js',
+  bundle: true,
+  loader: { '.js': 'jsx' },
+  jsxFactory: 'h',
+  inject: ['src/kyvo/jsx.js'],
+  define: { __DEV__: prod ? 'false' : 'true' },
+  minify: prod,
+  ...(prod && { mangleProps: /^_/ }),
+}).catch(() => process.exit(1));
+```
+
+Other bundlers work the same way: set the JSX factory to `h`, have the build add `import { h }` (Vite:
+`esbuild: { jsxInject: "import { h } from '/src/kyvo/core.js'" }`), and define `__DEV__`. Without the injection, import
+`h` yourself in each file that uses JSX.
+
+## How JSX works
+
+JSX compiles to calls to `h`: `<div class="a">hi</div>` becomes `h('div', { class: 'a' }, 'hi')`. You never call it,
+and with `inject` you never import it. There is no fragment factory, because kyvo has no fragments. Code that builds
+elements without JSX can call `h(type, props, ...children)` directly. Only objects built by `h` are rendered as
+elements, so data of the same shape (parsed JSON, say) can never be rendered as markup.
+
+## `__DEV__`
+
+Every development check is wrapped in `typeof __DEV__ === 'undefined' || __DEV__`:
+
+- **Production:** define `__DEV__` as `false`, and the minifier deletes every check.
+- **Development:** define it as `true`, or leave it undefined. Code run without a bundler (a plain ES module in a
+  browser, a test runner) simply runs with every check on.
+
+The checks are listed in [Dev errors](../reference/errors.md). Run your tests against both a development and a
+production build: code that works only with the checks in place, or only without them, is a bug.
+
+## `mangleProps`
+
+kyvo's internal fields start with `_`; `mangleProps: /^_/` shortens them. The names must agree across every file, so
+when code splitting, mangle only in the one build that produces every chunk. Avoid `_`-prefixed names of your own on
+`ctx`.
+
+## Size
+
+Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test/size.js`](../../test/size.js):
+
+| Bundle | Brotli |
+|---|---:|
+| Core: `render`, `store`, `watch`, `ctx.state`, `ctx.effect` | 1,756 B |
+| Core, `_` fields mangled | 1,729 B |
+| Core and every helper, mangled | 2,404 B |
+
+| Helper | Adds |
+|---|---:|
+| `listen` | about 40 B |
+| `debounced` | about 120 B |
+| `lazy` | about 160 B |
+| `Exit` | about 420 B |
+
+A helper that is not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
+little more.
