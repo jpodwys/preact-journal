@@ -42,7 +42,7 @@ it('counts clicks', async () => {
 
 ## Waiting
 
-- **A store write does not change the DOM until the next frame.** After a click, a direct store write, a timer or a
+- **A store write doesn't change the DOM until the next frame.** After a click, a direct store write, a timer or a
   resolved promise, `await settle()` (or a helper that retries an assertion until it passes) before asserting.
 - **`render(vnode, host)` is synchronous**, so it can force a render when a test needs one immediately.
 - **Avoid fixed sleeps.** Wait for the condition you expect instead:
@@ -61,7 +61,7 @@ it('counts clicks', async () => {
 
 - **Stores are module singletons.** Reset them before each test, for example with a `reset()` that assigns every field
   its initial value: `Object.assign(app, initialState())`.
-- **Unmount in `afterEach`** so effects and listeners from one test cannot leak into the next.
+- **Unmount in `afterEach`** so effects and listeners from one test can't leak into the next.
 - **Let the last frame drain** in `afterEach` (the harness above does): a render scheduled at the end of a test would
   otherwise run during the next one.
 

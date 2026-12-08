@@ -1,6 +1,6 @@
 import { debounced, Exit } from './kyvo/helpers.js';
-import { app } from './store.js';
-import { addBook, toggleRead, renameBook, removeBook, undoRemove, visibleBooks } from './actions.js';
+import { app, visibleBooks } from './store.js';
+import { addBook, toggleRead, renameBook, removeBook, undoRemove } from './actions.js';
 
 function AddBook(props, ctx) {
   const s = ctx.state({ title: '' });

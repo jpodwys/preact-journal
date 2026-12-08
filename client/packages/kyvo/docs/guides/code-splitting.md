@@ -1,7 +1,7 @@
 # Code splitting
 
-Splitting an app so each route's code loads when it is first visited needs three things: a way to load a component
-on demand, a plan for state that lives in code that has not loaded, and a build that produces the files.
+Splitting an app so each route's code loads when it's first visited needs three things: a way to load a component
+on demand, a plan for state that lives in code that hasn't loaded, and a build that produces the files.
 
 Before you split: every chunk is an extra request, a chunk the entry imports adds a round trip, and an app that works
 offline must precache every chunk. For a small app, one file is often faster. The
@@ -20,7 +20,7 @@ export const Stats = lazy(() => import('./pages/stats.js'), Loading, Failed);
 ```
 
 `Stats` is an ordinary component with the same props and children as the page it loads. A router renders it without
-knowing it is lazy:
+knowing it's lazy:
 
 ```jsx
 const routes = { '/': Notes, '/stats': Stats };
@@ -94,7 +94,7 @@ A page then creates its state with `export const stats = slice('stats', () => ({
 The [usual build](setup.md#the-build), as one esbuild call with three changes: `splitting: true`, `format: 'esm'`
 (splitting needs ES modules) and `outdir: 'dist'` instead of `outfile`.
 
-- Load the entry with `<script type="module" src="dist/main.js">`. ES module chunks do not load from `file://`; serve
+- Load the entry with `<script type="module" src="dist/main.js">`. ES module chunks don't load from `file://`; serve
   the folder over HTTP.
 - `mangleProps` and `define` stay consistent across chunks only because they come from one build. Never build chunks
   separately.

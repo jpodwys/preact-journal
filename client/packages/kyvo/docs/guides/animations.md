@@ -17,7 +17,7 @@ A newly created element can animate in with a plain CSS animation, or with `@sta
 ```
 
 kyvo creates an element once and keeps it across renders, so the animation plays once, when the element is created,
-and is not restarted by later re-renders. Moving an element within its parent keeps a running animation going in
+and isn't restarted by later re-renders. Moving an element within its parent keeps a running animation going in
 browsers with `moveBefore`.
 
 ## Leaving: `Exit`
@@ -40,7 +40,7 @@ import { Exit } from './kyvo/helpers.js';
 
 1. `Exit` keeps rendering it, in the place it was.
 2. It sets `data-exit` on the child's element, so your stylesheet can start an animation or transition, and makes the
-   element `inert`, so it cannot be clicked, focused or read by a screen reader while it leaves.
+   element `inert`, so it can't be clicked, focused or read by a screen reader while it leaves.
 3. When every animation and transition on that element has finished, it removes the child.
 
 With no `[data-exit]` rule, or one turned off for reduced motion, the child goes on the next frame. Nothing extra is
@@ -56,7 +56,7 @@ A child that comes back (the same key reappears) while leaving keeps its element
 </Exit>
 ```
 
-Each child that should animate out needs a key, even when there is only one.
+Each child that should animate out needs a key, even when there's only one.
 
 ### Last props
 

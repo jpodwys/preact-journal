@@ -30,7 +30,7 @@ if it returns anything else.
 everywhere except in code that outlives a render (effects, timers, listeners), which should read `props.x`; see
 [Stale props](effects.md#stale-props).
 
-`ref` on a component is an ordinary prop, so forwarding it is just passing it on:
+`ref` on a component is an ordinary prop, so forwarding it's just passing it on:
 
 ```jsx
 const Field = props => <input class="field" ref={props.ref} value={props.value} oninput={props.oninput} />;
@@ -89,7 +89,7 @@ const Hover = (props, ctx) => {
 
 ## Two patterns
 
-**Show a component only while it is needed.** Its effects start and stop with it, so this is how work runs only some
+**Show a component only while it's needed.** Its effects start and stop with it, so this is how work runs only some
 of the time:
 
 ```jsx

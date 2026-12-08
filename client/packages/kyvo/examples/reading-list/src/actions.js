@@ -25,8 +25,3 @@ export function undoRemove() {
   app.books = [...app.books.slice(0, at), book, ...app.books.slice(at)];
   app.removed = null;
 }
-
-export function visibleBooks() {
-  const q = app.query.trim().toLowerCase();
-  return q ? app.books.filter(b => b.title.toLowerCase().includes(q)) : app.books;
-}

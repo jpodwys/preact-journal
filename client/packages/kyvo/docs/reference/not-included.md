@@ -25,5 +25,5 @@ someone would notice its absence on a realistic screen.
 | A router | About 40 lines of app code; see `examples/splitting/src/router.js` and the gallery's mail reader. |
 | A virtual list | A short component; see [Performance](../guides/performance.md#virtualizing-a-list). |
 
-Some of these could be added later at no cost to apps that do not use them. [Opt-in features](../design/opt-in-features.md)
+Some of these could be added later at no cost to apps that don't use them. [Opt-in features](../design/opt-in-features.md)
 describes how, and which ones fit.

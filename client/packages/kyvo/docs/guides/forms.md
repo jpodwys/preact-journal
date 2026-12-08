@@ -15,8 +15,8 @@ kyvo compares `value` with the value **it rendered last time**, not with what is
 
 - **Unrelated re-renders never disturb typing.** Something else in the app can re-render a hundred times while the user
   types; the input is only written when the value you render changes.
-- **Inputs are not forced back to their value.** If a handler rejects a keystroke and leaves the state unchanged, the
-  rendered value has not changed, so kyvo does not write it, and the rejected character stays on screen. To undo the
+- **Inputs aren't forced back to their value.** If a handler rejects a keystroke and leaves the state unchanged, the
+  rendered value hasn't changed, so kyvo doesn't write it, and the rejected character stays on screen. To undo the
   user's edit, set the input directly:
 
   ```jsx

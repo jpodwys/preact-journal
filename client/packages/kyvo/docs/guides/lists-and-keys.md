@@ -12,7 +12,7 @@ position.
 
 ## Stable keys
 
-Use the item's id, or anything else that belongs to the item and does not change. Not the array index: when an item is
+Use the item's id, or anything else that belongs to the item and doesn't change. Not the array index: when an item is
 added at the front or removed from the middle, every index after it changes, and a row's editing state, focus and
 effects move to the wrong item.
 
@@ -32,7 +32,7 @@ Children are matched after arrays are flattened, so a list and its siblings shar
 </div>
 ```
 
-When the list grows or shrinks, the unkeyed `Footer` is at a different position, so it is matched to a different old
+When the list grows or shrinks, the unkeyed `Footer` is at a different position, so it's matched to a different old
 child, and loses its state. Either key it too (`<Footer key="footer" />`), or put the list in its own element:
 
 ```jsx
@@ -43,7 +43,7 @@ child, and loses its state. Either key it too (`<Footer key="footer" />`), or pu
 </div>
 ```
 
-Conditional children do not have this problem: `{cond && <X />}` always takes exactly one position, rendered or not.
+Conditional children don't have this problem: `{cond && <X />}` always takes exactly one position, rendered or not.
 
 ## Resetting state
 
@@ -67,7 +67,7 @@ const Detail = ({ id }) => <TaskView key={id} id={id} />;
 ## Long lists
 
 Every rendered row costs a little on every render, so a list of thousands should render only the rows near the screen:
-**virtualize** it. kyvo has no virtual list built in; it is a short component ([Performance](performance.md#virtualizing-a-list)
+**virtualize** it. kyvo has no virtual list built in; it's a short component ([Performance](performance.md#virtualizing-a-list)
 has one). Real ones: the journal's [`virtual-scroll`](../../../../components/virtual-scroll/index.js), the dashboard's
 [grid](../../examples/dashboard/src/iter2/grid.js) and the spreadsheet's [two-way grid](../../examples/spreadsheet/src/grid.js).
 
@@ -75,7 +75,7 @@ has one). Real ones: the journal's [`virtual-scroll`](../../../../components/vir
 
 kyvo moves existing nodes rather than recreating them, and uses the browser's `moveBefore` where available, which keeps
 focus, selection and running CSS animations on a moved element. Rows removed from the list are taken out before the
-others are placed, so deleting one row does not move the rows after it.
+others are placed, so deleting one row doesn't move the rows after it.
 
 To animate rows out when they leave the list, see [Animations](animations.md). Examples: the gallery's
 [todo list](../../examples/gallery/src/scenarios/todos.js) (per-row state) and

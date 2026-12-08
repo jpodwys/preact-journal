@@ -1,10 +1,10 @@
 # TypeScript
 
 kyvo is plain JavaScript with hand-written declarations, `core.d.ts` and `helpers.d.ts`, next to the `.js` files.
-TypeScript and editors such as VS Code pick them up automatically for relative imports. There is no build step, and they
+TypeScript and editors such as VS Code pick them up automatically for relative imports. There's no build step, and they
 add nothing to the bundle. They need TypeScript 5.1 or newer.
 
-You do not have to convert anything. A plain JavaScript app opts in to checking per file with `// @ts-check`, or for the
+You don't have to convert anything. A plain JavaScript app opts in to checking per file with `// @ts-check`, or for the
 whole project with a `tsconfig.json`:
 
 ```json
@@ -32,10 +32,10 @@ Even without checking turned on, editors use the declarations for autocomplete.
 - **Autocomplete for `ctx`, stores, helpers and JSX:** state and store fields, element attributes and events, typed
   handler events (`e.currentTarget.value`, `e.key`), event names in `listen`, and CSS properties in style objects.
 - **"Replace, don't mutate" at compile time.** Values read from a store are deeply `readonly`, so `app.items.push(x)`
-  is an error in the editor, while `app.items = [...app.items, x]` is fine. It is the compile-time twin of the
+  is an error in the editor, while `app.items = [...app.items, x]` is fine. It's the compile-time twin of the
   development build's freezing.
 - **Typos and wrong types:** `ctx.statee`, a misspelled state or store field, `app.dark = 'yes'` when `dark` is a
-  boolean, an unknown tag or attribute, `value={5}` on an input, an event name that does not exist, and unitless style
+  boolean, an unknown tag or attribute, `value={5}` on an input, an event name that doesn't exist, and unitless style
   numbers (`top: 40` is an error; write `'40px'`).
 - **Returning an array or `true` from a component** is a type error.
 - **`watch` narrows by key:** in `watch(app, (key, next) => { if (key === 'dark') ... })`, `next` is a boolean inside the

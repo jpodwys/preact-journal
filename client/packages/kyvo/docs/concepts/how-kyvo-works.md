@@ -5,8 +5,8 @@ changes, which parts of the screen need to update?* Subscriptions, selectors, co
 signals and compilers all exist to answer this question.
 
 kyvo never asks this question. **Any change to any state re-renders the whole app**, from the root, on the next
-animation frame, and a keyed diff touches only the DOM that differs. Doing it this way is brute force, and it is on
-purpose: it is [cheap enough](../guides/performance.md#measurements) as long as a screen renders what is visible rather than everything.
+animation frame, and a keyed diff touches only the DOM that differs. Doing it this way is brute force, and it's on
+purpose: it's [cheap enough](../guides/performance.md#measurements) as long as a screen renders what is visible rather than everything.
 
 ## What that removes
 
@@ -15,11 +15,11 @@ value. That removes:
 
 - **Subscriptions and selectors.** Reading a store is a plain property read.
 - **Context and providers.** Shared state is a module you import.
-- **`memo`, `useMemo`, `useCallback`.** Nothing is skipped, so nothing can be skipped wrongly, and there is no identity
+- **`memo`, `useMemo`, `useCallback`.** Nothing is skipped, so nothing can be skipped wrongly, and there's no identity
   to keep stable.
 - **Stale-closure bookkeeping.** `props` is one live object per component, so `props.x` is always current, and an
   effect's list only says when to *restart* it.
-- **Update ordering.** There is one render at a time, always from the root, so two components can never disagree about
+- **Update ordering.** There's one render at a time, always from the root, so two components can never disagree about
   the same state.
 
 What remains is [five functions](../reference/core.md), and the whole core is [341 lines](../../core.js).
@@ -32,7 +32,7 @@ Take a click handler that does `app.count++`:
    and asks for a render on the next animation frame, unless one is already pending.
 2. **Watchers.** Any [`watch`](../reference/core.md#watch) listeners on that store run *now*, with the new value stored.
 3. **The rest of the handler.** `app.count` already reads as the new value. More writes, to any store, share the same
-   pending render. The DOM has not changed yet.
+   pending render. The DOM hasn't changed yet.
 4. **The frame.** kyvo re-renders from the root: every component runs, and the diff writes only what changed.
 5. **After the commit.** New refs run, then effects that are new or whose restart list changed, parent first. Then the
    browser paints.
@@ -50,7 +50,7 @@ rules.
 - **`ctx`** is one plain object, the same on every render. Fields you put on it persist and never cause a render.
 - **`ctx.state(...)`** is a store owned by the instance. It persists like `ctx`, and a write to it schedules a render.
 
-All three are created when the component first appears and discarded when it is removed. Changing a component's `key`
+All three are created when the component first appears and discarded when it's removed. Changing a component's `key`
 starts it over ([Lists and keys](../guides/lists-and-keys.md#resetting-state)).
 
 ## What it costs

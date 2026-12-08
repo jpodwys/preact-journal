@@ -49,8 +49,8 @@ into it in an effect, pass prop changes through its own API, and unmount it in t
 ## Web components
 
 Custom elements work as ordinary elements: `<my-widget some-attr="x" onmy-event={handler} />`. kyvo sets a property when
-the element has one, and an attribute otherwise. A custom element that is not yet defined has no properties, so its props
+the element has one, and an attribute otherwise. A custom element that's not yet defined has no properties, so its props
 are set as attributes until it is.
 
 Example: the gallery's [another library](../../examples/gallery/src/scenarios/widget/index.js) scenario, which wraps a
-slider kyvo does not own. See also [What kyvo leaves alone](elements.md#what-kyvo-leaves-alone).
+slider kyvo doesn't own. See also [What kyvo leaves alone](elements.md#what-kyvo-leaves-alone).

@@ -24,7 +24,7 @@ From the repository root:
 |---|---|
 | `npm run test:kyvo` | The framework's specs three times: development build, minified production build, and minified with `_` fields mangled. Development-only specs skip themselves in production. |
 | `npm run test:examples` | Every example app's specs. |
-| `npm run test:types` | The type tests. Set `TS_PATH` to a TypeScript 5.1+ install; the repository does not depend on one. |
+| `npm run test:types` | The type tests. Set `TS_PATH` to a TypeScript 5.1+ install; the repository doesn't depend on one. |
 | `npm test`, `npm run test:all` | The journal app (and, for `test:all`, everything above). |
 | `node client/packages/kyvo/test/size.js` | Production sizes, brotli q11. |
 
@@ -42,12 +42,15 @@ seeded mistakes: 4 of 8 are caught in plain JavaScript, and 7 of 8 with one JSDo
   spec that uses `devOnly`, and an entry in [Dev errors](reference/errors.md).
 - **Internal fields start with `_`**, so `mangleProps` can shorten them. Public names never do.
 - **Prefer a helper.** If a feature can be written as a function that takes `ctx`, it belongs in `helpers.js`, where an
-  app that does not import it pays nothing.
+  app that doesn't import it pays nothing.
 - **Performance changes need a realistic case.** Use the dashboard and spreadsheet measurement scripts, on a phone if
-  possible. Record ideas that are not adopted in the [design notes](design/README.md).
+  possible. Record ideas that aren't adopted in the [design notes](design/README.md).
 - **Run all three test modes.** Some bugs only appear minified or mangled.
 
 ## Writing docs
 
 - **Comments in code samples go on their own line, above the code they describe**, never at the end of a line. A phone
   shows about 40 characters of a code block, so a comment at the end of a line is usually off screen.
+- **Write the way you'd say it:** use contractions (`it's`, `doesn't`, `can't`) except where the phrase ends a sentence
+  or is stressed.
+- **Code samples import only what they use.** A tutorial step shows only the names it adds to the file.

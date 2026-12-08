@@ -11,7 +11,7 @@ import { listen, debounced, lazy, Exit } from './kyvo/helpers.js';
 | [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 160 B |
 | [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 420 B |
 
-Each is plain code built on the core, and costs nothing in a bundle that does not import it (sizes are brotli; see
+Each is plain code built on the core, and costs nothing in a bundle that doesn't import it (sizes are brotli; see
 [Setup and builds](../guides/setup.md#size)). `listen`, `debounced` and `lazy` are built on
 [`ctx.effect`](core.md#ctxeffect), so they count as effects: call them unconditionally, at the top of the body.
 
@@ -51,7 +51,7 @@ const search = debounced(ctx, e => { app.query = e.target.value; }, 200);
 <input type="search" oninput={search} />
 ```
 
-Returns a function that waits until it has not been called for `ms` milliseconds, then calls the **latest** `fn` with
+Returns a function that waits until it hasn't been called for `ms` milliseconds, then calls the **latest** `fn` with
 the **most recent** call's arguments.
 
 - **The trigger is stable:** the same function on every render, so it can be passed as a handler or prop.
@@ -60,7 +60,7 @@ the **most recent** call's arguments.
 - **`key`** names an independent timer. A second `debounced` in one component needs one, and a development build throws
   if one is used twice in a render. A key may change between renders: give a save the id it belongs to
   (`String(entry.id)`) so one item's pending save never replaces another's.
-- `ms` is read when a key is first used. The timer lives on `ctx`, so it never causes a render by itself. There is no
+- `ms` is read when a key is first used. The timer lives on `ctx`, so it never causes a render by itself. There's no
   public flush or cancel.
 - **Events:** a debounced handler runs after dispatch, when `e.currentTarget` is `null`. Use `e.target`, or pass the
   value instead of the event.

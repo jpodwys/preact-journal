@@ -1,7 +1,7 @@
 # Tutorial: a reading list
 
 This builds a small app one step at a time: a list of books you can add, mark as read, rename, filter and remove, with
-an undo toast. It is saved in `localStorage`, and rows animate out. It uses every part of kyvo's API, in about 130
+an undo toast. It's saved in `localStorage`, and rows animate out. It uses every part of kyvo's API, in about 130
 lines. The finished, tested app is in [`examples/reading-list`](../examples/reading-list/README.md).
 
 ## Setup
@@ -64,8 +64,8 @@ export function toggleRead(id) {
 }
 ```
 
-Each action assigns a **new** array. kyvo notices `app.books = ...`; it cannot notice `app.books.push(...)`, and a
-development build throws at a `push` so the mistake cannot go unseen.
+Each action assigns a **new** array. kyvo notices `app.books = ...`; it can't notice `app.books.push(...)`, and a
+development build throws at a `push` so the mistake can't go unseen.
 
 ## Step 3: a list
 
@@ -98,7 +98,7 @@ export function App() {
 ```
 
 - `App` reads `app.books` directly. Nothing subscribes: every render runs every component.
-- `unread` is **derived**: computed during render, never stored, so it cannot go out of date.
+- `unread` is **derived**: computed during render, never stored, so it can't go out of date.
 - `key={book.id}` keeps each row's DOM and state with its book when the list changes.
 
 ## Step 4: local state
@@ -106,7 +106,7 @@ export function App() {
 The text being typed belongs to one component, so it goes in that component's **local state**:
 
 ```jsx
-import { addBook, toggleRead } from './actions.js';
+import { addBook } from './actions.js';
 
 function AddBook(props, ctx) {
   const s = ctx.state({ title: '' });
@@ -128,7 +128,8 @@ function AddBook(props, ctx) {
 }
 ```
 
-Add `<AddBook />` under the heading in `App`.
+Add `<AddBook />` under the heading in `App`. From here on, each step's `import` lists only the names it adds to
+`app.js`.
 
 - A component is `(props, ctx) => element`. `ctx.state({ title: '' })` returns the same state on every render; the
   object you pass is used only the first time.
@@ -162,7 +163,7 @@ Call `watch` once, at module level, next to the store. The same goes for any oth
 Whether a row is being renamed belongs to that row:
 
 ```jsx
-import { addBook, toggleRead, renameBook } from './actions.js';
+import { renameBook } from './actions.js';
 
 function Book({ book }, ctx) {
   const s = ctx.state({ editing: false, draft: '' });
@@ -199,14 +200,17 @@ export function renameBook(id, title) {
 }
 ```
 
-- A **`ref`** is called with the element once it is on the page, so `el.focus()` works. It is not called again on
+- A **`ref`** is called with the element once it's on the page, so `el.focus()` works. It's not called again on
   later renders, so an inline function is fine.
 - Because rows are keyed, a row being renamed stays in edit mode when the books above it change.
 
 ## Step 7: filtering
 
+The filtered list is **derived** from the store, so it's a function next to the store rather than an action: actions
+change state, and this only reads it.
+
 ```jsx
-// src/actions.js
+// src/store.js
 export function visibleBooks() {
   const q = app.query.trim().toLowerCase();
   return q ? app.books.filter(b => b.title.toLowerCase().includes(q)) : app.books;
@@ -214,6 +218,7 @@ export function visibleBooks() {
 ```
 
 ```jsx
+import { visibleBooks } from './store.js';
 import { debounced } from './kyvo/helpers.js';
 
 function Search(props, ctx) {
@@ -277,7 +282,7 @@ In `App`: `{app.removed && <UndoToast removed={app.removed} />}`.
   never fires.
 - `[removed]` says when to **restart**: removing a second book gives the toast a new `removed`, and the timer starts
   over.
-- The toast exists only while there is something to undo, so its timer does too. Rendering a component only while
+- The toast exists only while there's something to undo, so its timer does too. Rendering a component only while
   something is true is how kyvo runs work only some of the time.
 
 ## Step 9: animation
@@ -286,7 +291,7 @@ In `App`: `{app.removed && <UndoToast removed={app.removed} />}`.
 giving it a key:
 
 ```jsx
-import { debounced, Exit } from './kyvo/helpers.js';
+import { Exit } from './kyvo/helpers.js';
 
 <Exit tag="ul" class="books">
   {books.map(book => <Book key={book.id} book={book} />)}

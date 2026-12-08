@@ -5,7 +5,7 @@ ones marked **silent** produce no error when you get them wrong.
 
 ## State: assign to it
 
-There is no setter. Local state is an object, and you assign to its fields:
+There's no setter. Local state is an object, and you assign to its fields:
 
 ```jsx
 function Counter(props, ctx) {
@@ -16,12 +16,12 @@ function Counter(props, ctx) {
 
 - A write is readable at once: after `s.count++`, `s.count` is the new value. The screen follows on the next animation
   frame.
-- As in React, **replace** arrays and objects (`s.items = [...s.items, item]`). `push` is not noticed; development
+- As in React, **replace** arrays and objects (`s.items = [...s.items, item]`). `push` isn't noticed; development
   builds throw on it.
 - `ctx.state` is found by name, not call order, so it may be called conditionally. Put all fields in one object; a
   second slot needs a key.
-- Shared state is a `store()` any component imports. There is no context or provider.
-- Any write re-renders the whole app. There is no `memo`, `useMemo` or `useCallback`, and nothing to keep stable
+- Shared state is a `store()` any component imports. There's no context or provider.
+- Any write re-renders the whole app. There's no `memo`, `useMemo` or `useCallback`, and nothing to keep stable
   ([How kyvo works](concepts/how-kyvo-works.md)).
 
 ## Live props
@@ -59,7 +59,7 @@ A value computed during render can be a keystroke behind by the time a handler r
   Leaving the list off "to run every time" does nothing here. (**Silent.**)
 - **The list says only when to restart.** Because `props` is live and store reads are current, `props.x` inside an
   effect is the latest value, not the render's. React needs an exhaustive-dependencies lint because its closures see
-  the render's props; kyvo does not. But a value that *should* restart the work and is missing from the list fails
+  the render's props; kyvo doesn't. But a value that *should* restart the work and is missing from the list fails
   silently. (**Silent.**)
 - **Effects are matched by call order, like hooks:** never inside an `if` or after an early return. `listen` and
   `debounced` count too. Development builds throw if you get it wrong.
@@ -70,7 +70,7 @@ A value computed during render can be a keystroke behind by the time a handler r
 
 ## Refs
 
-`ref={el => ...}` runs when the element is created and, with `null`, when it is removed. An inline function does
+`ref={el => ...}` runs when the element is created and, with `null`, when it's removed. An inline function does
 **not** run again on later renders. There are no ref objects: keep what you need on `ctx` (`ctx.input = el`), which
 persists and never re-renders. On a component, `ref` is an ordinary prop, so forwarding needs no `forwardRef`.
 
@@ -78,12 +78,12 @@ persists and never re-renders. On a component, `ref` is an ordinary prop, so for
 
 - **Events are the browser's own.** `oninput` fires on every keystroke; `onchange` fires when a field is committed
   (React's `onChange` behaves like `oninput`). Names are lowercased, so `onClick` works, but use the browser's names:
-  `ondblclick`, not `onDoubleClick`. There is no event pooling or synthetic event.
-- **Inputs are not forced back to their `value`.** kyvo compares with what it last rendered, so text your handler
+  `ondblclick`, not `onDoubleClick`. There's no event pooling or synthetic event.
+- **Inputs aren't forced back to their `value`.** kyvo compares with what it last rendered, so text your handler
   rejects stays on screen unless you set the input yourself. (**Silent.**)
-- Write **`class`** and **`for`**. `className` and `htmlFor` are not translated.
+- Write **`class`** and **`for`**. `className` and `htmlFor` aren't translated.
 - **Style values need units**: `top: '40px'`, not `top: 40`. Development builds throw.
-- `innerHTML` is ignored, and there is no `dangerouslySetInnerHTML`. Set trusted HTML through a ref.
+- `innerHTML` is ignored, and there's no `dangerouslySetInnerHTML`. Set trusted HTML through a ref.
 
 ## Children
 
@@ -96,5 +96,5 @@ persists and never re-renders. On a component, `ref` is an ordinary prop, so for
 
 Context, portals, Suspense, error boundaries, server rendering, `forwardRef`, `useReducer` and developer tools are left
 out on purpose; [Not included](reference/not-included.md) gives the alternative for each. Development builds throw for
-most mistakes ([Dev errors](reference/errors.md)). The ones they cannot catch are marked **silent** above;
+most mistakes ([Dev errors](reference/errors.md)). The ones they can't catch are marked **silent** above;
 [Rules and footguns](reference/rules.md) lists every rule.

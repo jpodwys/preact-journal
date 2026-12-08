@@ -26,7 +26,7 @@ render(<Counter label="Clicks" />, document.body);
 ```
 
 Assign to state and the screen follows: kyvo re-renders the app, and a small keyed diff touches only what changed.
-[How kyvo works](concepts/how-kyvo-works.md) explains why that is enough.
+[How kyvo works](concepts/how-kyvo-works.md) explains why that's enough.
 
 - **Small enough to read.** The whole core is [341 lines](../core.js) and 1.7 KB.
 - **Fast where it counts.** A [10,000-item list](../examples/dashboard/README.md#an-app-screen) and a

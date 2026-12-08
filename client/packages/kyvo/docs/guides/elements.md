@@ -1,7 +1,7 @@
 # Elements
 
 JSX for elements is close to HTML. kyvo sets each prop the way the browser expects, attaches events by their browser
-names, and writes nothing that did not change since the last render.
+names, and writes nothing that didn't change since the last render.
 
 ## What kyvo leaves alone
 
@@ -10,7 +10,7 @@ kyvo compares each render with **its own previous render**, never with the live 
 - **Typing is safe.** Text typed into an input or a `contenteditable` element is replaced only when the value you render
   for it changes, never by an unrelated re-render.
 - **Focus, selection and scroll position survive** re-renders, and moves within a parent in browsers with `moveBefore`.
-- **Nodes kyvo did not create stay.** An element rendered with no children is never looked inside, so a library can
+- **Nodes kyvo didn't create stay.** An element rendered with no children is never looked inside, so a library can
   fill it ([Other libraries' widgets](other-libraries.md)). Nodes added beside kyvo's own stay, and an element moved
   elsewhere is still updated where it is.
 
@@ -34,13 +34,13 @@ changes.
 | Anything else (`class`, `for`, `aria-*`, `data-*`, custom attributes, `list`, `form`, all of SVG) | Sets the attribute. `true` sets it empty; `null`, `undefined` or `false` removes it. |
 | `innerHTML`, `outerHTML` | Ignored. Set HTML you trust in a [ref](#refs). |
 
-- Write `class` and `for`, as in HTML. `className` and `htmlFor` are not translated.
+- Write `class` and `for`, as in HTML. `className` and `htmlFor` aren't translated.
 - A prop no longer passed is removed.
 - `aria-*` values are strings: `aria-expanded={String(open)}`, since `false` would remove the attribute.
 - `value` and `checked` are set after the children and other props, so a `<select>` has its options and a range input its
   `min` and `max` first.
 
-**Do not spread data you do not control** (`<a {...link} />` with `link` from a server). It chooses which props exist,
+**Don't spread data you don't control** (`<a {...link} />` with `link` from a server). It chooses which props exist,
 not only their values: a `javascript:` `href`, a `style` that covers the page, or an attribute the browser runs as
 script. Pass the fields you want by name: `<a href={link.url}>{link.label}</a>`. (Background:
 [spread safety](../design/spread-safety.md).)
@@ -69,7 +69,7 @@ For `window`, `document` or anything outside the component, use [`listen`](../re
 ```
 
 - **Numbers need units:** `top: 40` is ignored; write `'40px'`. A development build throws on a value the browser
-  ignores or a property name it does not know.
+  ignores or a property name it doesn't know.
 - An object is compared key by key: changed keys are written, removed keys cleared. A string replaces the whole
   attribute.
 - Names are the DOM's camelCase ones; custom properties (`--accent`) work.
@@ -86,9 +86,9 @@ function Search(props, ctx) {
 }
 ```
 
-- It is called **after the render is on the page**, before any effect, once when the element is created and with
-  `null` when it is removed.
-- It is **not** called again on later renders, so an inline arrow is fine. To start over, give the element a new `key`.
+- It's called **after the render is on the page**, before any effect, once when the element is created and with
+  `null` when it's removed.
+- It's **not** called again on later renders, so an inline arrow is fine. To start over, give the element a new `key`.
 - There are no ref objects: keep the element on `ctx`.
 - On a component, `ref` is an ordinary prop kyvo never calls.
 

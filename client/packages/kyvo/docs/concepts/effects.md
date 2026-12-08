@@ -38,7 +38,7 @@ ctx.effect(() => {
 }, [props.roomId]);
 ```
 
-There is no "after every render" form. Work that should happen on every render belongs in the body of the component.
+There's no "after every render" form. Work that should happen on every render belongs in the body of the component.
 
 ## Dependencies
 
@@ -46,7 +46,7 @@ There is no "after every render" form. Work that should happen on every render b
 
 This is where kyvo differs most from React. `props` is one live object and stores are read when you read them, so
 `props.onMessage` and `app.userId` inside an effect are always current, even in a run that started long ago. In the
-example above, a new `onMessage` on every render does not reconnect the socket; a new `roomId` does.
+example above, a new `onMessage` on every render doesn't reconnect the socket; a new `roomId` does.
 
 The flip side: **a value that should restart the work and is missing from the list fails silently.** Ask what should
 make the work start over, and list exactly that.
@@ -80,12 +80,12 @@ are safe to use destructured, because a change re-runs the effect with the new o
 created on every render, so destructured names are fine there.
 
 Development builds [warn](../reference/errors.md#stale-prop-warning) when an effect or a `listen` handler uses a
-destructured prop that has changed since it was created. Timers and `.then` callbacks made outside an effect are not
+destructured prop that has changed since it was created. Timers and `.then` callbacks made outside an effect aren't
 checked, so the rule still applies to them.
 
 ## Effect order
 
-kyvo tells a component's effects apart by the order in which they are called, like React's hooks. Call them at the top
+kyvo tells a component's effects apart by the order in which they're called, like React's hooks. Call them at the top
 level of the component, in the same order every render: never inside an `if`, a loop, or after an early return.
 
 ```jsx
@@ -114,7 +114,7 @@ To run work only some of the time, render a component only some of the time:
 An effect runs **after the render's changes are on the page, before the browser paints**. Within one commit:
 
 1. every new ref runs, in tree order;
-2. then every effect that is due, in tree order: parent before child.
+2. then every effect that's due, in tree order: parent before child.
 
 So an effect can use an element its component captured with a ref (`ctx.el`). An effect that writes state causes a
 second render on the next frame, so the screen shows the old value for a frame; for state that should follow a prop,
@@ -123,7 +123,7 @@ second render on the next frame, so the screen shows the old value for a frame; 
 ## Cleanups
 
 A function returned from the effect runs before the next run and when the component is removed. Anything else returned
-is ignored, so an `async` function works, but it cannot return a cleanup (it returns a promise). Use a flag instead:
+is ignored, so an `async` function works, but it can't return a cleanup (it returns a promise). Use a flag instead:
 
 ```jsx
 ctx.effect(() => {
@@ -160,7 +160,7 @@ function Notes(props, ctx) {
 ```
 
 Use the key when the state belongs to the id (one task's notes must never show under another, even for a moment), and
-the list when it does not (a refresh that should keep the screen steady). The tasks example's
+the list when it doesn't (a refresh that should keep the screen steady). The tasks example's
 [`Detail`](../../examples/tasks/src/components.js) is the keyed form. The trap: an effect with no list keeps the first
 render's id.
 

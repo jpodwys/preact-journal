@@ -33,7 +33,7 @@ with props, [derive it](../concepts/state.md#state-from-props).
 watch: called during a render, which adds another listener every time; call it outside components
 ```
 
-**Cause:** `watch` inside a component body adds a listener on every render, and there is no unsubscribe.
+**Cause:** `watch` inside a component body adds a listener on every render, and there's no unsubscribe.
 **Fix:** call it once, at module level. For work tied to a component, use `ctx.effect`.
 
 ## ctx.state: slot already used this render
@@ -66,7 +66,7 @@ ctx.effect: this render called fewer effects than the first (a conditional ctx.e
 **Cause:** an early `return` or a condition skipped an effect, so later effects would get the wrong records.
 **Fix:** move early returns below every effect.
 
-## ctx.effect: the effect at this position is not the one the first render registered
+## ctx.effect: the effect at this position isn't the one the first render registered
 
 ```
 ctx.effect: the effect at this position is not the one the first render registered (a conditional ctx.effect, or two swapped); call them unconditionally and in the same order
@@ -76,13 +76,13 @@ ctx.effect: the effect at this position is not the one the first render register
 each effect's source text.
 **Fix:** call effects unconditionally, in the same order.
 
-## style: the browser does not know the property
+## style: the browser doesn't know the property
 
 ```
 style: the browser does not know the property backgroundColour
 ```
 
-**Cause:** a `style` key the browser does not know, usually a typo. Production ignores it.
+**Cause:** a `style` key the browser doesn't know, usually a typo. Production ignores it.
 **Fix:** use the DOM's camelCase name (`backgroundColor`); custom properties start with `--`.
 
 ## style: the browser ignored
@@ -101,7 +101,7 @@ style: the browser ignored color: "nope"
 h(): Date was passed as a child of <p>; objects are not rendered. Pass a string, a number or an element.
 ```
 
-**Cause:** an object `h` did not build (a `Date`, a plain object, parsed JSON) used as a child. Production renders
+**Cause:** an object `h` didn't build (a `Date`, a plain object, parsed JSON) used as a child. Production renders
 nothing.
 **Fix:** convert it to text (`{date.toLocaleDateString()}`), or render its fields.
 
@@ -152,9 +152,9 @@ Panel: a listen handler uses "onClose" from the first render, but props.onClose 
 ```
 
 A `console.warn`, not an error: the app keeps running.
-**Cause:** a component destructures its props, and an effect or `listen` handler that has not re-run still holds a
+**Cause:** a component destructures its props, and an effect or `listen` handler that hasn't re-run still holds a
 value from the render that created it, while the prop has changed since. Each prop warns once per effect. Effects
-inside `debounced`, timers and callbacks made outside an effect, and names that appear only in strings are not checked;
+inside `debounced`, timers and callbacks made outside an effect, and names that appear only in strings aren't checked;
 nor is minified code. Production: silent.
 **Fix:** read `props.x` inside it, or add the value to the effect's deps. See
 [Stale props](../concepts/effects.md#stale-props).

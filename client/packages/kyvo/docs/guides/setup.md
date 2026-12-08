@@ -53,7 +53,7 @@ Other bundlers work the same way: set the JSX factory to `h`, have the build add
 ## How JSX works
 
 JSX compiles to calls to `h`: `<div class="a">hi</div>` becomes `h('div', { class: 'a' }, 'hi')`. You never call it,
-and with `inject` you never import it. There is no fragment factory, because kyvo has no fragments. Code that builds
+and with `inject` you never import it. There's no fragment factory, because kyvo has no fragments. Code that builds
 elements without JSX can call `h(type, props, ...children)` directly. Only objects built by `h` are rendered as
 elements, so data of the same shape (parsed JSON, say) can never be rendered as markup.
 
@@ -91,5 +91,5 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 | `lazy` | about 160 B |
 | `Exit` | about 420 B |
 
-A helper that is not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
+A helper that's not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
 little more.

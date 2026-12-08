@@ -8,7 +8,7 @@ Assigning a changed value schedules one render of the whole app.
 |---|---|---|
 | Data several components read (the user, the items) | a [store](#stores) you import | renders |
 | Data one component owns (an open flag, a draft) | [`ctx.state`](#local-state) | renders |
-| A value one component keeps but does not show (a timer id, an element) | a field on `ctx` (`ctx.timer = id`) | does nothing |
+| A value one component keeps but doesn't show (a timer id, an element) | a field on `ctx` (`ctx.timer = id`) | does nothing |
 | A value computed from other state (a filtered list, a count) | a [function](#derived-data), called during render | n/a |
 | Work that must follow every change to a value (saving) | [`watch`](#watching-writes) | n/a |
 | Logic that changes state (fetching, validating) | an [action](#actions): a plain function | n/a |
@@ -28,7 +28,7 @@ import { app } from './state.js';
 const Count = () => <p>{app.items.length} items</p>;
 ```
 
-Read it like any object: reads are not tracked, and values come back as they are, never wrapped, so they are safe to
+Read it like any object: reads aren't tracked, and values come back as they are, never wrapped, so they're safe to
 pass to IndexedDB, `JSON.stringify` or `===`. Assign a field to change it; assigning an equal value does nothing. Use
 as many stores as reads naturally (`session`, `entries`, `ui`); a write to any of them renders the same way.
 
@@ -52,7 +52,7 @@ app.items.push(item);
 app.user.name = name;
 ```
 
-You do not have to remember this alone: development builds freeze assigned values, so an in-place change throws at the
+You don't have to remember this alone: development builds freeze assigned values, so an in-place change throws at the
 line that made it, and with the [type declarations](../guides/typescript.md) `app.items.push(x)` is an error in your
 editor.
 
@@ -78,12 +78,12 @@ function Disclosure(props, ctx) {
 }
 ```
 
-`ctx.state(init)` returns a store owned by this component instance, with the same rules as `store`. It is created on
+`ctx.state(init)` returns a store owned by this component instance, with the same rules as `store`. It's created on
 the first render and returned on every later one (`init` is used once), and it goes away with the component.
 
 - **Put all of a component's fields in one object.** A second slot needs a key: `ctx.state({...}, 'name')`.
 - **Pass a function when the initial value is expensive:** `ctx.state(() => ({ rows: parse(props.csv) }))` runs once.
-- A value the component keeps but does not show (a timer id, an element) can be a plain field on `ctx`; writing it never
+- A value the component keeps but doesn't show (a timer id, an element) can be a plain field on `ctx`; writing it never
   renders.
 
 ### State from props
@@ -106,7 +106,7 @@ it in an effect would show the old value for a frame.) Or give the component a
 
 ## Actions
 
-An action is a plain function that changes state. There is no dispatcher, reducer or action type: import the store
+An action is a plain function that changes state. There's no dispatcher, reducer or action type: import the store
 and assign.
 
 ```js
@@ -150,7 +150,8 @@ one old. Assign the field the watcher keys off last, or have it read only the va
 ## Derived data
 
 Values computed from state are functions, called during render, never stored: a stored copy can be wrong until an input
-next changes, and a function cannot.
+next changes, and a function can't. Keep them next to the store they read (or in their own module once there are many),
+apart from actions: actions change state, and these only read it.
 
 ```js
 export const visible = () =>

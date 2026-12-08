@@ -2,7 +2,7 @@
 
 kyvo re-renders everything and asks you to learn nothing about it: no `memo`, selectors or subscriptions. The cost of a
 render follows **what is rendered**: roughly one function call per component and one comparison per element on screen.
-It does not depend on how much data there is or how much changed.
+It doesn't depend on how much data there's or how much changed.
 
 The things that keep an app fast are the ordinary ones, whichever framework you use:
 
