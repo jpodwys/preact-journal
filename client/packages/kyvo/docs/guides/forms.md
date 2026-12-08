@@ -21,9 +21,11 @@ kyvo compares `value` with the value **it rendered last time**, not with what is
 
   ```jsx
   oninput={e => {
-    const v = e.currentTarget.value.replace(/\D/g, '');   // digits only
+    // digits only
+    const v = e.currentTarget.value.replace(/\D/g, '');
     s.digits = v;
-    e.currentTarget.value = v;                              // put the cleaned value back
+    // put the cleaned value back
+    e.currentTarget.value = v;
   }}
   ```
 
@@ -116,7 +118,8 @@ when *you* change it, not on every keystroke:
 ```jsx
 function Entry({ entry }, ctx) {
   const s = ctx.state({ id: undefined, text: '' });
-  if (s.id !== entry.id) Object.assign(s, { id: entry.id, text: entry.text });   // seed when the entry changes
+  // seed when the entry changes
+  if (s.id !== entry.id) Object.assign(s, { id: entry.id, text: entry.text });
   const save = debounced(ctx, (id, text) => updateEntry(id, text), 500, String(entry.id));
 
   return (

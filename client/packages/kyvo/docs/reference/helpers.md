@@ -73,7 +73,8 @@ lazy(load, Loading?, Failed?) → component
 ```jsx
 const Stats = lazy(() => import('./pages/stats.js'), Loading, Failed);
 
-<Stats range="week" />                          // same props and children as the real page
+// same props and children as the real page
+<Stats range="week" />
 <a href="#/stats" onmouseenter={Stats.preload}>Stats</a>
 ```
 
@@ -111,7 +112,8 @@ has left `children` on the page until its exit animation finishes. When a keyed 
   matched to its `childNodes` by position), and a leaving child must be drawable from its last props.
 
 ```css
-.toasts [data-exit] { animation: slide-out .25s forwards }   /* forwards: no flash back before removal */
+/* forwards: no flash back before removal */
+.toasts [data-exit] { animation: slide-out .25s forwards }
 @media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }
 ```
 

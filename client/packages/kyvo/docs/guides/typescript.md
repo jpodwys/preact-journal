@@ -73,12 +73,15 @@ Declare `children` (or use `WithChildren`) only on components that take children
 import './kyvo/core';
 
 declare module './kyvo/core' {
-  interface Ctx { el?: HTMLElement | null; timer?: number }   // fields your components keep on ctx
+  // fields your components keep on ctx
+  interface Ctx { el?: HTMLElement | null; timer?: number }
 }
 
 declare global {
-  const h: typeof import('./kyvo/core').h;   // the build adds `import { h }`; this tells TypeScript it is there
-  namespace JSX { interface IntrinsicAttributes { path?: string } }   // props a parent consumes (a router's `path`)
+  // the build adds `import { h }`; this tells TypeScript it is there
+  const h: typeof import('./kyvo/core').h;
+  // props a parent consumes (a router's `path`)
+  namespace JSX { interface IntrinsicAttributes { path?: string } }
 }
 ```
 

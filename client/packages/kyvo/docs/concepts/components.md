@@ -93,7 +93,8 @@ const Hover = (props, ctx) => {
 of the time:
 
 ```jsx
-{app.dialog && <Confirm message={app.dialog.message} />}   // its Escape listener exists only while it is shown
+// its Escape listener exists only while it is shown
+{app.dialog && <Confirm message={app.dialog.message} />}
 ```
 
 **Start over with a key.** A different `key` replaces the instance, so its state and effects begin again. See

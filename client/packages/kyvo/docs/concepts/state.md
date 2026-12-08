@@ -37,13 +37,19 @@ as many stores as reads naturally (`session`, `entries`, `ui`); a write to any o
 Only assignments to a store's own fields are seen, so arrays and objects are replaced, never changed in place:
 
 ```js
-app.items = [...app.items, item];                                      // add
-app.items = app.items.filter(i => i.id !== id);                        // remove
-app.items = app.items.map(i => i.id === id ? { ...i, done: true } : i); // update one
-app.user = { ...app.user, name };                                      // update a field of an object
+// add
+app.items = [...app.items, item];
+// remove
+app.items = app.items.filter(i => i.id !== id);
+// update one
+app.items = app.items.map(i => i.id === id ? { ...i, done: true } : i);
+// update a field of an object
+app.user = { ...app.user, name };
 
-app.items.push(item);          // NOT seen
-app.user.name = name;          // NOT seen
+// NOT seen
+app.items.push(item);
+// NOT seen
+app.user.name = name;
 ```
 
 You do not have to remember this alone: development builds freeze assigned values, so an in-place change throws at the
@@ -114,7 +120,8 @@ export function toggleDone(id) {
 
 export async function rename(id, name) {
   const saved = await api.rename(id, name);
-  app.items = app.items.map(i => i.id === id ? saved : i);   // read app.items again after the await
+  // read app.items again after the await
+  app.items = app.items.map(i => i.id === id ? saved : i);
 }
 ```
 
@@ -173,7 +180,8 @@ A value computed during render can be a keystroke behind by the time a handler r
 the next frame. Call the function in the handler instead:
 
 ```jsx
-const errors = () => validate(s);            // a function, not a value
+// a function, not a value
+const errors = () => validate(s);
 <form onsubmit={e => { e.preventDefault(); if (!errors().length) submit(s); }}>
 ```
 

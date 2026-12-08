@@ -9,10 +9,12 @@ Five functions, 1.7 KB, zero bookkeeping.
 ```jsx
 import { render, store } from './kyvo/core.js';
 
-const app = store({ count: 0 });       // state shared by the whole app
+// state shared by the whole app
+const app = store({ count: 0 });
 
 function Counter(props, ctx) {
-  const s = ctx.state({ clicks: 0 });  // state owned by this component
+  // state owned by this component
+  const s = ctx.state({ clicks: 0 });
   return (
     <button onclick={() => { app.count++; s.clicks++; }}>
       {props.label}: {app.count} in total, {s.clicks} from this button

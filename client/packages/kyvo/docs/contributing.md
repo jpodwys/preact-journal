@@ -46,3 +46,8 @@ seeded mistakes: 4 of 8 are caught in plain JavaScript, and 7 of 8 with one JSDo
 - **Performance changes need a realistic case.** Use the dashboard and spreadsheet measurement scripts, on a phone if
   possible. Record ideas that are not adopted in the [design notes](design/README.md).
 - **Run all three test modes.** Some bugs only appear minified or mangled.
+
+## Writing docs
+
+- **Comments in code samples go on their own line, above the code they describe**, never at the end of a line. A phone
+  shows about 40 characters of a code block, so a comment at the end of a line is usually off screen.

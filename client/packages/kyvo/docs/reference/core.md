@@ -46,10 +46,14 @@ store(obj) → proxy
 ```js
 export const app = store({ view: '/', entries: [] });
 
-app.view = '/search';                            // schedules a render
-app.entries = [...app.entries, entry];           // replace values: schedules a render
-app.entries.push(entry);                         // NOT detected (and throws in a development build)
-Object.assign(app, { view: '/', filter: '' });   // each key goes through the proxy; still one render
+// schedules a render
+app.view = '/search';
+// replace values: schedules a render
+app.entries = [...app.entries, entry];
+// NOT detected (and throws in a development build)
+app.entries.push(entry);
+// each key goes through the proxy; still one render
+Object.assign(app, { view: '/', filter: '' });
 ```
 
 `obj` is the initial state, a plain object; keep no other reference to it.
@@ -126,8 +130,10 @@ ctx.state(init, key?) → store
 
 ```jsx
 const s = ctx.state({ editing: false, draft: '' });
-const stats = ctx.state({ added: 0 }, 'stats');                     // a second slot needs a key
-const big = ctx.state(() => ({ rows: parse(props.csv) }), 'rows');  // built once
+// a second slot needs a key
+const stats = ctx.state({ added: 0 }, 'stats');
+// built once
+const big = ctx.state(() => ({ rows: parse(props.csv) }), 'rows');
 ```
 
 A store owned by the instance: created on the first call and returned on every later render.
@@ -150,14 +156,17 @@ ctx.effect(fn, deps?) → undefined
 ```
 
 ```jsx
-ctx.effect(() => {                                   // once
+// once
+ctx.effect(() => {
   const t = setInterval(() => props.onTick(), 1000);
   return () => clearInterval(t);
 });
 
-ctx.effect(() => {                                   // again when the room or the user changes
+// again when the room or the user changes
+ctx.effect(() => {
   const socket = open(props.roomId);
-  socket.on('message', m => props.onMessage(m));    // current without being listed
+  // current without being listed
+  socket.on('message', m => props.onMessage(m));
   return () => socket.close();
 }, [props.roomId, app.userId]);
 ```

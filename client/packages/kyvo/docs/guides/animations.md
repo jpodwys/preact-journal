@@ -80,7 +80,8 @@ has the exact rules. `Exit` adds about 420 B (brotli) to a bundle that imports i
 For values that change continuously (a progress bar, a chart), let CSS transitions animate between the values you render:
 
 ```jsx
-<div class="bar" style={{ width: pct + '%' }} />      /* .bar { transition: width .3s } */
+/* .bar { transition: width .3s } */
+<div class="bar" style={{ width: pct + '%' }} />
 ```
 
 For animation driven frame by frame from JavaScript (a game loop, a physics simulation), write the value to state on each

@@ -33,7 +33,8 @@ a listener), `props.x` is the current value. A destructured name stays what it w
 ```jsx
 function Ticker(props, ctx) {
   ctx.effect(() => {
-    const t = setInterval(() => props.onTick(props.step), 1000);   // not a destructured `step`
+    // not a destructured `step`
+    const t = setInterval(() => props.onTick(props.step), 1000);
     return () => clearInterval(t);
   });
   return null;

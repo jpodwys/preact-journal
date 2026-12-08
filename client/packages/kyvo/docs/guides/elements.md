@@ -80,7 +80,8 @@ A `ref` is a function that receives the element:
 
 ```jsx
 function Search(props, ctx) {
-  ctx.effect(() => ctx.input.focus());               // refs run before effects, so ctx.input is set
+  // refs run before effects, so ctx.input is set
+  ctx.effect(() => ctx.input.focus());
   return <input ref={el => { ctx.input = el; }} type="search" />;
 }
 ```

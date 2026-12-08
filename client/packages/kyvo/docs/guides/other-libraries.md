@@ -13,7 +13,8 @@ with no children is never looked inside, so a library can fill it however it lik
 ```jsx
 function Map(props, ctx) {
   ctx.effect(() => {
-    ctx.map = createMap(ctx.el, { onMove: center => props.onMove(center) });   // props.onMove: always current
+    // props.onMove: always current
+    ctx.map = createMap(ctx.el, { onMove: center => props.onMove(center) });
     return () => ctx.map.destroy();
   });
   ctx.effect(() => ctx.map.setCenter(props.center), [props.center]);

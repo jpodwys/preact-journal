@@ -7,8 +7,10 @@ to start when the component appears, stop when it goes, and sometimes restart wh
 
 ```jsx
 ctx.effect(() => {
-  const t = setInterval(() => props.onTick(), 1000);   // start
-  return () => clearInterval(t);                       // stop
+  // start
+  const t = setInterval(() => props.onTick(), 1000);
+  // stop
+  return () => clearInterval(t);
 });
 ```
 
@@ -64,8 +66,10 @@ that ran it. `props.x` and store reads are live; a destructured prop or a local 
 ```jsx
 function Room({ roomId, onMessage }, ctx) {
   ctx.effect(() => {
-    const socket = connect(roomId);                  // fine: roomId is in the list, so a change re-runs this
-    socket.onmessage = m => onMessage(m);            // STALE: the first render's onMessage, forever
+    // fine: roomId is in the list, so a change re-runs this
+    const socket = connect(roomId);
+    // STALE: the first render's onMessage, forever
+    socket.onmessage = m => onMessage(m);
     return () => socket.close();
   }, [roomId]);
 }
@@ -82,9 +86,12 @@ level of the component, in the same order every render: never inside an `if`, a 
 
 ```jsx
 function Panel(props, ctx) {
-  ctx.effect(() => { ... });                     // 1
-  listen(ctx, window, 'keydown', onKey);          // 2 (listen and debounced are built on ctx.effect, so they count)
-  if (!props.open) return null;                   // early returns go after every effect
+  // 1
+  ctx.effect(() => { ... });
+  // 2 (listen and debounced are built on ctx.effect, so they count)
+  listen(ctx, window, 'keydown', onKey);
+  // early returns go after every effect
+  if (!props.open) return null;
   return <div>...</div>;
 }
 ```
@@ -94,7 +101,8 @@ A development build throws when a render calls a different number of effects tha
 To run work only some of the time, render a component only some of the time:
 
 ```jsx
-{props.running && <Ticker onTick={tick} />}     // Ticker's effect starts the interval; removing Ticker stops it
+// Ticker's effect starts the interval; removing Ticker stops it
+{props.running && <Ticker onTick={tick} />}
 ```
 
 ## Timing
@@ -117,7 +125,8 @@ is ignored, so an `async` function works, but it cannot return a cleanup (it ret
 ctx.effect(() => {
   let alive = true;
   api.notes(props.id).then(notes => { if (alive) s.notes = notes; });
-  return () => { alive = false; };   // a late response for an old id is ignored
+  // a late response for an old id is ignored
+  return () => { alive = false; };
 }, [props.id]);
 ```
 

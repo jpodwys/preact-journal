@@ -70,15 +70,19 @@ export function slice(name, init) {
   const key = PREFIX + name;
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) { /* unreadable: start fresh */ }
-  const state = store({ ...init(), ...saved });                         // load saved data as it is created
-  watch(state, () => localStorage.setItem(key, JSON.stringify(state)));  // then save every write
+  // load saved data as it is created
+  const state = store({ ...init(), ...saved });
+  // then save every write
+  watch(state, () => localStorage.setItem(key, JSON.stringify(state)));
   resets.push(() => Object.assign(state, init()));
   return state;
 }
 
 export function resetAll() {
-  resets.forEach(reset => reset());                                      // slices that loaded
-  Object.keys(localStorage).filter(k => k.startsWith(PREFIX))           // and the saved data of those that did not
+  // slices that loaded
+  resets.forEach(reset => reset());
+  // and the saved data of those that did not
+  Object.keys(localStorage).filter(k => k.startsWith(PREFIX))
     .forEach(k => localStorage.removeItem(k));
 }
 ```

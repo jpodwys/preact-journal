@@ -23,9 +23,11 @@ export function mount(vnode) {
 }
 
 afterEach(async () => {
-  for (const host of hosts) { render(null, host); host.remove(); }   // unmounting runs every cleanup
+  // unmounting runs every cleanup
+  for (const host of hosts) { render(null, host); host.remove(); }
   hosts = [];
-  await settle();                                                    // let a render this test scheduled finish here
+  // let a render this test scheduled finish here
+  await settle();
 });
 ```
 
@@ -84,7 +86,8 @@ running against a production bundle:
 export const devOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
 
 devOnly('throws on in-place mutation', () => {
-  app.items = [];                                         // values are frozen when assigned
+  // values are frozen when assigned
+  app.items = [];
   expect(() => app.items.push(1)).to.throw(TypeError);
 });
 ```
