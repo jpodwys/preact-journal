@@ -1,5 +1,9 @@
 # kyvo
 
+> **The documentation has moved to [`docs/`](docs/README.md):** a tutorial, guides and the API reference. It is also
+> published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
+> retired.
+
 A tiny UI framework (1.7 KB brotli, or 2.4 KB with every helper; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because

@@ -1,0 +1,115 @@
+:root {
+  --bg:#13151c; --side:#171a22; --panel:#1b1e28; --line:#262a36; --fg:#d6dbe5; --muted:#8a93a6;
+  --blue:#7aa2f7; --purple:#bb9af7; --cyan:#7dcfff; --green:#9ece6a; --orange:#ff9e64; --yellow:#e0af68; --pink:#f7768e; --teal:#73daca;
+  --pre:#0f1117; color-scheme: dark;
+}
+* { box-sizing: border-box }
+html, body { margin:0; padding:0; background:var(--bg) }
+body { font:16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; color:var(--fg); -webkit-font-smoothing:antialiased }
+::selection { background:rgba(122,162,247,.3) }
+header { position:fixed; top:0; left:0; right:0; height:3.6rem; z-index:20; background:rgba(19,21,28,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); display:flex; align-items:center; padding:0 1.5rem; gap:1.2rem }
+header::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:linear-gradient(90deg, var(--purple), var(--blue) 40%, var(--teal) 70%, transparent) }
+header .brand { font-weight:800; font-size:1.45rem; text-decoration:none; letter-spacing:-.02em; background:linear-gradient(90deg, var(--purple), var(--blue), var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent }
+header .tag { color:var(--muted); font-size:.9rem }
+aside { position:fixed; top:3.6rem; left:0; bottom:0; width:20rem; overflow-y:auto; border-right:1px solid var(--line); padding:1.5rem 0 3rem; z-index:10; background:var(--side) }
+aside h4 { margin:1.3rem 0 .3rem; padding:0 1.5rem 0 1.5rem; font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.09em }
+aside h4:first-child { margin-top:0 }
+aside summary { list-style:none; cursor:pointer; display:flex; align-items:center; padding-right:1.2rem }
+aside summary::-webkit-details-marker { display:none }
+aside summary h4 { flex:1; margin:.55rem 0 }
+aside { --toggle: .15s ease; interpolate-size: allow-keywords }
+aside summary::after { content:'›'; color:var(--muted); font-size:1.1rem; transform:rotate(0deg) }
+aside details[open] > summary::after { transform:rotate(90deg) }
+/* The items slide open and shut with the arrow's timing. Only after the first frame, so groups restored on load do not animate. */
+aside details::details-content { height:0; overflow:clip }
+aside details[open]::details-content { height:auto }
+aside.ready summary::after { transition:transform var(--toggle) }
+aside.ready details::details-content { transition:height var(--toggle), content-visibility var(--toggle) allow-discrete }
+aside details ul { padding-bottom:.5rem }
+aside section:first-child summary h4 { margin-top:0 }
+aside section:nth-of-type(8n+1) h4 { color:var(--purple) } aside section:nth-of-type(8n+2) h4 { color:var(--blue) }
+aside section:nth-of-type(8n+3) h4 { color:var(--cyan) } aside section:nth-of-type(8n+4) h4 { color:var(--teal) }
+aside section:nth-of-type(8n+5) h4 { color:var(--green) } aside section:nth-of-type(8n+6) h4 { color:var(--yellow) }
+aside section:nth-of-type(8n+7) h4 { color:var(--orange) } aside section:nth-of-type(8n+8) h4 { color:var(--pink) }
+aside ul { list-style:none; margin:0; padding:0 }
+aside a { display:block; padding:.28rem 1rem .28rem 2rem; color:#b9c0ce; text-decoration:none; border-left:3px solid transparent; font-size:.93rem; line-height:1.4 }
+aside a:hover { color:#fff; background:rgba(255,255,255,.03) }
+aside a.here { color:#fff; font-weight:600; border-left-color:var(--blue); background:linear-gradient(90deg, rgba(122,162,247,.16), transparent) }
+aside a code, aside code { color:inherit; background:none; padding:0; font-size:.9em }
+.page { padding-left:20rem; padding-top:3.6rem }
+main, .page-nav { max-width:740px; margin:0 auto; padding:2rem 2.5rem }
+main { padding-bottom:1rem }
+a { color:var(--blue); text-decoration:none } main a:hover { text-decoration:underline; text-underline-offset:3px }
+strong { color:#eef1f6 }
+h1, h2, h3, h4 { font-weight:650; line-height:1.25; scroll-margin-top:4.6rem; color:#f1f3f8 }
+h1 { font-size:2.3rem; margin:.5rem 0 1rem; letter-spacing:-.02em }
+h1::after { content:""; display:block; width:3.5rem; height:4px; margin-top:.7rem; border-radius:2px; background:linear-gradient(90deg, var(--purple), var(--blue), var(--teal)) }
+h2 { font-size:1.6rem; margin-top:2.8rem; padding-bottom:.35rem; border-bottom:1px solid var(--line) }
+h3 { font-size:1.25rem; margin-top:2rem; color:var(--cyan) }
+h1 code, h2 code, h3 code { font-size:.9em }
+.anchor { float:left; margin-left:-.9em; padding-right:.25em; font-size:.85em; opacity:0; color:var(--purple) !important; text-decoration:none !important }
+h1:hover .anchor, h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity:1 }
+code { font: .86em/1.5 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--orange); background:rgba(255,158,100,.09); padding:.15rem .4rem; border-radius:4px }
+a code { color:var(--blue); background:rgba(122,162,247,.1) }
+pre { position:relative; background:var(--pre); color:#c0caf5; padding:1.15rem 1.4rem; border-radius:8px; overflow:auto; line-height:1.55; margin:1rem 0; border:1px solid var(--line); box-shadow: inset 3px 0 0 var(--purple) }
+pre[data-lang]:not([data-lang=""])::before { content:attr(data-lang); position:absolute; top:.45rem; right:.8rem; font:600 .68rem/1 ui-monospace, monospace; text-transform:uppercase; letter-spacing:.08em; color:#565f89 }
+pre[data-lang="css"] { box-shadow: inset 3px 0 0 var(--teal) } pre[data-lang="json"], pre[data-lang="ts"], pre[data-lang="tsx"] { box-shadow: inset 3px 0 0 var(--blue) }
+pre[data-lang=""] { box-shadow: inset 3px 0 0 #3b4261 }
+pre code { color:inherit; background:none; padding:0; font-size:.84rem }
+.t-comment { color:#5c6687; font-style:italic } .t-string { color:var(--green) } .t-tag { color:var(--pink) } .t-attr { color:var(--yellow) }
+.t-keyword { color:var(--purple) } .t-literal { color:var(--orange) } .t-call { color:var(--blue) } .t-op { color:var(--cyan) }
+table { border-collapse:collapse; display:block; overflow-x:auto; margin:1.2rem 0; font-size:.92rem; line-height:1.5 }
+th { background:#20243a; color:#e6e9f2; text-align:left } th, td { border:1px solid var(--line); padding:.55em 1em; vertical-align:top } tr:nth-child(2n) td { background:rgba(255,255,255,.018) }
+blockquote { margin:1.2rem 0; padding:.7rem 1.1rem; border-left:3px solid var(--purple); background:rgba(187,154,247,.07); border-radius:0 6px 6px 0; color:#cfc4ec }
+blockquote p { margin:0 }
+ul, ol { padding-left:1.4em } li { margin:.25em 0 } li::marker { color:var(--muted) }
+.page-nav .inner { border-top:1px solid var(--line); padding-top:1.2rem; display:flex; justify-content:space-between; gap:1rem }
+.page-nav a { font-weight:600; padding:.5rem .9rem; border:1px solid var(--line); border-radius:8px; display:inline-block; background:var(--panel) }
+.page-nav a:hover { border-color:var(--blue); text-decoration:none }
+.page-nav .arrow { color:var(--muted) }
+.banner { font-size:.72rem; color:#565f89; margin-bottom:.5rem; letter-spacing:.02em }
+@media (max-width:959px) { aside { width:16.4rem } .page { padding-left:16.4rem } main, .page-nav { padding:2rem } }
+
+/* Below 720px the sidebar becomes a menu that slides in over the page, opened by the header's button. */
+.menu { display:none; background:none; border:0; padding:.5rem; margin-left:-.5rem; cursor:pointer; color:var(--fg) }
+.menu span, .menu span::before, .menu span::after { display:block; width:1.2rem; height:2px; border-radius:1px; background:currentColor; position:relative; transition:transform var(--slide), opacity var(--slide) }
+.menu span::before, .menu span::after { content:""; position:absolute; left:0 }
+.menu span::before { top:-6px } .menu span::after { top:6px }
+.scrim { display:none }
+:root { --slide: .2s ease }
+@media (max-width:719px) {
+  .menu { display:block }
+  header { padding:0 1rem; gap:.8rem }
+  header .tag { display:none }
+  aside { width:min(20rem, 85vw); transform:translateX(-100%); visibility:hidden; transition:transform var(--slide), visibility var(--slide); z-index:30; box-shadow:none }
+  .scrim { display:block; position:fixed; inset:3.6rem 0 0 0; background:rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity var(--slide); z-index:25 }
+  .nav-open aside { transform:none; visibility:visible; box-shadow:8px 0 24px rgba(0,0,0,.4) }
+  .nav-open .scrim { opacity:1; pointer-events:auto }
+  .nav-open { overflow:hidden }
+  .nav-open .menu span { background:transparent }
+  .nav-open .menu span::before { transform:translateY(6px) rotate(45deg) }
+  .nav-open .menu span::after { transform:translateY(-6px) rotate(-45deg) }
+  .page { padding-left:0 }
+  main, .page-nav { padding:1.5rem 1.2rem }
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0s } aside { --toggle: 0s } }
+
+/* The GitHub link, at the header's right. */
+header .github { margin-left:auto; display:flex; padding:.4rem; border-radius:6px; color:var(--muted); transition:color .15s, background .15s }
+header .github:hover { color:#fff; background:rgba(255,255,255,.06) }
+
+/* A row of links as buttons (the home page's next steps); the first is the main one. */
+.actions { display:flex; flex-wrap:wrap; gap:.7rem; margin:1.4rem 0 1.8rem }
+.actions a { padding:.55rem 1.1rem; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); font-weight:600; font-size:.95rem }
+.actions a:hover { border-color:var(--blue); text-decoration:none }
+.actions a:first-child { border-color:transparent; color:#13151c; background:linear-gradient(90deg, var(--purple), var(--blue)) }
+.actions a:first-child:hover { filter:brightness(1.1) }
+
+/* Previous and next at the foot of the phone menu; on wider screens the pager under the page is enough. */
+.side-pager { display:none }
+@media (max-width:719px) {
+  .side-pager { display:flex; flex-direction:column; gap:.4rem; margin:1.2rem 1rem 0; padding-top:1rem; border-top:1px solid var(--line) }
+  .side-pager a { padding:.5rem .8rem; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); font-weight:600 }
+  .side-pager a:last-child:not(:first-child) { text-align:right }
+  .side-pager .arrow { color:var(--muted) }
+}

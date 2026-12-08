@@ -1,0 +1,147 @@
+# Dev errors
+
+Every error a development build throws, what causes it and how to fix it. Production builds remove these checks, and
+the mistake then fails silently, as noted under each. Errors thrown while rendering are rethrown after the render
+finishes: from `render()`, or for a scheduled render, as an uncaught error in the console.
+
+## Mutating a stored value
+
+```
+TypeError: Cannot add property 3, object is not extensible
+TypeError: Cannot assign to read only property 'name' of object '#<Object>'
+```
+
+**Cause:** an object or array was changed in place after being assigned to a store or `ctx.state` (`app.items.push(x)`,
+`app.user.name = 'x'`, `app.items.sort()`). The wording is the browser's. In production, no render follows.
+**Fix:** assign a new value: `app.items = [...app.items, x]`, `app.user = { ...app.user, name }`. The object you
+assigned is frozen too, so a reference you kept to it throws as well.
+
+## render loop
+
+```
+render loop: "<key>" was written during render 25 times in a row
+```
+
+**Cause:** a component writes to a store while rendering, which schedules another render, which writes again. kyvo
+stops after 25 and keeps working. Writes to `ctx.state`, from effects and from handlers never count.
+**Fix:** compute the value instead, or move the write to an action, a handler or a `watch`. To keep local state in step
+with props, [derive it](../concepts/state.md#derive-local-state-from-props).
+
+## watch: called during a render
+
+```
+watch: called during a render, which adds another listener every time; call it outside components
+```
+
+**Cause:** `watch` inside a component body adds a listener on every render, and there is no unsubscribe.
+**Fix:** call it once, at module level. For work tied to a component, use `ctx.effect`.
+
+## ctx.state: slot already used this render
+
+```
+ctx.state: slot already used this render (a second unkeyed ctx.state(), or the same key twice); pass a key
+```
+
+**Cause:** two `ctx.state` calls in one render without a key, or with the same key; the second would get the first's
+state.
+**Fix:** put all fields in one object, or give each extra slot a key: `ctx.state({ ... }, 'stats')`.
+
+## ctx.effect: registered after the first render
+
+```
+ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally
+```
+
+**Cause:** a render called more effects (`ctx.effect`, `listen` or `debounced`) than the first did, usually one inside
+an `if`; or `ctx.effect` was called outside a render. Production ignores the extra effect.
+**Fix:** call every effect at the top of the body. Put the condition inside the effect, or render a component only
+while the work should run.
+
+## ctx.effect: this render called fewer effects than the first
+
+```
+ctx.effect: this render called fewer effects than the first (a conditional ctx.effect, or an early return before one); call them unconditionally and in the same order
+```
+
+**Cause:** an early `return` or a condition skipped an effect, so later effects would get the wrong records.
+**Fix:** move early returns below every effect.
+
+## ctx.effect: the effect at this position is not the one the first render registered
+
+```
+ctx.effect: the effect at this position is not the one the first render registered (a conditional ctx.effect, or two swapped); call them unconditionally and in the same order
+```
+
+**Cause:** the count matched, but two effects swapped places, or one conditional effect replaced another. kyvo compares
+each effect's source text.
+**Fix:** call effects unconditionally, in the same order.
+
+## style: the browser does not know the property
+
+```
+style: the browser does not know the property backgroundColour
+```
+
+**Cause:** a `style` key the browser does not know, usually a typo. Production ignores it.
+**Fix:** use the DOM's camelCase name (`backgroundColor`); custom properties start with `--`.
+
+## style: the browser ignored
+
+```
+style: the browser ignored top: 40 (numbers need units: write "40px")
+style: the browser ignored color: "nope"
+```
+
+**Cause:** the browser rejected a value, most often a number without a unit. Production ignores it.
+**Fix:** give lengths units (`top: y + 'px'`).
+
+## h(): ... was passed as a child
+
+```
+h(): Date was passed as a child of <p>; objects are not rendered. Pass a string, a number or an element.
+```
+
+**Cause:** an object `h` did not build (a `Date`, a plain object, parsed JSON) used as a child. Production renders
+nothing.
+**Fix:** convert it to text (`{date.toLocaleDateString()}`), or render its fields.
+
+## h(): a function was passed as a child
+
+```
+h(): a function was passed as a child of <div>; call it, or pass it as a prop.
+```
+
+**Cause:** a function among an element's children: `{renderRows}` instead of `{renderRows()}`, or `{Row}` instead of
+`<Row />`. Production draws its source text. (A function child of a *component* is fine: a render prop.)
+**Fix:** call it, or render it as a component.
+
+## ... returned ...
+
+```
+List returned an array; return one element, a string, a number or null. kyvo has no fragments or array returns.
+```
+
+**Cause:** a component returned an array, `true` (from `return isOpen || <Closed />`), a function or a foreign object.
+Production renders nothing.
+**Fix:** wrap siblings in one element; return `null` for nothing.
+
+## duplicate key
+
+```
+duplicate key "7" among one element's children; keys must be unique
+```
+
+**Cause:** two children of one element share a key, so one of them would be recreated on every render.
+**Fix:** use each item's id; if an item appears twice on purpose, combine the id with something that tells the copies
+apart.
+
+## debounced: used twice with the key
+
+```
+debounced: used twice with the key "" in one component, so the second would take over the first; give each its own key
+```
+
+**Cause:** two `debounced` calls in one render with the same key, or both without one.
+**Fix:** give each its own key: `debounced(ctx, save, 500, 'save')`.
+
+See also: [Rules and footguns](rules.md) · [`__DEV__`](../guides/setup.md#__dev__)
