@@ -446,27 +446,34 @@ describe('gallery', () => {
     expect(slidersRunning()).to.equal(0);
   });
 
-  it('exit animations: a dismissed toast slides out in place, inert, then goes; the panel fades out', async () => {
-    // The gallery's stylesheet is not loaded here: the same rules, shorter.
+  it('exit animations: each dialog leaves with its own animation, inert meanwhile, then goes', async () => {
+    // The gallery's stylesheet is not loaded here: the same kind of rules, shorter.
     const sheet = document.head.appendChild(document.createElement('style'));
-    sheet.textContent = '@keyframes g-out { to { opacity: 0 } } .toasts [data-exit], .exit-panel[data-exit] { animation: g-out 120ms forwards }';
+    sheet.textContent = '@keyframes g-out { to { opacity: 0 } } .zoom[data-exit] { animation: g-out 100ms forwards } .drop[data-exit] { animation: g-out 200ms forwards }';
     try {
       await go('exit');
-      for (let k = 0; k < 3; k++) await click('Add a toast');
-      const toasts = () => $$('.toast').map(li => li.firstChild.textContent + (li.dataset.exit ? '*' : ''));
-      const [a, b, c] = toasts();
-      await click('×', $$('.toast')[1]);
-      expect(toasts()).to.deep.equal([a, b + '*', c]);
-      expect($$('.toast')[1].inert).to.equal(true);
-      await until(() => expect(toasts()).to.deep.equal([a, c]));
-      await click('Dismiss all');
-      expect(toasts()).to.deep.equal([a + '*', c + '*']);
-      await until(() => expect(toasts()).to.deep.equal([]));
-      await click('Hide panel');
-      expect($('.exit-panel').dataset.exit).to.equal('panel');
-      await until(() => expect($('.exit-panel')).to.equal(null));
-      await click('Show panel');
-      expect($('.exit-panel').dataset.exit).to.equal(undefined);
+      const dialog = name => $(`[role=dialog][aria-label="${name}"]`);
+      await click('Open the zoom dialog');
+      await click('Open the drop dialog');
+      expect(dialog('Zoom dialog')).to.exist;
+      expect(dialog('Drop dialog')).to.exist;
+      await click('Close', dialog('Zoom dialog'));
+      expect(dialog('Zoom dialog').dataset.exit).to.equal('zoom');
+      expect(dialog('Zoom dialog').inert).to.equal(true);
+      expect(dialog('Drop dialog').dataset.exit).to.equal(undefined);
+      await until(() => expect(dialog('Zoom dialog')).to.equal(null));
+      await click('Close', dialog('Drop dialog'));
+      expect(dialog('Drop dialog').dataset.exit).to.equal('drop');
+      await until(() => expect(dialog('Drop dialog')).to.equal(null));
+      // Reopened while leaving: it stays, on the same element.
+      await click('Open the zoom dialog');
+      const el = dialog('Zoom dialog');
+      await click('Close', el);
+      await click('Open the zoom dialog');
+      expect(dialog('Zoom dialog')).to.equal(el);
+      expect(el.dataset.exit).to.equal(undefined);
+      await sleep(200);
+      expect(dialog('Zoom dialog')).to.equal(el);
     } finally { sheet.remove(); }
   });
 

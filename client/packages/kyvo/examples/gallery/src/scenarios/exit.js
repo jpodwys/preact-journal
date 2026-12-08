@@ -1,44 +1,38 @@
 import { h } from 'kyvo/core';
 import { Exit } from 'kyvo/helpers';
 
-let next = 1;
-
-// Each toast is drawn from its own props, so it can still be drawn while it leaves, after it is gone from the state.
-const Toast = ({ toast, onClose }) => (
-  <li class="toast">
-    {toast.text}
-    <button aria-label={'Dismiss ' + toast.text} onclick={() => onClose(toast.id)}>×</button>
-  </li>
+// A dialog is drawn from its props, so it can still be drawn while it leaves, after the state says it is closed.
+const Dialog = ({ name, title, onClose }) => (
+  <div class={'exit-dialog ' + name} role="dialog" aria-label={title}>
+    <h3>{title}</h3>
+    <p>Close me to see how I leave.</p>
+    <button onclick={onClose}>Close</button>
+  </div>
 );
 
 export default function ExitDemo(props, ctx) {
-  const s = ctx.state({ toasts: [], panel: true });
-  const add = () => { s.toasts = [...s.toasts, { id: next, text: 'Saved draft ' + next++ }]; };
-  const close = id => { s.toasts = s.toasts.filter(t => t.id !== id); };
+  const s = ctx.state({ zoom: false, drop: false });
 
   return (
     <div>
-      <button onclick={add}>Add a toast</button>
-      <button onclick={() => { s.toasts = []; }}>Dismiss all</button>
-      <button onclick={() => { s.panel = !s.panel; }}>{s.panel ? 'Hide panel' : 'Show panel'}</button>
+      <button onclick={() => { s.zoom = true; }}>Open the zoom dialog</button>
+      <button onclick={() => { s.drop = true; }}>Open the drop dialog</button>
 
-      {/* Exit is the list element. Each child that is removed stays until the stylesheet's exit animation ends.
-          Exit has no animation of its own: each rule below picks one, so the two lists leave differently. */}
-      <Exit tag="ul" class="toasts">
-        {s.toasts.map(t => <Toast key={t.id} toast={t} onClose={close} />)}
-      </Exit>
-
-      {/* It works for one conditional child too. The key is what lets Exit recognize it. */}
+      {/* Each dialog is the one keyed child of an Exit. Closing removes it from the state at once, but Exit keeps it on
+          the page until the stylesheet's exit animation for it has finished. Exit has no animation of its own. */}
       <Exit>
-        {s.panel && <section key="panel" class="exit-panel">A panel that shrinks and drops away when hidden.</section>}
+        {s.zoom && <Dialog key="zoom" name="zoom" title="Zoom dialog" onClose={() => { s.zoom = false; }} />}
+      </Exit>
+      <Exit>
+        {s.drop && <Dialog key="drop" name="drop" title="Drop dialog" onClose={() => { s.drop = false; }} />}
       </Exit>
     </div>
   );
 }
 
-// In the stylesheet, one rule for each:
-// .toasts [data-exit] { animation: slide-out .25s forwards }        toasts slide off to the right
-// .exit-panel[data-exit] { animation: drop-out .45s ease-in forwards }   the panel shrinks, drops and blurs
-// @keyframes slide-out { to { opacity: 0; transform: translateX(120%) } }
-// @keyframes drop-out { 30% { transform: scale(1.03) } to { opacity: 0; transform: scale(.7) translateY(24px); filter: blur(3px) } }
+// In the stylesheet, one rule for each dialog:
+// .zoom[data-exit] { animation: zoom-out .25s ease-in forwards }   shrinks and fades
+// .drop[data-exit] { animation: drop-out .5s ease-in forwards }    tips over and falls off the screen
+// @keyframes zoom-out { to { opacity: 0; transform: translate(-50%, -50%) scale(.6) } }
+// @keyframes drop-out { to { opacity: 0; transform: translate(-50%, 60vh) rotate(12deg) } }
 // @media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }

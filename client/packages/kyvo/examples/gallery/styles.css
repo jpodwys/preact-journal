@@ -92,13 +92,14 @@ th:first-child, td:first-child { width: 1%; }
 .slider { max-width: 320px; padding: 14px 10px; }
 .slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); cursor: pointer; touch-action: none; }
 .slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
-.toasts { list-style: none; padding: 0; max-width: 320px; }
-.toast { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 6px 12px; margin-bottom: 6px; animation: slide-in .2s; }
-.toast button { margin: 0; padding: 0 8px; }
-.toasts [data-exit] { animation: slide-out .25s forwards; }
-.exit-panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-width: 320px; transform-origin: 50% 0; }
-.exit-panel[data-exit] { animation: drop-out .45s ease-in forwards; }
-@keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
-@keyframes slide-out { to { opacity: 0; transform: translateX(120%); } }
-@keyframes drop-out { 30% { transform: scale(1.03); } to { opacity: 0; transform: scale(.7) translateY(24px); filter: blur(3px); } }
-@media (prefers-reduced-motion: reduce) { .toast, [data-exit] { animation: none !important; } }
+.exit-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; width: min(320px, 90vw); padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: Canvas; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+.exit-dialog h3 { margin-top: 0; }
+.zoom { animation: zoom-in .2s ease-out; }
+.drop { animation: drop-in .35s cubic-bezier(.2, 1.4, .4, 1); }
+.zoom[data-exit] { animation: zoom-out .25s ease-in forwards; }
+.drop[data-exit] { animation: drop-out .5s ease-in forwards; }
+@keyframes zoom-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.8); } }
+@keyframes zoom-out { to { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+@keyframes drop-in { from { opacity: 0; transform: translate(-50%, -150%); } }
+@keyframes drop-out { to { opacity: 0; transform: translate(-50%, 60vh) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .exit-dialog, [data-exit] { animation: none !important; } }

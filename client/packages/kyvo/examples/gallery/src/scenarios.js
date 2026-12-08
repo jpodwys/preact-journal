@@ -195,9 +195,9 @@ export const scenarios = [
   },
   {
     stage: 'Interaction and time', id: 'exit', title: 'Exit animations', teaches: 'Exit', Demo: ExitDemo, files: [file('exit.js', exitSource)],
-    about: 'Add a few toasts, then dismiss one in the middle: it slides out where it was, and the others close up after it. Hide the panel: it shrinks and drops away instead. Exit has no animation of its own; each [data-exit] rule in the stylesheet chooses one. While a child leaves it cannot be clicked.',
-    tip: 'Exit waits only for animations its [data-exit] rule starts. With no rule, or with animation turned off for reduced motion, the item goes on the next frame.',
-    footgun: 'A leaving child is drawn with its last props. A component that looks its item up in a store by id finds it already gone, so pass the data itself as a prop, as Toast does.'
+    about: 'Open each dialog, then close it. The zoom dialog shrinks and fades; the drop dialog tips over and falls. Both are removed from the state at once, and Exit keeps each on the page until its own [data-exit] rule has finished. While a dialog leaves it cannot be clicked.',
+    tip: 'Exit waits only for animations its [data-exit] rule starts. With no rule, or with animation turned off for reduced motion, the dialog goes on the next frame.',
+    footgun: 'A leaving child is drawn with its last props. A component that reads what it shows from a store finds it already cleared, so pass it in as props, as Dialog does.'
   },
   {
     stage: 'Async and sync', id: 'favorites', title: 'Optimistic favorites', teaches: 'async actions, rollback', Demo: Favorites, files: [file('favorites.js', favoritesSource)],
