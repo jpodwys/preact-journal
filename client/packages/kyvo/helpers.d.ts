@@ -1,5 +1,5 @@
 // Hand-written types for helpers.js. See core.d.ts.
-import type { Ctx, Component } from './core';
+import type { Ctx, Component, Child } from './core';
 
 type Opts = boolean | AddEventListenerOptions;
 
@@ -29,3 +29,10 @@ export function lazy<C extends Component<any>>(
   Loading?: Component<{}> | null,
   Failed?: Component<LazyFailure> | null
 ): C & { preload(): Promise<void> };
+
+/**
+ * A wrapper element that keeps a removed keyed child on the page, marked `data-exit`, until its animations and
+ * transitions have finished, so a stylesheet rule such as `[data-exit] { animation: fade-out .2s forwards }` can play.
+ * `tag` is the wrapper element (default 'div'); other props go to it.
+ */
+export const Exit: Component<{ tag?: keyof HTMLElementTagNameMap; children?: Child[] } & Omit<JSX.IntrinsicElements['div'], 'children'>>;

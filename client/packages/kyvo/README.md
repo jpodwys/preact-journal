@@ -1,6 +1,6 @@
 # kyvo
 
-A tiny UI framework (1.7 KB brotli, or 2.0 KB with every helper; see [Size](#size)) built on one idea: **brute force**. Any
+A tiny UI framework (1.7 KB brotli, or 2.4 KB with every helper; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
@@ -56,7 +56,7 @@ We load-tested kyvo to find where it breaks, on an M4 Mac mini and a Pixel 9.
 | [`dashboard`](examples/dashboard/README.md), live data | Heavy live data holds up: a 5,000-symbol dashboard stays at about 60 fps on the phone and a 25,000-symbol one on the computer. The phone took 210,000 store writes a second. |
 | [`spreadsheet`](examples/spreadsheet/README.md) | Demanding interactive UI works: 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone, and an edit that changes 10,000 cells is on screen in about 20 ms. Plain app code does the memoizing. |
 | [`splitting`](examples/splitting/README.md) | Apps can grow without loading everything up front: routes and their state load on demand, checked in a real browser. |
-| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 28 scenarios, from a first component to small apps, each with its source. |
+| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 30 scenarios, from a first component to small apps, each with its source. |
 | [`tasks`](examples/tasks/README.md) | The fiddly parts behave: row state through reorders, timers, debounced search, dialogs and cancelled fetches. |
 
 The journal app in `client/` is a whole app built on it.
@@ -90,8 +90,8 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 
 `node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
 (`h`, `render`, `store`, `watch`, `ctx.state`, `ctx.effect`) is 1.7 KB when `_`-prefixed internal fields are mangled with esbuild's
-`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`listen`, `debounced`, `lazy`) it is 2.0 KB mangled.
-`lazy` is the largest helper, about 150 B. These are the library's own sizes; an app's build may shave a little more.
+`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`listen`, `debounced`, `lazy`, `Exit`) it is 2.4 KB mangled.
+`Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it. These are the library's own sizes; an app's build may shave a little more.
 
 ## Mental model
 
@@ -318,6 +318,32 @@ const save = debounced(ctx, saveEntry, 500, String(entry.id));   // one timer pe
 <div contenteditable oninput={e => save(e, entry)} />
 ```
 
+### `Exit` (helpers)
+
+A wrapper element that lets removed children animate out. Each child that should animate needs a key; it can be an element
+or a component. When a keyed child disappears, `Exit` keeps it where it was, makes it `inert` (no clicks, focus or screen
+reader) and sets `data-exit` on its element, so the stylesheet can animate it. Once the element's animations and transitions
+have finished, it goes:
+
+```jsx
+<Exit tag="ul" class="toasts">{toasts.map(t => <Toast key={t.id} toast={t} />)}</Exit>
+<Exit>{open && <section key="panel">...</section>}</Exit>
+```
+```css
+.toasts [data-exit] { animation: slide-out .25s forwards }   /* or a transition: .toast[data-exit] { opacity: 0 } */
+@media (prefers-reduced-motion: reduce) { [data-exit] { animation: none } }
+```
+
+- With no `[data-exit]` rule (or one turned off), a child goes on the next frame, so reduced motion needs nothing more.
+- A key that comes back while leaving keeps its element and state; the exit is cancelled.
+- A leaving child is drawn with its **last props**. A component that looks its item up in a store by id will find it gone:
+  pass the data as props.
+- `tag` is the wrapper element (default `div`); other props go to it. Nothing else may add nodes to it.
+- An enter animation is plain CSS (an `animation` on the element, or `@starting-style`); `Exit` is only for leaving.
+- A transition needs the element to have been drawn once before it leaves (one in the same frame as its creation just goes).
+
+Costs about 400 B brotli in a bundle that uses it. See the gallery's "Exit animations" and the tasks example.
+
 ## Patterns
 
 **Derive local state from props** (instead of an effect that copies props into state, or `getDerivedStateFromProps`): plain code in the body,
@@ -384,6 +410,23 @@ the result in a field: a stored derived field can be assigned, and then it is si
 
 **Contenteditable and uncontrolled DOM**: keep a local `ctx.state` copy seeded when the item's id changes and render
 that, so re-renders never touch the text the user is typing; key the editable element by the item's id.
+
+**Another library's widget** (a map, a chart, an editor): render an element with no children, take it with a ref, create
+the library in a `ctx.effect` with no `deps` and destroy it in the cleanup, and pass prop changes in with a second effect
+that lists them in `deps`. kyvo compares its own renders, never the page, so it never looks inside that element.
+
+```jsx
+function Map(props, ctx) {
+  ctx.effect(() => { ctx.map = createMap(ctx.el, { onMove: c => props.onMove(c) }); return () => ctx.map.destroy(); });
+  ctx.effect(() => ctx.map.setCenter(props.center), [props.center]);   // refs run before effects, so ctx.el is set
+  return <div class="map" ref={el => { ctx.el = el; }} />;
+}
+```
+
+Nodes a library adds beside kyvo's own children stay too, and an element it moves elsewhere (a tooltip to `body`) stays
+there and is still updated. What is not left alone: when kyvo's own `class` on the element changes it sets the whole
+attribute, so classes the library added go, and so does a `style` string (a `style` object writes only the keys it
+names). The gallery's "Another library" scenario runs this.
 
 ## Rules and footguns
 
@@ -499,7 +542,7 @@ server rendering story.
 - `test/`: the framework's specs (including a seeded keyed-diff fuzz) plus the build, karma config and size script that run them.
 - `types-test/`: the type tests (`positive.tsx`, `negative.tsx`, an editor-behavior check and a seeded-mistakes run over the journal app).
 - `examples/tasks/`: a second, different app on kyvo.
-- `examples/gallery/`: twenty-eight scenarios from a first component to small apps, each with its explanation, live demo and source.
+- `examples/gallery/`: thirty scenarios from a first component to small apps, each with its explanation, live demo and source.
 - `examples/dashboard/`: a live stock dashboard in four sizes and a scrolling app screen, used to measure performance on a computer and a phone (with tests and a measurement script).
 - `examples/spreadsheet/`: a 10,000 by 100 spreadsheet with formulas, virtualized on both axes, used to measure recalculation against rendering (with tests and a measurement script).
 - `examples/splitting/`: route-based code splitting with `lazy()`, lazily loaded store slices, and a real-browser check of which files are fetched (with a break-it-on-purpose check).

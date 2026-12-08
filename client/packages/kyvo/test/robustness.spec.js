@@ -542,3 +542,112 @@ describe('a root that something else took out of the page', () => {
     expect(host.innerHTML).to.equal('<div>b</div>');
   });
 });
+
+// A map, chart or editor library is handed an element and fills it with its own nodes. kyvo compares what it rendered
+// last time with what it renders now, never the page, so it leaves alone whatever it did not create.
+describe('DOM another library owns', () => {
+  // A stand-in for a library: builds its own nodes in `el` and returns a way to take them down.
+  const widget = el => {
+    const box = document.createElement('canvas');
+    box.className = 'lib';
+    el.appendChild(box);
+    return { box, destroy: () => box.remove() };
+  };
+
+  it('an element rendered with no children keeps what a library put in it, through attribute changes', () => {
+    const view = n => <div><div id="map" class={'map n' + n} /><p>{n}</p></div>;
+    const host = mount(view(1));
+    const { box } = widget(host.querySelector('#map'));
+    for (let n = 2; n < 6; n++) render(view(n), host);
+    expect(host.querySelector('#map').firstChild).to.equal(box);
+    expect(host.querySelector('#map').className).to.equal('map n5');
+    expect(host.querySelector('p').textContent).to.equal('5');
+  });
+
+  it("nodes a library adds beside kyvo's children survive adding, reordering and removing them", () => {
+    const list = keys => <ul>{keys.map(k => <li key={k}>{k}</li>)}</ul>;
+    const host = mount(list(['a', 'b']));
+    const ul = host.firstChild;
+    const first = ul.insertBefore(document.createElement('i'), ul.firstChild), last = ul.appendChild(document.createElement('b'));
+    for (const keys of [['a', 'b', 'c'], ['c', 'a', 'b'], ['b'], [], ['d', 'b']]) {
+      render(list(keys), host);
+      expect([...ul.querySelectorAll('li')].map(li => li.textContent), keys.join()).to.deep.equal(keys);
+      expect(first.parentNode).to.equal(ul);
+      expect(last.parentNode).to.equal(ul);
+    }
+  });
+
+  it('an element a library moved elsewhere stays there, is still updated, and is removed from there', () => {
+    const view = (on, n) => <div>{on && <div class="tip">{n}</div>}</div>;
+    const host = mount(view(true, 1));
+    const tip = host.querySelector('.tip');
+    document.body.appendChild(tip);   // as a tooltip or dialog library does
+    render(view(true, 2), host);
+    expect(tip.parentNode).to.equal(document.body);
+    expect(tip.textContent).to.equal('2');
+    render(view(false, 2), host);
+    expect(tip.parentNode).to.equal(null);
+  });
+
+  it("a library that empties an element with kyvo's children in it breaks nothing; children added later appear", () => {
+    const list = keys => <ul>{keys.map(k => <li key={k}>{k}</li>)}</ul>;
+    const host = mount(list(['a', 'b']));
+    host.firstChild.textContent = '';
+    render(list(['a', 'b', 'c']), host);
+    expect(host.firstChild.textContent).to.equal('c');
+    render(list([]), host);
+    expect(host.firstChild.textContent).to.equal('');
+  });
+
+  it("a library's inline styles survive while kyvo's style object does not name them; a style string replaces them all", () => {
+    const host = mount(<div style={{ color: 'red' }} />);
+    const el = host.firstChild;
+    el.style.transform = 'translateX(5px)';
+    render(<div style={{ color: 'blue' }} />, host);
+    expect(el.style.transform).to.equal('translateX(5px)');
+    render(<div style="color: green" />, host);
+    expect(el.style.transform).to.equal('');
+  });
+
+  it("a library's classes survive until kyvo's own class changes, which replaces the whole attribute", () => {
+    const view = c => <div class={c} />;
+    const host = mount(view('a'));
+    const el = host.firstChild;
+    el.classList.add('lib-ready');
+    render(view('a'), host);
+    expect(el.className).to.equal('a lib-ready');
+    render(view('b'), host);
+    expect(el.className).to.equal('b');
+  });
+
+  it('a component wrapping a library creates it once, updates it from props, and destroys it on removal or a new key', async () => {
+    const log = [];
+    const Map = (props, ctx) => {
+      ctx.effect(() => {
+        const w = widget(ctx.el);
+        ctx.w = w;
+        log.push('create');
+        return () => { w.destroy(); log.push('destroy'); };
+      });
+      ctx.effect(() => { ctx.w.box.title = props.place; log.push('set ' + props.place); }, [props.place]);
+      return <div class="map" ref={el => { ctx.el = el; }} />;
+    };
+    const app = store({ place: 'Oslo', id: 1, show: true });
+    const App = () => <div>{app.show && <Map key={app.id} place={app.place} />}<p>{app.place}</p></div>;
+    const host = mount(<App />);
+    const box = host.querySelector('canvas');
+    expect(box.title).to.equal('Oslo');
+    app.place = 'Rome';
+    await frame();
+    expect(host.querySelector('canvas')).to.equal(box);
+    expect(box.title).to.equal('Rome');
+    app.id = 2;
+    await frame();
+    expect(box.parentNode).to.equal(null);
+    expect(host.querySelectorAll('canvas').length).to.equal(1);
+    app.show = false;
+    await frame();
+    expect(host.querySelector('canvas')).to.equal(null);
+    expect(log).to.deep.equal(['create', 'set Oslo', 'set Rome', 'destroy', 'create', 'set Rome', 'destroy']);
+  });
+});

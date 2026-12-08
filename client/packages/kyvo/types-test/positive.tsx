@@ -1,6 +1,6 @@
 // Everything here is valid usage and must compile with NO errors.
 import { h, render, store, watch, Ctx, Component, WithChildren, Child, VNode } from '../core';
-import { listen, debounced, lazy, LazyFailure } from '../helpers';
+import { listen, debounced, lazy, LazyFailure, Exit } from '../helpers';
 
 interface Entry { id: number; text: string; tags: string[]; favorited?: boolean }
 
@@ -101,3 +101,7 @@ const lazyUse = (
   </div>
 );
 void lazyUse;
+
+// ---- Exit ----
+const exitList = <Exit tag="ul" class="toasts" aria-label="Toasts">{[1, 2].map(n => <li key={n}>{n}</li>)}</Exit>;
+const exitOne = <Exit>{false && <section key="panel" />}</Exit>;

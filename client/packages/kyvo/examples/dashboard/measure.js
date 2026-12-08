@@ -5,6 +5,8 @@
 //   node measure.js limits   how far each thing can be pushed while the page stays smooth, here and at 4x (10 minutes)
 //                            (add part of a row's name to run only that row: node measure.js limits tiles)
 //   node measure.js phone    the dashboards and the app screen on a phone over USB (phone app, phone limits [name])
+//   node measure.js memory   whether memory grows in a long session: dashboard 4 live, then the app screen scrolling
+//                            (add minutes for the live run, default 20; the scrolling run is a quarter of that)
 // Smooth: a typical render under 16.7 ms, at least 58 frames a second, and the page keeping up with the data it is sent.
 // A "render" is a kyvo flush plus a forced layout (see instrument.js); paint is not included.
 // Nothing is recorded unless what is being measured is visible.
@@ -192,6 +194,56 @@ async function limits(targets, only) {
   }
 }
 
+// ---- memory ----
+// What is still reachable after a forced garbage collection: the JavaScript heap, DOM nodes (attached or not) and
+// listeners. A leak shows as a count that keeps climbing after the first minutes, not as a high one.
+async function heap(page) {
+  await page.send('HeapProfiler.collectGarbage');
+  const { usedSize } = await page.send('Runtime.getHeapUsage'), c = await page.send('Memory.getDOMCounters');
+  return { mb: usedSize / 1048576, nodes: c.nodes, listeners: c.jsEventListeners };
+}
+
+// A browser call that has not answered in a minute fails the run, rather than leaving it waiting with nothing printed.
+const answer = (what, p) => Promise.race([p, sleep(60000).then(() => { throw new Error('no answer from the browser: ' + what); })]);
+const row = s => `${s.min.toFixed(1).padStart(6)} ${s.mb.toFixed(2).padStart(9)} ${String(s.nodes).padStart(11)} ${String(s.listeners).padStart(11)}`;
+
+// Prints each sample as it is taken, so a long run shows its progress.
+async function session(target, name, query, minutes, start) {
+  return target.use(query, async (page, run) => {
+    if (!(await ready(run, query, target))) throw new Error('INVALID: the page did not start (' + query + ')');
+    if (start) await run(start);
+    console.log(`\n${name}\nminute   heap MB   DOM nodes   listeners`);
+    const samples = [], t0 = Date.now(), every = minutes * 60000 / 20;
+    for (;;) {
+      const s = { min: (Date.now() - t0) / 60000, ...(await answer('heap', heap(page))) };
+      samples.push(s);
+      console.log(row(s));
+      if (Date.now() - t0 >= minutes * 60000) break;
+      await sleep(every);
+    }
+    // Still rendering at the end, or the flat line would mean nothing.
+    return { samples, end: await answer('a last measurement', run('window.__measure(3000)', true)) };
+  });
+}
+
+function report({ samples, end }) {
+  // A sample can land mid-update, so single samples swing. A leak raises the floor: compare the lowest reading in the
+  // quarter after warming up (the second quarter) with the lowest in the last quarter.
+  const q = Math.floor(samples.length / 4), floor = (from, to, k) => Math.min(...samples.slice(from, to).map(s => s[k]));
+  const early = k => floor(q, 2 * q, k), late = k => floor(samples.length - q, samples.length, k);
+  const hours = (samples[samples.length - 1].min - samples[q].min) / 60, sign = x => (x >= 0 ? '+' : '') + x;
+  const d = k => late(k) - early(k);
+  console.log(`lowest after warm-up -> lowest at the end: heap ${early('mb').toFixed(2)} -> ${late('mb').toFixed(2)} MB (${sign(d('mb').toFixed(2))}, about ${sign((d('mb') / hours).toFixed(1))} MB an hour), nodes ${early('nodes')} -> ${late('nodes')}, listeners ${early('listeners')} -> ${late('listeners')}`);
+  console.log(`rendering at the end: ${end.flushPerSec} renders/s, ${end.fps} fps, render p50 ${end.work.p50.toFixed(1)} ms`);
+}
+
+async function memory(target, minutes) {
+  console.log(`${target.name}, ${new Date().toISOString().slice(0, 16)}`);
+  report(await session(target, `Dashboard 4, live, ${minutes} minutes (prices change continuously; rows enter and leave the sorted grid)`, 'iter=4', minutes));
+  const scroll = Math.max(1, minutes / 4);
+  report(await session(target, `App screen, scrolling end to end for ${scroll} minutes (rows mounted and removed every frame)`, 'iter=5', scroll, 'window.__scrollDrive(24)'));
+}
+
 (async () => {
   const args = process.argv.slice(2), onPhone = args[0] === 'phone';
   if (onPhone) args.shift();
@@ -203,6 +255,7 @@ async function limits(targets, only) {
     if (onPhone) device = await phone(site);
     if (mode === 'limits') await limits(device ? [device] : [desktop(site), desktop(site, 4)], extra.toLowerCase());
     else if (mode === 'app') await appScreen(device || desktop(site, +extra || 1));
+    else if (mode === 'memory') await memory(device || desktop(site), +extra || 20);
     else {
       const target = device || desktop(site, +mode || 1);
       if (device) console.log(`battery ${device.temperature()} C`);

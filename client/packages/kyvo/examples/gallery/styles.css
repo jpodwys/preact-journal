@@ -89,3 +89,17 @@ th:first-child, td:first-child { width: 1%; }
 .compact .column li { padding: 4px 8px; font-size: 13px; }
 .settings { margin-top: 8px; }
 @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); position: static; height: auto; max-height: 40vh; } main { padding: 16px; } }
+.slider { max-width: 320px; padding: 14px 10px; }
+.slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); cursor: pointer; touch-action: none; }
+.slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
+.exit-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; width: min(320px, 90vw); padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: Canvas; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+.exit-dialog h3 { margin-top: 0; }
+.zoom { animation: zoom-in .2s ease-out; }
+.drop { animation: drop-in .35s cubic-bezier(.2, 1.4, .4, 1); }
+.zoom[data-exit] { animation: zoom-out .25s ease-in forwards; }
+.drop[data-exit] { animation: drop-out .5s ease-in forwards; }
+@keyframes zoom-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.8); } }
+@keyframes zoom-out { to { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+@keyframes drop-in { from { opacity: 0; transform: translate(-50%, -150%); } }
+@keyframes drop-out { to { opacity: 0; transform: translate(-50%, 60vh) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .exit-dialog, [data-exit] { animation: none !important; } }

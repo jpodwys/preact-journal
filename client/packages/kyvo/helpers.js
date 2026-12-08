@@ -54,3 +54,52 @@ export function lazy(load, Loading, Failed) {
   L.preload = go;
   return L;
 }
+
+const X = Symbol();
+
+// A wrapper element that keeps a removed child on the page until its exit animation has finished. Each child that
+// should animate out needs a key; it can be an element or a component. When a keyed child disappears from `children`,
+// Exit keeps rendering it where it was, with its last props, makes it inert, and sets `data-exit` on its element for
+// the stylesheet to animate (`[data-exit] { animation: fade-out .2s forwards }`, or a transition). It drops the child once that element's
+// animations and transitions have finished; with none (no exit rule, or one turned off for reduced motion) it goes on
+// the next frame. A key that comes back while leaving keeps its element. `tag` is the wrapper (default 'div'); other
+// props go to it. Exit counts its children's positions, so nothing else may add nodes to the wrapper.
+export function Exit(props, ctx) {
+  const { tag = 'div', children, key, ref, ...rest } = props;
+  const s = ctx.state({ n: 0 }), x = ctx[X] ||= { was: [], gone: new Set(), wait: new WeakSet() };
+  const gone = x.gone, shown = new Set(), away = new Set(), out = children.slice(), id = v => String(v.key);
+  x.gone = new Set();
+  for (const c of out) if (c?.key != null) shown.add(id(c));
+  // Each child that has left goes back in after the nearest earlier sibling that is still shown.
+  x.was.forEach((v, j, was) => {
+    const k = id(v);
+    if (shown.has(k) || gone.has(k)) return;
+    let p = j;
+    while (p-- && !shown.has(id(was[p])));
+    out.splice(p < 0 ? 0 : out.findIndex(c => c?.key === was[p].key) + 1, 0, v);
+    shown.add(k);
+    away.add(v);
+  });
+  x.was = out.filter(c => c?.key != null);
+  // After the commit: each child is one node, in order, so the node for out[i] is childNodes[i].
+  ctx.effect(() => {
+    out.forEach((v, i) => {
+      const el = x.el.childNodes[i], k = v?.key != null && id(v);
+      if (!el?.dataset) return;
+      if (!away.has(v)) {
+        if (k !== false && el.dataset.exit != null) { el.removeAttribute('data-exit'); el.inert = false; }
+        return;
+      }
+      if (x.wait.has(el)) return;
+      x.wait.add(el);
+      el.dataset.exit = k;
+      el.inert = true;   // on its way out: no clicks, focus or screen reader
+      // Whatever the [data-exit] rule started. A key that comes back takes the attribute off, which cancels it.
+      Promise.all(el.getAnimations().map(a => a.finished)).then(
+        () => { x.wait.delete(el); if (el.dataset.exit === k) { x.gone.add(k); s.n++; } },
+        () => x.wait.delete(el)
+      );
+    });
+  }, [out]);
+  return h(tag, { ...rest, ref: el => { x.el = el; ref?.(el); } }, out);
+}

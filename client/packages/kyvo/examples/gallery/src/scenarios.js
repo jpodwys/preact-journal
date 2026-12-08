@@ -36,6 +36,9 @@ import Metronome from './scenarios/metronome.js';
 import metronomeSource from './scenarios/metronome.js?source';
 import Notes from './scenarios/notes.js';
 import notesSource from './scenarios/notes.js?source';
+import Widget from './scenarios/widget/index.js';
+import widgetIndexSource from './scenarios/widget/index.js?source';
+import widgetSliderSource from './scenarios/widget/slider.js?source';
 import Tabs from './scenarios/tabs.js';
 import tabsSource from './scenarios/tabs.js?source';
 import Signup from './scenarios/signup.js';
@@ -48,6 +51,8 @@ import Reorder from './scenarios/reorder.js';
 import reorderSource from './scenarios/reorder.js?source';
 import Chart from './scenarios/chart.js';
 import chartSource from './scenarios/chart.js?source';
+import ExitDemo from './scenarios/exit.js';
+import exitSource from './scenarios/exit.js?source';
 import Favorites from './scenarios/favorites.js';
 import favoritesSource from './scenarios/favorites.js?source';
 import Chat from './scenarios/chat.js';
@@ -155,6 +160,12 @@ export const scenarios = [
     tip: "Store what's typed right away and delay only the save. Otherwise, switching notes and back before the save runs shows the old text."
   },
   {
+    stage: 'Lifecycle', id: 'widget', title: 'Another library', teaches: 'ref, effect, DOM kyvo does not own', Demo: Widget, files: [file('index.js', widgetIndexSource), file('slider.js', widgetSliderSource)],
+    about: 'slider.js is written without kyvo, like a map or chart library. Drag it or use the arrow keys, then press +10: changes flow both ways, and the slider is built once however often the page re-renders.',
+    tip: 'Give the library an element that kyvo renders with no children. kyvo compares its own renders, never the page, so it leaves the library\'s nodes alone.',
+    footgun: "If kyvo's own class on that element changes, kyvo sets the whole attribute and any classes the library added are gone. Let one of them own the class, or wrap the element."
+  },
+  {
     stage: 'Building blocks', id: 'tabs', title: 'Tabs and accordion', teaches: 'reusable components', Demo: Tabs, files: [file('tabs.js', tabsSource)],
     about: 'Tabs reads the title of each child, and each accordion section keeps its own state. Neither knows what it contains.',
     footgun: 'If you filter the empty slot out of props.children, a panel switched on in the middle shifts the later ones, and open sections or typed text in them are lost.'
@@ -181,6 +192,12 @@ export const scenarios = [
     stage: 'Interaction and time', id: 'chart', title: 'Live chart', teaches: 'effect, SVG', Demo: Chart, files: [file('chart.js', chartSource)],
     about: 'effect restarts the data timer when you change feed or pause, while the points already drawn stay.',
     tip: 'The timer reads s.values on every tick. A copy taken when the effect started would drop the points added since.'
+  },
+  {
+    stage: 'Interaction and time', id: 'exit', title: 'Exit animations', teaches: 'Exit', Demo: ExitDemo, files: [file('exit.js', exitSource)],
+    about: 'Open each dialog, then close it. The zoom dialog shrinks and fades; the drop dialog tips over and falls. Both are removed from the state at once, and Exit keeps each on the page until its own [data-exit] rule has finished. While a dialog leaves it cannot be clicked.',
+    tip: 'Exit waits only for animations its [data-exit] rule starts. With no rule, or with animation turned off for reduced motion, the dialog goes on the next frame.',
+    footgun: 'A leaving child is drawn with its last props. A component that reads what it shows from a store finds it already cleared, so pass it in as props, as Dialog does.'
   },
   {
     stage: 'Async and sync', id: 'favorites', title: 'Optimistic favorites', teaches: 'async actions, rollback', Demo: Favorites, files: [file('favorites.js', favoritesSource)],
