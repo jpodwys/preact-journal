@@ -1,6 +1,6 @@
 # Pages
 
-The site's sidebar, in order. A bold line starts a group; each link under it's a page.
+The site's sidebar, in order. A bold line starts a group; each link under it is a page.
 
 **Introduction**
 
