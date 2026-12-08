@@ -2,11 +2,11 @@
 
 Most UI frameworks spend much of their code, and much of what they ask you to learn, on one question: *when this state
 changes, which parts of the screen need to update?* Subscriptions, selectors, context providers, `memo`, `useCallback`,
-signals and compilers are all answers to it.
+signals and compilers all exist to answer this question.
 
-kyvo does not ask the question. **Any change to any state re-renders the whole app**, from the root, on the next
+kyvo never asks this question. **Any change to any state re-renders the whole app**, from the root, on the next
 animation frame, and a keyed diff touches only the DOM that differs. Doing it this way is brute force, and it is on
-purpose: it is cheap enough as long as a screen renders what is visible rather than everything.
+purpose: it is [cheap enough](../guides/performance.md#measurements) as long as a screen renders what is visible rather than everything.
 
 ## What that removes
 
