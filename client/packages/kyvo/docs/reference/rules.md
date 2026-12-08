@@ -1,0 +1,28 @@
+# Rules and footguns
+
+Every rule kyvo asks you to follow, what happens if you break it, and whether anything tells you.
+
+| Rule | If you break it | Caught? |
+|---|---|---|
+| Replace store values; never change them in place | The change is not detected, so nothing re-renders | Development: assigned values are deep-frozen, so the change throws a `TypeError` at the line. Types: store reads are `readonly`. Production: silent |
+| In long-lived callbacks (effects, timers, listeners, promise callbacks), read `props.x`, not destructured names | The callback acts on the value from the render that created it, possibly forever | No |
+| Call `ctx.effect`, `listen` and `debounced` unconditionally, in the same order, before any early return | A skipped or extra call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Development: throws when a render calls a different number than the first, or swaps two |
+| Put in an effect's `deps` every value that should restart the work (or key the component by it) | The effect keeps working with the old value, for example the old id | No |
+| Do not put values in `deps` that should not restart the work | Needless restarts: a socket reconnects on every render | No |
+| One unkeyed `ctx.state` per component; extra slots need a key | The second call would share the first's slot | Development: throws |
+| In a handler, recompute derived values from state; do not use one computed during render | It can be a keystroke behind: two events can arrive before the next frame | No |
+| Give list items stable, unique keys | State, focus and effects move to the wrong row when the list changes | Duplicates: development throws. Unstable or missing keys: no |
+| Key unkeyed siblings of a list, or wrap the list in its own element | A sibling after a list that changes length loses its state | No |
+| A component returns one element, a string, a number or nothing | It renders nothing | Development: throws, naming the component and what it returned |
+| Children are elements, strings and numbers | An object child is dropped; a function child of an element is drawn as its source text | Development: throws |
+| Numeric style values need units | The browser ignores `top: 40` | Development: throws, naming the property |
+| Call `watch` once, outside components | A listener is added on every render | Development: throws |
+| Do not write to a store while rendering (other than a component's own `ctx.state`) | Each render schedules another: a render loop | Development: throws after 25 in a row |
+| Do not spread data you do not control onto elements | It can set `href`, `style` and other props | No (`innerHTML` is always ignored) |
+| A child that `Exit` animates out must be drawable from its last props | It renders with data that is gone | No |
+| After an `await` in an action, read the store again | You act on state that has since changed | No |
+
+The silent ones are the ones to learn: stale destructured names, missing restart values, values computed during render
+used in handlers, and unstable keys.
+
+See also: [Dev errors](errors.md)

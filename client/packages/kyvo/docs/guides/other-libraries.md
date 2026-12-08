@@ -1,0 +1,54 @@
+# Other libraries' widgets
+
+Maps, charts, rich text editors and similar libraries want to own a piece of the DOM. kyvo makes that easy because it
+only ever compares a render with its own previous render; it never reads the page back. An element that kyvo rendered
+with no children is never looked inside, so a library can fill it however it likes.
+
+## The pattern
+
+1. Render an element with no children, and take it with a ref.
+2. Create the library in an effect with no restart list; destroy it in the cleanup.
+3. Pass prop changes in with a second effect that lists them.
+
+```jsx
+function Map(props, ctx) {
+  ctx.effect(() => {
+    ctx.map = createMap(ctx.el, { onMove: center => props.onMove(center) });   // props.onMove: always current
+    return () => ctx.map.destroy();
+  });
+  ctx.effect(() => ctx.map.setCenter(props.center), [props.center]);
+
+  return <div class="map" ref={el => { ctx.el = el; }} />;
+}
+```
+
+- Refs run before effects, so `ctx.el` is set when the first effect runs. Effects run in order, so `ctx.map` exists
+  when the second one does.
+- On the first render both effects run: the second sets the initial center. After that, only a changed `center`
+  re-runs it.
+- The library's callbacks read `props.x`, so they always reach the current handlers without re-creating the widget.
+
+## What kyvo leaves alone, and what it does not
+
+- **Nodes the library adds** inside the element, or beside kyvo's own children, stay.
+- **An element the library moves elsewhere** (a tooltip moved to `<body>`) stays where it was put, keeps being updated,
+  and is removed from there when kyvo removes it.
+- **Attributes the library adds** stay until kyvo's own value for that attribute changes. Then kyvo writes its value:
+  a `class` is set as a whole, so classes the library added are lost, and so is a `style` *string*. A `style` *object*
+  writes only the keys it names.
+
+If a library adds classes to the element you render, either give it an inner element of its own, or keep your `class`
+constant.
+
+## Libraries that render with their own framework
+
+A component from another UI framework can be mounted the same way: render an empty element, mount the foreign component
+into it in an effect, pass prop changes through its own API, and unmount it in the cleanup.
+
+## Web components
+
+Custom elements work as ordinary elements: `<my-widget some-attr="x" onmy-event={handler} />`. kyvo sets a property when
+the element has one, and an attribute otherwise. A custom element that is not yet defined has no properties, so its props
+are set as attributes until it is.
+
+Related: gallery scenario "Another library" ([Examples](../examples.md)) · [Elements](elements.md#what-kyvo-leaves-alone)
