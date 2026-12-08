@@ -18,7 +18,7 @@ lines. The finished, tested app is in [`examples/reading-list`](../examples/read
 
 [Setup and builds](guides/setup.md) explains each flag and the production build.
 
-## Step 1: render something
+## Step 1: first render
 
 ```jsx
 // src/app.js
@@ -37,7 +37,7 @@ render(<App />, document.body);
 
 `render` mounts the app and makes it **the root**: from now on, any state change re-renders it from here.
 
-## Step 2: state the whole app shares
+## Step 2: shared state
 
 The list of books is read by several components, so it goes in a **store**. Changes go through **actions**: plain
 functions that assign to the store.
@@ -67,7 +67,7 @@ export function toggleRead(id) {
 Each action assigns a **new** array. kyvo notices `app.books = ...`; it cannot notice `app.books.push(...)`, and a
 development build throws at a `push` so the mistake cannot go unseen.
 
-## Step 3: show a list
+## Step 3: a list
 
 ```jsx
 // src/app.js
@@ -101,7 +101,7 @@ export function App() {
 - `unread` is **derived**: computed during render, never stored, so it cannot go out of date.
 - `key={book.id}` keeps each row's DOM and state with its book when the list changes.
 
-## Step 4: a form with local state
+## Step 4: local state
 
 The text being typed belongs to one component, so it goes in that component's **local state**:
 
@@ -135,7 +135,7 @@ Add `<AddBook />` under the heading in `App`.
 - A write is readable at once (`s.title` is the new value on the next line); the screen follows on the next frame, and
   several writes share one render.
 
-## Step 5: save to `localStorage`
+## Step 5: saving
 
 Where should saving happen? For a single action that sets a single value, such as a `toggleDarkMode` that flips a
 boolean, it's fine for the action to write to `localStorage` itself. Here, though, every action replaces `app.books`
@@ -203,7 +203,7 @@ export function renameBook(id, title) {
   later renders, so an inline function is fine.
 - Because rows are keyed, a row being renamed stays in edit mode when the books above it change.
 
-## Step 7: filter, with a debounce
+## Step 7: filtering
 
 ```jsx
 // src/actions.js
@@ -234,7 +234,7 @@ const books = visibleBooks();
 `debounced` returns the same function on every render and calls your latest `fn` once typing pauses. The search input
 has no `value`: nothing but the user sets it, so the browser can keep it.
 
-## Step 8: remove, with an undo toast
+## Step 8: undo
 
 ```jsx
 // src/actions.js
@@ -280,7 +280,7 @@ In `App`: `{app.removed && <UndoToast removed={app.removed} />}`.
 - The toast exists only while there is something to undo, so its timer does too. Rendering a component only while
   something is true is how kyvo runs work only some of the time.
 
-## Step 9: animate rows out
+## Step 9: animation
 
 `Exit` keeps a removed child on the page until its animation finishes. Swap the `<ul>` for one, and wrap the toast,
 giving it a key:

@@ -13,7 +13,7 @@ function Avatar(props, ctx) {
 It runs on every render of the app, so its body should only compute what to show. Side effects go in event handlers,
 [effects](effects.md) and [actions](state.md#actions).
 
-## What a component returns
+## Return values
 
 One element, a string, a number, or nothing (`null`, `undefined` or `false`):
 
@@ -28,7 +28,7 @@ if it returns anything else.
 
 `props` is one object per instance, refilled on every render; `children` and `key` are in it. Destructuring is fine
 everywhere except in code that outlives a render (effects, timers, listeners), which should read `props.x`; see
-[Destructured names are snapshots](effects.md#destructured-names-are-snapshots).
+[Stale props](effects.md#stale-props).
 
 `ref` on a component is an ordinary prop, so forwarding it is just passing it on:
 
@@ -87,7 +87,7 @@ const Hover = (props, ctx) => {
 <Hover>{on => <span>{on ? 'Hovering' : 'Not hovering'}</span>}</Hover>
 ```
 
-## Two patterns worth knowing
+## Two patterns
 
 **Show a component only while it is needed.** Its effects start and stop with it, so this is how work runs only some
 of the time:
@@ -98,10 +98,10 @@ of the time:
 ```
 
 **Start over with a key.** A different `key` replaces the instance, so its state and effects begin again. See
-[Lists and keys](../guides/lists-and-keys.md#starting-over-with-a-key).
+[Lists and keys](../guides/lists-and-keys.md#resetting-state).
 
 Reusable building blocks (tabs, accordions, menus) keep their UI state in `ctx.state` and report choices through
 callback props: see the gallery's [tabs and accordion](../../examples/gallery/src/scenarios/tabs.js).
 
 If a component throws while rendering, the rest of the app still renders and the component keeps what it showed
-before. The details are in the [reference](../reference/core.md#errors-in-a-component).
+before. The details are in the [reference](../reference/core.md#component-errors).

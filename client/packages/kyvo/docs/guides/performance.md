@@ -13,7 +13,7 @@ The things that keep an app fast are the ordinary ones, whichever framework you 
   time before rendering does. Memoize those functions on their inputs (see
   [Derived data](../concepts/state.md#derived-data)).
 
-## What has been measured
+## Measurements
 
 Load tests on an M4 Mac mini and a Pixel 9, using production builds. Each example's README has the full numbers and the
 script that measures them (`node measure.js`).
@@ -78,7 +78,7 @@ Every scroll event writes `s.top`; all writes in a frame share one render. Fulle
   render, so their timings overstate the cost.
 - **Test on a phone**, or with CPU throttling. A fast computer hides a lot.
 
-## What kyvo does not do, and why
+## Not done
 
 kyvo has no `memo` and no automatic skipping of unchanged components. Hand-written `memo` (1.0 to 4.7x faster on large
 lists of pure rows), automatic memo, per-component re-rendering and a signals rewrite were all built and measured; each

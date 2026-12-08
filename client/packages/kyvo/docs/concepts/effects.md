@@ -40,7 +40,7 @@ ctx.effect(() => {
 
 There is no "after every render" form. Work that should happen on every render belongs in the body of the component.
 
-## What goes in the list
+## Dependencies
 
 **Only the values that should restart the work.** Not every value the effect reads.
 
@@ -58,7 +58,7 @@ make the work start over, and list exactly that.
 | `app.userId` (connect as whom) | yes | yes |
 | `app.theme` (only used to format a message) | no: read it when needed | no |
 
-## Destructured names are snapshots
+## Stale props
 
 This is the one place the rule is explained; other pages link here. An effect's function is a closure over the render
 that ran it. `props.x` and store reads are live; a destructured prop or a local variable is that render's value:
@@ -79,7 +79,7 @@ Read `props.x` in anything that outlives a render: effects, timers, listeners, `
 are safe to use destructured, because a change re-runs the effect with the new ones. Handlers written inline in JSX are
 created on every render, so destructured names are fine there.
 
-## Call effects unconditionally
+## Effect order
 
 kyvo tells a component's effects apart by the order in which they are called, like React's hooks. Call them at the top
 level of the component, in the same order every render: never inside an `if`, a loop, or after an early return.
@@ -114,7 +114,7 @@ An effect runs **after the render's changes are on the page, before the browser 
 
 So an effect can use an element its component captured with a ref (`ctx.el`). An effect that writes state causes a
 second render on the next frame, so the screen shows the old value for a frame; for state that should follow a prop,
-[derive it during render](state.md#derive-local-state-from-props) or reset the component with a key.
+[derive it during render](state.md#state-from-props) or reset the component with a key.
 
 ## Cleanups
 
@@ -160,7 +160,7 @@ the list when it does not (a refresh that should keep the screen steady). The ta
 [`Detail`](../../examples/tasks/src/components.js) is the keyed form. The trap: an effect with no list keeps the first
 render's id.
 
-## Listening to the window or document
+## Global events
 
 [`listen(ctx, target, event, fn)`](../reference/helpers.md#listen) is a ready-made effect: it adds a listener when the
 component appears and removes it when it goes. Its `fn` is the first render's, so read `props.x` inside it.

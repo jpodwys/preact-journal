@@ -77,7 +77,7 @@ await settle();
 clock.restore();
 ```
 
-## Development-only behavior
+## Dev checks
 
 Production builds remove every development check. A test that expects a development error should skip itself when
 running against a production bundle:
@@ -95,7 +95,7 @@ devOnly('throws on in-place mutation', () => {
 Running the whole suite against both a development and a production (minified, `__DEV__` false, and if you use it,
 `mangleProps`) bundle catches code that only works with the checks in place.
 
-## Errors from a scheduled render
+## Render errors
 
 An error thrown during a scheduled render surfaces as an uncaught error (`window.onerror`), not at the line that wrote
 the state. To assert on one, capture it:

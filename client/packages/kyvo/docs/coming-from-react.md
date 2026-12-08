@@ -24,11 +24,11 @@ function Counter(props, ctx) {
 - Any write re-renders the whole app. There is no `memo`, `useMemo` or `useCallback`, and nothing to keep stable
   ([How kyvo works](concepts/how-kyvo-works.md)).
 
-## Props are one live object
+## Live props
 
 `props` is **one object per instance, updated in place** on every render. In a long-lived callback (an effect, a timer,
 a listener), `props.x` is the current value. A destructured name stays what it was when the callback was made.
-(**Silent.**) See [Destructured names are snapshots](concepts/effects.md#destructured-names-are-snapshots).
+(**Silent.**) See [Stale props](concepts/effects.md#stale-props).
 
 ```jsx
 function Ticker(props, ctx) {
@@ -42,7 +42,7 @@ function Ticker(props, ctx) {
 ```
 
 A value computed during render can be a keystroke behind by the time a handler runs. Compute it in the handler.
-(**Silent.**) See [In handlers, compute again](concepts/state.md#in-handlers-compute-again).
+(**Silent.**) See [Reading in handlers](concepts/state.md#reading-in-handlers).
 
 ## Effects
 
@@ -67,7 +67,7 @@ A value computed during render can be a keystroke behind by the time a handler r
   frame; to start over for a new id, use `key`.
 - **No strict-mode double run.** Effects run once per mount in development too.
 
-## Refs are callbacks only
+## Refs
 
 `ref={el => ...}` runs when the element is created and, with `null`, when it is removed. An inline function does
 **not** run again on later renders. There are no ref objects: keep what you need on `ctx` (`ctx.input = el`), which
@@ -91,7 +91,7 @@ persists and never re-renders. On a component, `ref` is an ordinary prop, so for
   children, skip them in place: `props.children.map(c => c && <li>{c}</li>)`.
 - `props.children` is always a flat array.
 
-## Not there, and not caught
+## What's missing
 
 Context, portals, Suspense, error boundaries, server rendering, `forwardRef`, `useReducer` and developer tools are left
 out on purpose; [Not included](reference/not-included.md) gives the alternative for each. Development builds throw for

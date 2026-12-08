@@ -38,7 +38,7 @@ ref. A search box that only reports what was typed is a good fit:
 <input type="search" oninput={e => { app.query = e.currentTarget.value; }} />
 ```
 
-## Checkboxes, radios and selects
+## Checkboxes and selects
 
 ```jsx
 <input type="checkbox" checked={s.agree} onchange={e => { s.agree = e.currentTarget.checked; }} />
@@ -110,7 +110,7 @@ function NoteEditor({ note }, ctx) {
 }
 ```
 
-## Editable text (`contenteditable`)
+## `contenteditable`
 
 A `contenteditable` element holds text the user is changing, so kyvo should render it from a value that changes only
 when *you* change it, not on every keystroke:

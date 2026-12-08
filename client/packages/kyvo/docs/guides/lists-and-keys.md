@@ -10,7 +10,7 @@ When a list changes, kyvo has to decide which new child is which old one, so it 
 effects. A `key` tells it: children with the same key are the same child. Without a key, a child is matched by its
 position.
 
-## Give list items stable keys
+## Stable keys
 
 Use the item's id, or anything else that belongs to the item and does not change. Not the array index: when an item is
 added at the front or removed from the middle, every index after it changes, and a row's editing state, focus and
@@ -20,7 +20,7 @@ Keys are strings or numbers: `0` is valid, and `1` and `'1'` are different keys.
 element's children; a development build throws on a duplicate. (Avoid string keys like `'#3'`, which kyvo uses for
 positions.)
 
-## Lists next to other children
+## Mixed children
 
 Children are matched after arrays are flattened, so a list and its siblings share one sequence of positions:
 
@@ -45,7 +45,7 @@ child, and loses its state. Either key it too (`<Footer key="footer" />`), or pu
 
 Conditional children do not have this problem: `{cond && <X />}` always takes exactly one position, rendered or not.
 
-## Starting over with a key
+## Resetting state
 
 A changed key always replaces. The old instance is removed (its cleanups run) and a new one starts with fresh state and
 effects. This works anywhere, not only in lists: on a single child, on a component's result, and on the root.

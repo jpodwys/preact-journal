@@ -34,7 +34,7 @@ state change re-renders.
 - **`render(null, host)` unmounts**, running every cleanup and `ref(null)`. If it was the root, writes render nothing
   until the next `render`.
 - A changed `key` on the root vnode replaces the whole tree.
-- A component that throws does not stop the render; see [Errors in a component](#errors-in-a-component). Any other
+- A component that throws does not stop the render; see [Component errors](#component-errors). Any other
   error (an invalid tag name, say) is thrown at once, and the refs and effects that render queued are dropped.
 
 ## `store`
@@ -115,7 +115,7 @@ nothing in production and throws in a development build, naming the component.
   instance's state have no visible effect.
 - **Types:** `Component<P> = (props: P, ctx: Ctx) => Result`; `WithChildren<P>` adds `children`.
 
-### Errors in a component
+### Component errors
 
 If a component throws while rendering, the rest of the tree still renders and its refs and effects run. A component
 already on the page keeps what it showed, and its state; a new one shows nothing. Effects it queued in that render are
@@ -144,7 +144,7 @@ A store owned by the instance: created on the first call and returned on every l
   order**, so a conditional `ctx.state` is fine.
 - **Same rules as [`store`](#store)**, with one exception: a write made by the component **during its own render** is
   applied at once and schedules nothing. That is what makes
-  [deriving state from props](../concepts/state.md#derive-local-state-from-props) free. Writes to `ctx.state` never
+  [deriving state from props](../concepts/state.md#state-from-props) free. Writes to `ctx.state` never
   count toward the [render-loop check](errors.md#render-loop).
 - It lives as long as the instance; [`watch`](#watch) works on it.
 - **Development builds** throw when one render claims a slot twice (a second unkeyed call, or a key used twice).

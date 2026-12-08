@@ -41,7 +41,7 @@ return <Page params={app.params} />;
 `load` may return the component itself or a module whose default export it is. `lazy` adds about 160 B (brotli) to a
 bundle that uses it.
 
-## State that loads later
+## Lazy state
 
 kyvo has no store registry. A `store()` is just an object, and a write to any store re-renders the app. So a route's
 code can create its own store when it loads, and its components read it:

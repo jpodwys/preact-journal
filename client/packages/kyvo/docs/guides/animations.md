@@ -48,7 +48,7 @@ needed to respect `prefers-reduced-motion` beyond turning the animation off.
 
 A child that comes back (the same key reappears) while leaving keeps its element and state, and its exit is cancelled.
 
-### A single child that comes and goes
+### One child
 
 ```jsx
 <Exit>
@@ -58,7 +58,7 @@ A child that comes back (the same key reappears) while leaving keeps its element
 
 Each child that should animate out needs a key, even when there is only one.
 
-### Leaving children are drawn with their last props
+### Last props
 
 While it leaves, a child is rendered with the props it last had. That matters for components that look their data up:
 

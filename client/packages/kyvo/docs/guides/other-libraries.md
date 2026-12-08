@@ -29,7 +29,7 @@ function Map(props, ctx) {
   re-runs it.
 - The library's callbacks read `props.x`, so they always reach the current handlers without re-creating the widget.
 
-## What kyvo leaves alone, and what it does not
+## Ownership
 
 - **Nodes the library adds** inside the element, or beside kyvo's own children, stay.
 - **An element the library moves elsewhere** (a tooltip moved to `<body>`) stays where it was put, keeps being updated,
@@ -41,7 +41,7 @@ function Map(props, ctx) {
 If a library adds classes to the element you render, either give it an inner element of its own, or keep your `class`
 constant.
 
-## Libraries that render with their own framework
+## Other frameworks
 
 A component from another UI framework can be mounted the same way: render an empty element, mount the foreign component
 into it in an effect, pass prop changes through its own API, and unmount it in the cleanup.

@@ -40,7 +40,7 @@ Take a click handler that does `app.count++`:
 A write made while rendering, or by an effect, schedules another render on the next frame. A development build throws
 if components keep writing to a store while rendering, 25 renders in a row ([render loop](../reference/errors.md#render-loop)).
 
-## Three objects per component
+## Three objects
 
 Every component instance has three things that last between renders. Knowing which is which explains most of kyvo's
 rules.
@@ -51,7 +51,7 @@ rules.
 - **`ctx.state(...)`** is a store owned by the instance. It persists like `ctx`, and a write to it schedules a render.
 
 All three are created when the component first appears and discarded when it is removed. Changing a component's `key`
-starts it over ([Lists and keys](../guides/lists-and-keys.md#starting-over-with-a-key)).
+starts it over ([Lists and keys](../guides/lists-and-keys.md#resetting-state)).
 
 ## What it costs
 
@@ -71,7 +71,7 @@ frameworks that update only what changed go further. kyvo has built and measured
 re-rendering and signals ([Render ideas](../design/render-ideas.md)); each helped only large unvirtualized screens and
 brought back stale UI, so none is in the core. See [Performance](../guides/performance.md).
 
-## Why the rest of the design follows
+## Why the rest follows
 
 - **Rendering is never synchronous with a write**, so ten writes in a click produce one render.
 - **Values are replaced, never mutated.** kyvo sees assignments, not changes inside a value, so stores stay one small

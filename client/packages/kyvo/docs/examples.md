@@ -16,7 +16,7 @@ measured by a script you can run.
 The journal app this repository was built for ([`client/`](../../../../client)) is a complete app on kyvo: offline,
 with IndexedDB caching, sync and multiple accounts.
 
-## The gallery's scenarios
+## Gallery scenarios
 
 In order of difficulty. Run it with `node build.js app && open index.html` in `examples/gallery`.
 

@@ -41,7 +41,7 @@ Even without checking turned on, editors use the declarations for autocomplete.
 - **`watch` narrows by key:** in `watch(app, (key, next) => { if (key === 'dark') ... })`, `next` is a boolean inside the
   `if`.
 
-## Typing components in JavaScript
+## JSDoc components
 
 In plain JavaScript, `(props, ctx) => ...` leaves both parameters as `any`, so nothing inside is checked. One JSDoc
 comment per component fixes that:
@@ -66,7 +66,7 @@ const Card: Component<WithChildren<{ title: string }>> = (props, ctx) => (
 
 Declare `children` (or use `WithChildren`) only on components that take children.
 
-## Things to set up once
+## One-time setup
 
 ```ts
 // app-types.d.ts

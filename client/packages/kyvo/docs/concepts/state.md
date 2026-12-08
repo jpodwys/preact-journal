@@ -56,7 +56,7 @@ You do not have to remember this alone: development builds freeze assigned value
 line that made it, and with the [type declarations](../guides/typescript.md) `app.items.push(x)` is an error in your
 editor.
 
-### Several fields at once
+### Several fields
 
 ```js
 Object.assign(app, { view: 'list', filter: '' });
@@ -86,7 +86,7 @@ the first render and returned on every later one (`init` is used once), and it g
 - A value the component keeps but does not show (a timer id, an element) can be a plain field on `ctx`; writing it never
   renders.
 
-### Derive local state from props
+### State from props
 
 Local state that starts from a prop and resets when the prop changes (a draft of the item being edited) is set in the
 body:
@@ -102,7 +102,7 @@ function Editor(props, ctx) {
 
 A component writing its *own* state while it renders schedules nothing; the rest of the body sees the new values. (Doing
 it in an effect would show the old value for a frame.) Or give the component a
-[`key`](../guides/lists-and-keys.md#starting-over-with-a-key), which starts it over when the id changes.
+[`key`](../guides/lists-and-keys.md#resetting-state), which starts it over when the id changes.
 
 ## Actions
 
@@ -174,7 +174,7 @@ export function visible() {
 }
 ```
 
-### In handlers, compute again
+### Reading in handlers
 
 A value computed during render can be a keystroke behind by the time a handler runs, since two events can arrive before
 the next frame. Call the function in the handler instead:
@@ -188,4 +188,4 @@ const errors = () => validate(s);
 Examples: the gallery's [shared cart](../../examples/gallery/src/scenarios/cart.js) and
 [saved preferences](../../examples/gallery/src/scenarios/preferences.js). Reference: [`store`](../reference/core.md#store) ·
 [`ctx.state`](../reference/core.md#ctxstate) · [`watch`](../reference/core.md#watch). Stores that load with a route:
-[Code splitting](../guides/code-splitting.md#state-that-loads-later).
+[Code splitting](../guides/code-splitting.md#lazy-state).

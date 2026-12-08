@@ -25,7 +25,7 @@ render loop: "<key>" was written during render 25 times in a row
 **Cause:** a component writes to a store while rendering, which schedules another render, which writes again. kyvo
 stops after 25 and keeps working. Writes to `ctx.state`, from effects and from handlers never count.
 **Fix:** compute the value instead, or move the write to an action, a handler or a `watch`. To keep local state in step
-with props, [derive it](../concepts/state.md#derive-local-state-from-props).
+with props, [derive it](../concepts/state.md#state-from-props).
 
 ## watch: called during a render
 
