@@ -182,7 +182,7 @@ function page(rel, { base = '/kyvo/', note = '' } = {}) {
   // The same two pages, at the foot of the phone menu, and as <link rel> for site.js's arrow keys.
   const sidePager = (prev || next) ? `<div class="side-pager">${prev ? `<a href="${href(prev)}"><span class="arrow">←</span> ${inline(prev.title)}</a>` : ''}${next ? `<a href="${href(next)}">${inline(next.title)} <span class="arrow">→</span></a>` : ''}</div>` : '';
   const rels = (prev ? `<link rel="prev" href="${href(prev)}">` : '') + (next ? `<link rel="next" href="${href(next)}">` : '');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · kyvo</title>
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title === 'kyvo' ? 'kyvo · All of the UI, none of the ceremony' : esc(title) + ' · kyvo'}</title>
 <link rel="stylesheet" href="${base}site.css?v=${version('site.css')}"><script src="${base}site.js?v=${version('site.js')}" defer></script>${rels}
 <header><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span></button><a class="brand" href="${base}">kyvo</a><span class="tag">all of the UI, none of the ceremony</span><a class="github" href="${REPO}tree/master/${IN_REPO}" aria-label="kyvo on GitHub" title="kyvo on GitHub">${GITHUB}</a></header>
 <aside id="nav">${side}${sidePager}</aside><div class="scrim"></div>
