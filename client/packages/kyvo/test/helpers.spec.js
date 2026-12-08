@@ -40,6 +40,41 @@ describe('listen()', () => {
     expect(got).to.deep.equal([['ping', 'b']]);
   });
 
+  it('calls the latest fn, so destructured props are current', () => {
+    const got = [];
+    const C = ({ label }, ctx) => {
+      listen(ctx, window, 'ping', e => got.push([e.type, label]));
+      return <p />;
+    };
+    const host = mount(<C label="a" />);
+    window.dispatchEvent(new Event('ping'));
+    render(<C label="b" />, host);
+    window.dispatchEvent(new Event('ping'));
+    expect(got).to.deep.equal([['ping', 'a'], ['ping', 'b']]);
+  });
+
+  it('keeps one listener per call: swapping fn adds and removes nothing', () => {
+    const added = [], removed = [], target = new EventTarget();
+    const add = target.addEventListener.bind(target), rem = target.removeEventListener.bind(target);
+    target.addEventListener = (...a) => { added.push(a[1]); add(...a); };
+    target.removeEventListener = (...a) => { removed.push(a[1]); rem(...a); };
+    const got = [];
+    const C = ({ n }, ctx) => {
+      listen(ctx, target, 'x', () => got.push('first ' + n));
+      listen(ctx, target, 'x', () => got.push('second ' + n));
+      return <p />;
+    };
+    const host = mount(<C n={1} />);
+    render(<C n={2} />, host);
+    render(<C n={3} />, host);
+    target.dispatchEvent(new Event('x'));
+    expect(added.length).to.equal(2);
+    expect(removed.length).to.equal(0);
+    expect(got).to.deep.equal(['first 3', 'second 3']);
+    render(null, host);
+    expect(removed).to.deep.equal(added);
+  });
+
   it('passes options to add and remove (capture)', () => {
     const got = [];
     const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1), { capture: true }); return <p />; };

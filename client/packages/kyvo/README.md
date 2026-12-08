@@ -225,7 +225,8 @@ ctx.effect(() => {                                  // again when the room or th
 - **No `deps` means once**, like React's `useEffect(fn, [])`. There is no "after every render" form; do that work in the body.
 - **`deps` says only when to restart.** `props.x` and store reads are always current, so a value you merely use does not belong in it;
   a value that should restart the work and is missing fails silently. `fn` closes over the render that ran it, so a destructured
-  name is that render's value: read `props.x` in work that outlives a render.
+  name is that render's value: read `props.x` in work that outlives a render. Dev builds warn when such a prop has changed
+  and the effect did not re-run.
 - **Order is identity.** Effects (`ctx.effect`, and `listen` and `debounced`, which are built on it) are matched by their position
   among the component's calls, so call them unconditionally and in the same order on every render: never inside an `if`, never after an
   early return. Dev builds throw when a render calls a different number of them than the first render did, or when the effect at a
@@ -280,7 +281,8 @@ component's own result (`return <Detail key={id}/>`) and for the root. A missing
 ### `listen(ctx, target, event, fn, opts?)` (helpers)
 
 Adds `fn` as a listener on mount and removes it on unmount (`opts` goes to both calls, e.g. `{ passive: true, capture: true }`).
-Call it unconditionally at the top of the body. `fn` is the first render's closure: read `props.x`.
+Call it unconditionally at the top of the body. The listener added is a stable wrapper that calls the latest render's
+`fn`, so destructured props inside it are current. `target`, `event` and `opts` are the first render's.
 
 ### `lazy(load, Loading?, Failed?)` (helpers)
 
@@ -433,7 +435,7 @@ names). The gallery's "Another library" scenario runs this.
 | Rule | If you break it | Caught? |
 |---|---|---|
 | Replace store values; never mutate them in place | The change is not detected, so nothing re-renders | Dev: values are deep-frozen, so it throws a `TypeError` at the line. Production: silent |
-| In long-lived callbacks (effects, timers, listeners) read `props.x`, not destructured names | You act on the value from the render that ran it, possibly forever | No |
+| In long-lived callbacks (effects, timers) read `props.x`, not destructured names (`listen`'s `fn` is exempt: it is always the latest) | You act on the value from the render that ran it, possibly forever | Dev: warns once when an effect that did not re-run uses a destructured prop that has since changed (names written in the effect's own source only) |
 | `ctx.effect`/`listen`/`debounced` are matched by call order; do not call them conditionally or after an early return | A late or skipped call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Dev: throws when a render calls a different number than the first did, or when the effect at a position has different code than on the first render |
 | One unkeyed `ctx.state` per component; extra slots need a key | The second call throws | Dev only |
 | Give work that depends on a value that value in `deps` (or key the component by it) | An effect with no `deps` keeps the first render's value: it shows the old id | No |
@@ -445,7 +447,7 @@ names). The gallery's "Another library" scenario runs this.
 ## Dev vs production
 
 Define `__DEV__` as `false` for production and these are removed from the bundle entirely: deep-freezing of
-assigned store values, the duplicate-slot and effect-order checks, the duplicate-key check, the checks on what a component returns and what may be a child, the style check and the render-loop guard. The
+assigned store values, the duplicate-slot and effect-order checks, the stale-destructured-prop warning, the duplicate-key check, the checks on what a component returns and what may be a child, the style check and the render-loop guard. The
 **render-loop guard**, for example: if 25 consecutive renders were each caused by a store write made *during* a render, the next
 one throws `render loop: "<key>" was written during render 25 times in a row`, naming the key. A component writing its own
 `ctx.state` during its own render never counts.

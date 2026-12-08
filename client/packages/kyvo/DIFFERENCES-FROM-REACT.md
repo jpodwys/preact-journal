@@ -49,7 +49,8 @@ A value computed during render can be a keystroke behind by the time a handler r
   habit of leaving the list off to "run every time" does nothing here.
 - **The list says only when to restart.** `props` is one live object, so `props.x` inside an effect is the latest value, not
   the render's (React's closures see the render's props, which is why it needs an exhaustive-deps lint). Store reads are
-  current too. A destructured name is still the render's value.
+  current too. A destructured name is still the render's value; dev builds warn when an effect that did not re-run uses one
+  whose prop has since changed. (`listen` calls the latest handler, so it has no such problem.)
 - **Effects are matched by call order, like hooks:** never call one inside an `if` or after an early return. No key is
   needed for a second one. Dev builds throw when a render calls a different number than the first did. `listen` and
   `debounced` are built on it and count too.
@@ -90,5 +91,6 @@ Suspense, error boundaries, portals, server rendering, developer tools. `lazy()`
 Development builds throw for in-place mutation of an assigned store value, duplicate keys, a second `ctx.state`
 or `debounced` under one name, a render that adds, skips or swaps a `ctx.effect`, `watch` during a render, a render loop, a
 component that returns an array or other non-element, an object as a child, and a style value the browser ignores. Other
-mistakes are silent, and there is no lint rule. The main ones: a destructured name that has gone stale in a callback, an effect
+mistakes are silent, and there is no lint rule. The main ones: a destructured name that has gone stale in a callback (dev
+builds warn for the common case, a name in an effect's own source), an effect
 that is missing a value from its list, and a value computed during render used in a handler.

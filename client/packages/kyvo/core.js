@@ -122,10 +122,14 @@ const proto = {
     }
     // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
     // this method: one created in here is paid for on every call, even one that returns early.)
-    if (this._ok && !deps) return;
+    if (this._ok && !deps) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(this, p); return; }
     const s = (this._e ||= [])[p] ||= { d: 0 }, o = s.d;
     deps ||= [];
-    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) queue(s, fn, deps);
+    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
+      queue(s, fn, deps);
+      if (typeof __DEV__ === 'undefined' || __DEV__) s.w = captured(this, fn);
+    }
+    else if (typeof __DEV__ === 'undefined' || __DEV__) stale(this, p);
   }
 };
 
@@ -265,6 +269,56 @@ function checkChild(type, c) {
 function checkResult(type, out) {
   if (out == null || out === false || typeof out == 'string' || typeof out == 'number' || (typeof out == 'object' && out[V])) return;
   throw new Error(`${type.name || 'A component'} returned ${Array.isArray(out) ? 'an array' : out === true ? 'true' : typeof out == 'object' ? 'an object that h() did not build' : 'a ' + typeof out}; return one element, a string, a number or null. kyvo has no fragments or array returns.`);
+}
+
+// Dev only: stale destructured props in effects. A component written `({ roomId, onMessage }, ctx) => ...` copies each
+// prop into a local name, and an effect that does not re-run keeps the copy from the render that ran it. When an effect
+// is queued, `captured` records which destructured names its source mentions and the prop values they held; on each later
+// render in which it does not re-run, `stale` warns (once per name) if one of those props has changed. It sees only names
+// written in the effect's own source, and nothing in a minified build, where names are rewritten.
+const params = new WeakMap();
+function destructured(type) {
+  let names = params.get(type);
+  if (names) return names;
+  params.set(type, names = []);
+  const src = String(type), m = src.match(/^[^(=]*\(\s*\{/);   // `function X({` or `({`: a destructured first parameter
+  if (!m) return names;
+  let depth = 0, part = '', parts = [];
+  for (const c of src.slice(m[0].length)) {
+    if (c == '}' && !depth) { parts.push(part); break; }
+    if ('{[('.includes(c)) depth++;
+    if ('}])'.includes(c)) depth--;
+    if (c == ',' && !depth) { parts.push(part); part = ''; } else part += c;
+  }
+  for (const p of parts) {
+    const n = p.trim().match(/^([\w$]+)\s*(?::\s*([\w$]+))?\s*(?:=|$)/);   // `a`, `a = 1`, `a: b`, `a: b = 1`; not `...rest` or nested
+    if (n) names.push([n[2] || n[1], n[1]]);
+  }
+  return names;
+}
+// What an effect sees of a destructured name: the value itself, or, when the source only ever reads fields of it
+// (`task.id`), those fields. Values are replaced rather than changed, so an object prop gets a new identity whenever any
+// field changes; comparing only the fields the effect reads keeps `fetch(task.id)` quiet while the task's title changes.
+const seen = (v, fields) => fields ? fields.map(f => v?.[f]) : [v];
+function captured(i, fn) {
+  const src = String(fn), w = [];
+  for (const [local, prop] of destructured(i._vnode.type)) {
+    const uses = [...src.matchAll(new RegExp('(?<![\\w$.])' + local.replace(/\$/g, '\\$') + '(?![\\w$])(\\??\\.([\\w$]+))?', 'g'))];
+    if (!uses.length) continue;
+    const fields = uses.every(u => u[2]) && [...new Set(uses.map(u => u[2]))];
+    w.push({ local, prop, fields, was: seen(i._props[prop], fields) });
+  }
+  return w.length ? w : 0;
+}
+function stale(i, p) {
+  const s = i._e && i._e[p];
+  if (s && s.w) for (const x of s.w) {
+    const now = seen(i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
+    if (x.warned || j < 0) continue;
+    x.warned = 1;
+    const used = x.fields ? x.local + '.' + x.fields[j] : x.local, cur = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
+    console.warn(`${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${cur} has changed since. Read props.${cur} inside the effect, or add it to the effect's deps.`);
+  }
 }
 
 // Dev only: two children with one key cannot both be matched to a previous node, so the second would be created fresh every render.

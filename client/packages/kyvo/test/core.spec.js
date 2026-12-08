@@ -969,3 +969,89 @@ describe('dev checks that catch silent mistakes', () => {
     expect(log).to.deep.equal(['run 1', 'undo 1', 'run 2']);
   });
 });
+
+describe('ctx.effect: stale destructured props (dev warning)', () => {
+  let warnings, prev;
+  beforeEach(() => { warnings = []; prev = console.warn; console.warn = m => warnings.push(m); });
+  afterEach(() => { console.warn = prev; });
+
+  devOnly('warns once when a destructured prop used in a run-once effect changes', () => {
+    const Room = ({ roomId, onMessage }, ctx) => {
+      ctx.effect(() => { const t = setTimeout(() => onMessage(roomId)); return () => clearTimeout(t); });
+      return <p />;
+    };
+    const host = mount(<Room roomId="a" onMessage={null} />);
+    expect(warnings).to.deep.equal([]);
+    render(<Room roomId="b" onMessage={null} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('Room').and.to.contain('"roomId"').and.to.contain('props.roomId');
+    render(<Room roomId="c" onMessage={null} />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('says nothing while the prop is unchanged', () => {
+    const C = ({ step }, ctx) => { ctx.effect(() => { ctx.t = step; }); return <p />; };
+    const host = mount(<C step={1} />);
+    render(<C step={1} />, host);
+    render(<C step={1} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('says nothing when the name is in deps, since a change re-runs the effect', () => {
+    const C = ({ id }, ctx) => { ctx.effect(() => { ctx.t = id; }, [id]); return <p />; };
+    const host = mount(<C id={1} />);
+    render(<C id={2} />, host);
+    render(<C id={3} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('warns for a destructured name the deps leave out', () => {
+    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const host = mount(<C id={1} label="a" />);
+    render(<C id={1} label="b" />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"label"');
+  });
+
+  devOnly('says nothing for props.x, or a property that merely shares the name', () => {
+    const C = (props, ctx) => { ctx.effect(() => { ctx.t = props.step; }); return <p />; };
+    const D = ({ step }, ctx) => { ctx.effect(() => { ctx.t = ctx.step; }); return <p />; };
+    const host = mount(<div><C step={1} /><D step={1} /></div>);
+    render(<div><C step={2} /><D step={2} /></div>, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('follows renames and defaults, and ignores ...rest', () => {
+    const C = ({ a: first, b = 2, ...rest }, ctx) => { ctx.effect(() => { ctx.t = [first, b, rest]; }); return <p />; };
+    const host = mount(<C a={1} b={1} c={1} />);
+    render(<C a={9} b={9} c={9} />, host);
+    expect(warnings.length).to.equal(2);
+    expect(warnings[0]).to.contain('"first"').and.to.contain('props.a has changed');
+    expect(warnings[1]).to.contain('"b"');
+  });
+
+  devOnly('when only fields are read, compares those fields, not the replaced object', () => {
+    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = task.id; }); return <p />; };
+    const host = mount(<Row task={{ id: 1, secs: 9 }} />);
+    render(<Row task={{ id: 1, secs: 8 }} />, host);
+    render(<Row task={{ id: 1, secs: 7 }} />, host);
+    expect(warnings).to.deep.equal([]);
+    render(<Row task={{ id: 2, secs: 7 }} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"task.id"').and.to.contain('props.task.id has changed');
+  });
+
+  devOnly('a bare use of the object compares the whole object', () => {
+    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = [task.id, task]; }); return <p />; };
+    const host = mount(<Row task={{ id: 1, secs: 9 }} />);
+    render(<Row task={{ id: 1, secs: 8 }} />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('function components with a destructured first parameter are read too', () => {
+    function Timer({ ms }, ctx) { ctx.effect(() => { ctx.t = ms; }); return <p />; }
+    const host = mount(<Timer ms={1} />);
+    render(<Timer ms={2} />, host);
+    expect(warnings.length).to.equal(1);
+  });
+});

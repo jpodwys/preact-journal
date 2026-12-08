@@ -1,16 +1,20 @@
 // Userland helpers: plain functions that take ctx (and `lazy`, which makes a component). Tree-shaken when unused.
 import { h } from './core.js';
 
-// Adds `fn` as a listener on mount, removes it on unmount. `fn` is the first
-// render's closure, so it must read `props.x`, not destructured names. `opts`
-// is passed to both add and remove (e.g. { passive: true, capture: true }).
-export const listen = (ctx, target, event, fn, opts) =>
-  ctx.effect(() => {
-    target.addEventListener(event, fn, opts);
-    return () => target.removeEventListener(event, fn, opts);
-  });
+const K = /* @__PURE__ */ Symbol(), L = /* @__PURE__ */ Symbol();
 
-const K = Symbol();
+// Adds a listener on mount and removes it on unmount. The listener added is a stable wrapper that calls the LATEST
+// `fn`, so a handler that uses destructured props or other values from the body sees the current render's. `target`,
+// `event` and `opts` are the first render's. `opts` is passed to both add and remove (e.g. { passive: true }).
+// Each call's record is found by its effect position (`ctx._i`, kyvo's own count, read before the effect is registered).
+export function listen(ctx, target, event, fn, opts) {
+  const r = (ctx[L] ||= [])[ctx._i] ||= { h: e => r.f(e) };
+  r.f = fn;
+  ctx.effect(() => {
+    target.addEventListener(event, r.h, opts);
+    return () => target.removeEventListener(event, r.h, opts);
+  });
+}
 
 // Returns a stable trigger that debounces calls to the LATEST fn, passing it the
 // most recent call's arguments. State lives on ctx (non-reactive). Each `key` (a second
@@ -55,7 +59,7 @@ export function lazy(load, Loading, Failed) {
   return L;
 }
 
-const X = Symbol();
+const X = /* @__PURE__ */ Symbol();
 
 // A wrapper element that keeps a removed child on the page until its exit animation has finished. Each child that
 // should animate out needs a key; it can be an element or a component. When a keyed child disappears from `children`,

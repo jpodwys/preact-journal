@@ -79,7 +79,10 @@ One **live** object per instance. The framework copies the incoming props into t
 object every render (and deletes keys that disappeared), so a callback that outlives a
 render reads current values via `props.x`. `children` is included.
 **Rule:** destructuring snapshots. Inside a long-lived callback (a `ctx.effect` callback,
-a timer, a listener), read `props.x`; do not use a destructured name.
+a timer), read `props.x`; do not use a destructured name. `listen` is exempt: it calls the latest `fn`.
+**Dev:** when an effect that did not re-run mentions a destructured prop (by name in its own source) whose value has
+since changed (`Object.is`; when only fields are read, `task.id`, those fields), `console.warn` names the component and
+prop, once per prop. Removed in production; sees nothing in a minified build.
 
 ### `ctx`
 One plain, persistent object per instance (same identity every render). You may hang
@@ -182,8 +185,8 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
 ## Helpers (userland, take `ctx`)
 - `listen(ctx, target, event, fn, opts?)`: adds the listener after the first commit, removes it on unmount
   (`opts` goes to both calls).
-  Call it unconditionally at the top level of the body. `fn` is the first render's
-  closure, so it must read `props.x`, not destructured names.
+  Call it unconditionally at the top level of the body. The listener is a stable wrapper
+  that calls the latest render's `fn`; `target`, `event` and `opts` are the first render's.
 - `debounced(ctx, fn, ms, key?)`: returns a trigger that debounces calls to the **latest**
   `fn`, passing it the most recent call's arguments. Timer state lives on `ctx` under a private `Symbol` (non-reactive: firing never
   causes a render by itself). Each `key` (a second use in one component needs one; a changing key such as an
@@ -217,5 +220,4 @@ Fragments, portals, context, suspense/hydration, error boundaries, synthetic eve
 read tracking, an exported `update()` (until needed), unsubscribe from `watch`.
 
 ## OPEN
-- Whether `listen` should call the first-render `fn` or the latest (currently first).
 - Final dev-loop threshold (25) and message wording.

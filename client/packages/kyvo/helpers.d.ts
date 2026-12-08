@@ -3,7 +3,7 @@ import type { Ctx, Component, Child } from './core';
 
 type Opts = boolean | AddEventListenerOptions;
 
-/** Adds the listener on mount, removes it on unmount. `fn` is the first render's closure: read `props.x`. */
+/** Adds the listener on mount, removes it on unmount. It calls the latest `fn`, so values from the body are current. */
 export function listen<K extends keyof WindowEventMap>(ctx: Ctx, target: Window, event: K, fn: (e: WindowEventMap[K]) => void, opts?: Opts): void;
 export function listen<K extends keyof DocumentEventMap>(ctx: Ctx, target: Document, event: K, fn: (e: DocumentEventMap[K]) => void, opts?: Opts): void;
 export function listen<K extends keyof HTMLElementEventMap>(ctx: Ctx, target: HTMLElement, event: K, fn: (e: HTMLElementEventMap[K]) => void, opts?: Opts): void;
