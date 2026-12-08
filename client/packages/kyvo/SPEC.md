@@ -12,7 +12,7 @@ marked OPEN are undecided.
 
 ```js
 import { h, render, store, watch } from './core.js'
-import { listen, debounced, lazy } from './helpers.js'   // userland, tree-shakeable
+import { listen, debounced, lazy, Exit } from './helpers.js'   // userland, tree-shakeable
 ```
 
 ### `h(type, props, ...children)`
@@ -196,6 +196,12 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
   renders the real component with the same props and children. Each instance writes to its own `ctx.state` when the load
   settles, because a write is what schedules a render. `L.preload()` starts the load early and returns its promise.
   The first instance's `ctx.effect` is what subscribes it to the load, so `lazy` follows the same rule as any `ctx.effect`.
+- `Exit`: a component that renders a wrapper element (`tag`, default `div`; other props go to it) around `children`, and
+  keeps a keyed child that has left `children` in its old place, after the nearest earlier sibling still shown, drawn with its
+  last vnode. After the commit it sets `data-exit` (the key as a string) and `inert` on that child's element, waits for
+  `getAnimations()` on the element to finish, and drops the child on the next render. A key that comes back takes the attribute
+  and `inert` off its element, which cancels the animations. Children may be elements or components; each must be one node, and
+  nothing else may add nodes to the wrapper, since the child at position i is matched to `childNodes[i]`.
 
 ## Actions (convention, no framework support)
 Plain module functions that import stores and services. Anything with logic (fetching, syncing,

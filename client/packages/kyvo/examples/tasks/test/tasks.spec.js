@@ -159,6 +159,23 @@ describe('Tasks example app', () => {
       expect(titles(host)).to.deep.equal(['alpha', 'gamma']);
     });
 
+    it('a deleted row stays, inert and marked data-exit, until its exit animation ends, then goes', async () => {
+      const sheet = document.head.appendChild(document.createElement('style'));
+      sheet.textContent = '@keyframes t-out { to { opacity: 0 } } li[data-exit] { animation: t-out 100ms forwards }';
+      try {
+        const host = boot();
+        fire.click(get(host, 'button', 'Delete beta'));
+        fire.click(get(host, 'button', 'Confirm'));
+        const rows = () => Array.from(host.querySelectorAll('li')).map(li => li.querySelector('.title').textContent + (li.dataset.exit ? '*' : ''));
+        expect(rows()).to.deep.equal(['alpha', 'beta*', 'gamma']);
+        expect(query(host, 'button', 'Delete beta')).to.equal(null);
+        await wait(30);
+        expect(rows()).to.deep.equal(['alpha', 'beta*', 'gamma']);
+        for (let t = 0; rows().length === 3 && t < 100; t++) await wait(10);
+        expect(rows()).to.deep.equal(['alpha', 'gamma']);
+      } finally { sheet.remove(); }
+    });
+
     it('the Escape listener exists only while the dialog is open', () => {
       const host = boot();
       const adds = [], removes = [];

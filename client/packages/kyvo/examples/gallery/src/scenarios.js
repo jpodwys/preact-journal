@@ -51,6 +51,8 @@ import Reorder from './scenarios/reorder.js';
 import reorderSource from './scenarios/reorder.js?source';
 import Chart from './scenarios/chart.js';
 import chartSource from './scenarios/chart.js?source';
+import ExitDemo from './scenarios/exit.js';
+import exitSource from './scenarios/exit.js?source';
 import Favorites from './scenarios/favorites.js';
 import favoritesSource from './scenarios/favorites.js?source';
 import Chat from './scenarios/chat.js';
@@ -190,6 +192,12 @@ export const scenarios = [
     stage: 'Interaction and time', id: 'chart', title: 'Live chart', teaches: 'effect, SVG', Demo: Chart, files: [file('chart.js', chartSource)],
     about: 'effect restarts the data timer when you change feed or pause, while the points already drawn stay.',
     tip: 'The timer reads s.values on every tick. A copy taken when the effect started would drop the points added since.'
+  },
+  {
+    stage: 'Interaction and time', id: 'exit', title: 'Exit animations', teaches: 'Exit', Demo: ExitDemo, files: [file('exit.js', exitSource)],
+    about: 'Add a few toasts, then dismiss one in the middle: it slides out where it was, and the others close up after it. While it leaves it cannot be clicked.',
+    tip: 'Exit waits only for animations its [data-exit] rule starts. With no rule, or with animation turned off for reduced motion, the item goes on the next frame.',
+    footgun: 'A leaving child is drawn with its last props. A component that looks its item up in a store by id finds it already gone, so pass the data itself as a prop, as Toast does.'
   },
   {
     stage: 'Async and sync', id: 'favorites', title: 'Optimistic favorites', teaches: 'async actions, rollback', Demo: Favorites, files: [file('favorites.js', favoritesSource)],

@@ -92,3 +92,13 @@ th:first-child, td:first-child { width: 1%; }
 .slider { max-width: 320px; padding: 14px 10px; }
 .slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); cursor: pointer; touch-action: none; }
 .slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
+.toasts { list-style: none; padding: 0; max-width: 320px; }
+.toast { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 6px 12px; margin-bottom: 6px; animation: slide-in .2s; }
+.toast button { margin: 0; padding: 0 8px; }
+.toasts [data-exit] { animation: slide-out .25s forwards; }
+.panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-width: 320px; }
+.panel[data-exit] { animation: fade-out .3s forwards; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes slide-out { to { opacity: 0; transform: translateX(24px); } }
+@keyframes fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast, [data-exit] { animation: none !important; } }

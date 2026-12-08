@@ -446,6 +446,30 @@ describe('gallery', () => {
     expect(slidersRunning()).to.equal(0);
   });
 
+  it('exit animations: a dismissed toast slides out in place, inert, then goes; the panel fades out', async () => {
+    // The gallery's stylesheet is not loaded here: the same rules, shorter.
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = '@keyframes g-out { to { opacity: 0 } } .toasts [data-exit], .panel[data-exit] { animation: g-out 120ms forwards }';
+    try {
+      await go('exit');
+      for (let k = 0; k < 3; k++) await click('Add a toast');
+      const toasts = () => $$('.toast').map(li => li.firstChild.textContent + (li.dataset.exit ? '*' : ''));
+      const [a, b, c] = toasts();
+      await click('×', $$('.toast')[1]);
+      expect(toasts()).to.deep.equal([a, b + '*', c]);
+      expect($$('.toast')[1].inert).to.equal(true);
+      await until(() => expect(toasts()).to.deep.equal([a, c]));
+      await click('Dismiss all');
+      expect(toasts()).to.deep.equal([a + '*', c + '*']);
+      await until(() => expect(toasts()).to.deep.equal([]));
+      await click('Hide panel');
+      expect($('.panel').dataset.exit).to.equal('panel');
+      await until(() => expect($('.panel')).to.equal(null));
+      await click('Show panel');
+      expect($('.panel').dataset.exit).to.equal(undefined);
+    } finally { sheet.remove(); }
+  });
+
   it('favorites: saves, rolls back a failure, and a newer click wins over an older failure', async () => {
     await go('favorites');
     await click('☆ Dune');

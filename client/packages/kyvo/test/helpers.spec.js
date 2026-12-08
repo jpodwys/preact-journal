@@ -1,6 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render } from '../core.js';
-import { listen, debounced, lazy } from '../helpers.js';
+import { listen, debounced, lazy, Exit } from '../helpers.js';
 import { mount, frame } from './core.spec.js';
 import { store } from '../core.js';
 
@@ -469,5 +469,112 @@ describe('effect()', () => {
     await tick();
     render(null, host);
     expect(log).to.deep.equal(['run 3', 'undo 3']);
+  });
+});
+
+describe('Exit', () => {
+  // Real CSS: an animation on .anim, a transition on .fade, nothing on anything else.
+  let sheet;
+  before(() => {
+    sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = `@keyframes kyvo-out { to { opacity: 0 } }
+      .anim[data-exit] { animation: kyvo-out 120ms forwards }
+      .fade { transition: opacity 120ms } .fade[data-exit] { opacity: 0 }`;
+  });
+  after(() => sheet.remove());
+  const until = async (check, ms = 2000) => {
+    for (const end = Date.now() + ms; ; await wait(10)) { if (check()) return; if (Date.now() > end) throw new Error('timed out'); }
+  };
+  const list = (keys, cls = 'anim') => <Exit tag="ul" class="list">{keys.map(k => <li key={k} class={cls}>{k}</li>)}</Exit>;
+  const items = host => [...host.querySelectorAll('li')].map(li => li.textContent + (li.hasAttribute('data-exit') ? '*' : ''));
+
+  it('keeps a removed child where it was, marked data-exit, until its animation ends', async () => {
+    const host = mount(list(['a', 'b', 'c']));
+    expect(host.firstChild.tagName).to.equal('UL');
+    expect(host.firstChild.className).to.equal('list');
+    render(list(['a', 'c']), host);
+    expect(items(host)).to.deep.equal(['a', 'b*', 'c']);
+    expect([...host.querySelectorAll('li')].map(li => li.inert)).to.deep.equal([false, true, false]);
+    await wait(40);
+    await frame();
+    expect(items(host)).to.deep.equal(['a', 'b*', 'c']);
+    await until(() => items(host).join() === 'a,c');
+  });
+
+  it('waits for a transition the same way', async () => {
+    const host = mount(list(['a', 'b'], 'fade'));
+    await frame();   // a transition needs a style to start from: the element has to have been drawn once
+    render(list(['b'], 'fade'), host);
+    await wait(40);
+    await frame();
+    expect(items(host)).to.deep.equal(['a*', 'b']);
+    await until(() => items(host).join() === 'b');
+  });
+
+  it('with no exit animation, a child goes on the next frame', async () => {
+    const host = mount(list(['a', 'b'], 'plain'));
+    render(list(['b'], 'plain'), host);
+    expect(items(host)).to.deep.equal(['a*', 'b']);
+    await frame();
+    await frame();
+    expect(items(host)).to.deep.equal(['b']);
+  });
+
+  it('a key that comes back while leaving keeps its element and stays', async () => {
+    const host = mount(list(['a', 'b']));
+    const b = host.querySelectorAll('li')[1];
+    render(list(['a']), host);
+    await wait(30);
+    render(list(['a', 'b']), host);
+    expect(host.querySelectorAll('li')[1]).to.equal(b);
+    expect(items(host)).to.deep.equal(['a', 'b']);
+    expect(b.inert).to.equal(false);
+    await wait(200);
+    await frame();
+    expect(items(host)).to.deep.equal(['a', 'b']);
+    // and it can leave again
+    render(list(['a']), host);
+    await until(() => items(host).join() === 'a');
+  });
+
+  it('several leave at once, each in its place, while others are added and moved', async () => {
+    const host = mount(list(['a', 'b', 'c', 'd', 'e']));
+    render(list(['e', 'a', 'x', 'c']), host);
+    expect(items(host)).to.deep.equal(['e', 'a', 'b*', 'x', 'c', 'd*']);
+    render(list(['c', 'e', 'a', 'x']), host);
+    expect(items(host).filter(k => k.endsWith('*')).sort()).to.deep.equal(['b*', 'd*']);
+    await until(() => items(host).join() === 'c,e,a,x');
+  });
+
+  it('animates a conditional child out, driven by a store', async () => {
+    const app = store({ open: true, n: 0 });
+    const App = () => <Exit>{app.open && <p key="toast" class="anim">Saved</p>}<span>{app.n}</span></Exit>;
+    const host = mount(<App />);
+    app.open = false;
+    await frame();
+    expect(host.querySelector('p').hasAttribute('data-exit')).to.equal(true);
+    app.n = 1;   // unrelated renders while it leaves
+    await frame();
+    expect(host.querySelector('p')).to.not.equal(null);
+    await until(() => !host.querySelector('p'));
+    expect(host.textContent).to.equal('1');
+  });
+
+  it('animates component children out too, rendered with their last props while they leave', async () => {
+    const Row = ({ label }) => <li class="anim">{label}</li>;
+    const view = keys => <Exit tag="ul">{keys.map(k => <Row key={k} label={k} />)}</Exit>;
+    const host = mount(view(['a', 'b', 'c']));
+    render(view(['a', 'c']), host);
+    await frame();
+    expect(items(host)).to.deep.equal(['a', 'b*', 'c']);
+    await until(() => items(host).join() === 'a,c');
+  });
+
+  it('removing the whole Exit takes its leaving children with it, and nothing runs afterwards', async () => {
+    const host = mount(list(['a', 'b']));
+    render(list(['a']), host);
+    render(null, host);
+    await wait(200);
+    expect(host.innerHTML).to.equal('');
   });
 });

@@ -1,5 +1,5 @@
 import { h } from '../../../core.js';
-import { listen, debounced } from '../../../helpers.js';
+import { listen, debounced, Exit } from '../../../helpers.js';
 import { tasks, visible } from './store.js';
 import { api } from './api.js';
 import {
@@ -121,9 +121,10 @@ export const App = () => {
       <AddForm />
       <SearchBox />
       <Filters />
-      <ul aria-label="Task list">
+      {/* A row that is deleted or filtered out stays, marked data-exit, until the stylesheet's exit animation ends. */}
+      <Exit tag="ul" aria-label="Task list">
         {items.map((t, i) => <TaskRow key={t.id} task={t} index={i} last={i === items.length - 1} ids={ids} />)}
-      </ul>
+      </Exit>
       <p>{left} left</p>
       {tasks.selected != null && <Detail key={tasks.selected} id={tasks.selected} />}
       {tasks.modal && <Confirm id={tasks.modal.id} />}

@@ -43,8 +43,9 @@ const ROLES = {
   region: 'section', heading: 'h1,h2'
 };
 const name = el => el.getAttribute('aria-label') ?? el.textContent;
+// Like a screen reader, skips what is inert (a row on its way out).
 export function queryAll(host, role, n) {
-  return Array.from(host.querySelectorAll(ROLES[role])).filter(el => n == null || (n instanceof RegExp ? n.test(name(el)) : name(el) === n));
+  return Array.from(host.querySelectorAll(ROLES[role])).filter(el => !el.closest('[inert]') && (n == null || (n instanceof RegExp ? n.test(name(el)) : name(el) === n)));
 }
 export function get(host, role, n) {
   const found = queryAll(host, role, n);
