@@ -79,6 +79,10 @@ Read `props.x` in anything that outlives a render: effects, timers, listeners, `
 are safe to use destructured, because a change re-runs the effect with the new ones. Handlers written inline in JSX are
 created on every render, so destructured names are fine there.
 
+Development builds [warn](../reference/errors.md#stale-prop-warning) when an effect or a `listen` handler uses a
+destructured prop that has changed since it was created. Timers and `.then` callbacks made outside an effect are not
+checked, so the rule still applies to them.
+
 ## Effect order
 
 kyvo tells a component's effects apart by the order in which they are called, like React's hooks. Call them at the top

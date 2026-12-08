@@ -28,7 +28,8 @@ function Counter(props, ctx) {
 
 `props` is **one object per instance, updated in place** on every render. In a long-lived callback (an effect, a timer,
 a listener), `props.x` is the current value. A destructured name stays what it was when the callback was made.
-(**Silent.**) See [Stale props](concepts/effects.md#stale-props).
+(**Caught in effects and `listen`**: development builds warn. Silent elsewhere.) See
+[Stale props](concepts/effects.md#stale-props).
 
 ```jsx
 function Ticker(props, ctx) {

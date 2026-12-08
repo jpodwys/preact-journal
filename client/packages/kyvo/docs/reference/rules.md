@@ -5,7 +5,7 @@ Every rule kyvo asks you to follow, what happens if you break it, and whether an
 | Rule | If you break it | Caught? |
 |---|---|---|
 | [Replace store values](../concepts/state.md#replace-dont-mutate); never change them in place | The change is not detected, so nothing re-renders | Development: assigned values are deep-frozen, so the change throws a `TypeError` at the line. Types: store reads are `readonly`. Production: silent |
-| In long-lived callbacks (effects, timers, listeners, promise callbacks), [read `props.x`](../concepts/effects.md#stale-props), not destructured names | The callback acts on the value from the render that created it, possibly forever | No |
+| In long-lived callbacks (effects, timers, listeners, promise callbacks), [read `props.x`](../concepts/effects.md#stale-props), not destructured names | The callback acts on the value from the render that created it, possibly forever | Effects and `listen` handlers: development [warns](errors.md#stale-prop-warning) once the prop changes. Elsewhere: no |
 | [Call `ctx.effect`, `listen` and `debounced` unconditionally](../concepts/effects.md#effect-order), in the same order, before any early return | A skipped or extra call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Development: throws when a render calls a different number than the first, or swaps two |
 | Put in an effect's `deps` [every value that should restart the work](../concepts/effects.md#dependencies) (or key the component by it) | The effect keeps working with the old value, for example the old id | No |
 | Do not put values in `deps` that should not restart the work | Needless restarts: a socket reconnects on every render | No |
@@ -22,7 +22,7 @@ Every rule kyvo asks you to follow, what happens if you break it, and whether an
 | A child that [`Exit`](helpers.md#exit) animates out must be drawable from its last props | It renders with data that is gone | No |
 | [After an `await` in an action](../concepts/state.md#actions), read the store again | You act on state that has since changed | No |
 
-The silent ones are the ones to learn: stale destructured names, missing restart values, values computed during render
+The silent ones are the ones to learn: stale destructured names outside effects, missing restart values, values computed during render
 used in handlers, and unstable keys.
 
 See also: [Dev errors](errors.md)

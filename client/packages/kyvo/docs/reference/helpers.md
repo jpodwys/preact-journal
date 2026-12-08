@@ -34,7 +34,8 @@ the component's first render, and removes it when the component is removed. `opt
 
 - **`fn` is the first render's function**, kept for the component's whole life: read `props.x` inside it, not
   destructured names. `target`, `event` and `opts` are the first render's too; to follow a changing target, render a
-  component per target or key it.
+  component per target or key it. A development build [warns](errors.md#stale-prop-warning) if `fn` uses a
+  destructured prop that has since changed.
 - To listen only some of the time, render a component only while the listener should exist:
   `{app.modal && <Confirm id={app.modal.id} />}`.
 - **Types:** the event name completes for `window`, `document` and elements, and `fn` gets the matching event type.

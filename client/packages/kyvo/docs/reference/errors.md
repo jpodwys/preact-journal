@@ -1,6 +1,6 @@
 # Dev errors
 
-Every error a development build throws, what causes it and how to fix it. Production builds remove these checks, and
+Every error a development build throws, and its one warning: what causes each and how to fix it. Production builds remove these checks, and
 the mistake then fails silently, as noted under each. Errors thrown while rendering are rethrown after the render
 finishes: from `render()`, or for a scheduled render, as an uncaught error in the console.
 
@@ -143,5 +143,20 @@ debounced: used twice with the key "" in one component, so the second would take
 
 **Cause:** two `debounced` calls in one render with the same key, or both without one.
 **Fix:** give each its own key: `debounced(ctx, save, 500, 'save')`.
+
+## Stale prop warning
+
+```
+Room: an effect uses "onMessage" from an earlier render, but props.onMessage has changed since. Read props.onMessage inside the effect, or add it to the effect's deps.
+Panel: a listen handler uses "onClose" from the first render, but props.onClose has changed since. Read props.onClose inside the handler.
+```
+
+A `console.warn`, not an error: the app keeps running.
+**Cause:** a component destructures its props, and an effect or `listen` handler that has not re-run still holds a
+value from the render that created it, while the prop has changed since. Each prop warns once per effect. Effects
+inside `debounced`, timers and callbacks made outside an effect, and names that appear only in strings are not checked;
+nor is minified code. Production: silent.
+**Fix:** read `props.x` inside it, or add the value to the effect's deps. See
+[Stale props](../concepts/effects.md#stale-props).
 
 See also: [Rules and footguns](rules.md) · [`__DEV__`](../guides/setup.md#__dev__)
