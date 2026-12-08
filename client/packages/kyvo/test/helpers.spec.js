@@ -40,6 +40,20 @@ describe('listen()', () => {
     expect(got).to.deep.equal([['ping', 'b']]);
   });
 
+  it('calls a function with this as the target, and accepts a { handleEvent } object', () => {
+    const el = document.createElement('div'), got = [];
+    const obj = { handleEvent(e) { got.push([this === obj, e.type]); } };
+    const C = (p, ctx) => {
+      listen(ctx, el, 'a', function (e) { got.push([this === el, e.type]); });
+      listen(ctx, el, 'b', obj);
+      return <p />;
+    };
+    mount(<C />);
+    el.dispatchEvent(new Event('a'));
+    el.dispatchEvent(new Event('b'));
+    expect(got).to.deep.equal([[true, 'a'], [true, 'b']]);
+  });
+
   it('passes options to add and remove (capture)', () => {
     const got = [];
     const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1), { capture: true }); return <p />; };

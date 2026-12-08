@@ -1,5 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render, store, watch } from '../core.js';
+import { listen } from '../helpers.js';
 
 // ---------------------------------------------------------------- harness
 // Renders are deferred to requestAnimationFrame, and our rAF callback is
@@ -967,5 +968,161 @@ describe('dev checks that catch silent mistakes', () => {
     render(<C n={2} />, host);
     render(<C n={2} />, host);
     expect(log).to.deep.equal(['run 1', 'undo 1', 'run 2']);
+  });
+});
+
+describe('ctx.effect: stale destructured props (dev warning)', () => {
+  let warnings, prev;
+  beforeEach(() => { warnings = []; prev = console.warn; console.warn = m => warnings.push(m); });
+  afterEach(() => { console.warn = prev; });
+
+  devOnly('warns once when a destructured prop used in a run-once effect changes', () => {
+    const Room = ({ roomId, onMessage }, ctx) => {
+      ctx.effect(() => { const t = setTimeout(() => onMessage(roomId)); return () => clearTimeout(t); });
+      return <p />;
+    };
+    const host = mount(<Room roomId="a" onMessage={null} />);
+    expect(warnings).to.deep.equal([]);
+    render(<Room roomId="b" onMessage={null} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('Room').and.to.contain('"roomId"').and.to.contain('props.roomId');
+    render(<Room roomId="c" onMessage={null} />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('says nothing while the prop is unchanged', () => {
+    const C = ({ step }, ctx) => { ctx.effect(() => { ctx.t = step; }); return <p />; };
+    const host = mount(<C step={1} />);
+    render(<C step={1} />, host);
+    render(<C step={1} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('says nothing when the name is in deps, since a change re-runs the effect', () => {
+    const C = ({ id }, ctx) => { ctx.effect(() => { ctx.t = id; }, [id]); return <p />; };
+    const host = mount(<C id={1} />);
+    render(<C id={2} />, host);
+    render(<C id={3} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('warns for a destructured name the deps leave out', () => {
+    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const host = mount(<C id={1} label="a" />);
+    render(<C id={1} label="b" />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"label"');
+  });
+
+  devOnly('says nothing for props.x, or a property that merely shares the name', () => {
+    const C = (props, ctx) => { ctx.effect(() => { ctx.t = props.step; }); return <p />; };
+    const D = ({ step }, ctx) => { ctx.effect(() => { ctx.t = ctx.step; }); return <p />; };
+    const host = mount(<div><C step={1} /><D step={1} /></div>);
+    render(<div><C step={2} /><D step={2} /></div>, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('follows renames and defaults, and ignores ...rest', () => {
+    const C = ({ a: first, b = 2, ...rest }, ctx) => { ctx.effect(() => { ctx.t = [first, b, rest]; }); return <p />; };
+    const host = mount(<C a={1} b={1} c={1} />);
+    render(<C a={9} b={9} c={9} />, host);
+    expect(warnings.length).to.equal(2);
+    expect(warnings[0]).to.contain('"first"').and.to.contain('props.a has changed');
+    expect(warnings[1]).to.contain('"b"');
+  });
+
+  devOnly('when only fields are read, compares those fields, not the replaced object', () => {
+    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = task.id; }); return <p />; };
+    const host = mount(<Row task={{ id: 1, secs: 9 }} />);
+    render(<Row task={{ id: 1, secs: 8 }} />, host);
+    render(<Row task={{ id: 1, secs: 7 }} />, host);
+    expect(warnings).to.deep.equal([]);
+    render(<Row task={{ id: 2, secs: 7 }} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"task.id"').and.to.contain('props.task.id has changed');
+  });
+
+  devOnly('a bare use of the object compares the whole object', () => {
+    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = [task.id, task]; }); return <p />; };
+    const host = mount(<Row task={{ id: 1, secs: 9 }} />);
+    render(<Row task={{ id: 1, secs: 8 }} />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('ignores effects made by helpers, whose own names (target, event) mean nothing to the component', () => {
+    const C = ({ target, event }, ctx) => { listen(ctx, window, 'ping', () => {}); return <p />; };
+    const host = mount(<C target={1} event={1} />);
+    render(<C target={2} event={2} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('warns once per prop even when a deps change re-runs the effect in between', () => {
+    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const host = mount(<C id={1} label="a" />);
+    render(<C id={1} label="b" />, host);
+    render(<C id={2} label="b" />, host);
+    render(<C id={2} label="c" />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('stays off for minified components, whose short names would match unrelated variables', () => {
+    // What a minifier makes of ({ roomId }, ctx) => { ctx.effect(() => { addEventListener('x', e => e); }); return null; }
+    const C = new Function('return ({roomId:e},t)=>{t.effect(()=>{addEventListener("x",e=>e)});return null}')();
+    const host = mount(h(C, { roomId: 1 }));
+    render(h(C, { roomId: 2 }), host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('listen: warns once when its handler uses a destructured prop that has changed', () => {
+    const Dialog = ({ onClose }, ctx) => { listen(ctx, window, 'ping', () => onClose()); return <p />; };
+    const a = () => {}, b = () => {};
+    const host = mount(<Dialog onClose={a} />);
+    render(<Dialog onClose={a} />, host);
+    expect(warnings).to.deep.equal([]);
+    render(<Dialog onClose={b} />, host);
+    render(<Dialog onClose={a} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('Dialog: a listen handler uses "onClose" from the first render')
+      .and.to.contain('Read props.onClose inside the handler.').and.not.to.contain('deps');
+  });
+
+  devOnly('listen: checks a handler declared in the body, and not one declared outside the component', () => {
+    const outside = () => {};
+    const C = ({ step }, ctx) => {
+      const onPing = () => { ctx.t = step; };
+      listen(ctx, window, 'ping', onPing);
+      listen(ctx, window, 'pong', outside);
+      return <p />;
+    };
+    const host = mount(<C step={1} />);
+    render(<C step={2} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"step"');
+  });
+
+  devOnly('listen: says nothing for props.x', () => {
+    const C = (props, ctx) => { listen(ctx, window, 'ping', () => { ctx.t = props.step; }); return <p />; };
+    const host = mount(<C step={1} />);
+    render(<C step={2} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('listen: the handler it hands over does not leak to the next effect', () => {
+    const C = ({ id }, ctx) => {
+      listen(ctx, window, 'ping', () => { ctx.t = id; });
+      ctx.effect(() => {}, [1]);
+      return <p />;
+    };
+    const host = mount(<C id={1} />);
+    render(<C id={2} />, host);
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('a listen handler');
+  });
+
+  devOnly('function components with a destructured first parameter are read too', () => {
+    function Timer({ ms }, ctx) { ctx.effect(() => { ctx.t = ms; }); return <p />; }
+    const host = mount(<Timer ms={1} />);
+    render(<Timer ms={2} />, host);
+    expect(warnings.length).to.equal(1);
   });
 });

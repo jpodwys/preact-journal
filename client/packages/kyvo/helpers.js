@@ -4,13 +4,16 @@ import { h } from './core.js';
 // Adds `fn` as a listener on mount, removes it on unmount. `fn` is the first
 // render's closure, so it must read `props.x`, not destructured names. `opts`
 // is passed to both add and remove (e.g. { passive: true, capture: true }).
-export const listen = (ctx, target, event, fn, opts) =>
-  ctx.effect(() => {
+export const listen = (ctx, target, event, fn, opts) => {
+  // Dev: hands `fn` to the stale-prop check in ctx.effect, which would otherwise read this wrapper's source, not the handler's.
+  if (typeof __DEV__ === 'undefined' || __DEV__) ctx._w = fn;
+  return ctx.effect(() => {
     target.addEventListener(event, fn, opts);
     return () => target.removeEventListener(event, fn, opts);
   });
+};
 
-const K = Symbol();
+const K = /* @__PURE__ */ Symbol();
 
 // Returns a stable trigger that debounces calls to the LATEST fn, passing it the
 // most recent call's arguments. State lives on ctx (non-reactive). Each `key` (a second
@@ -55,7 +58,7 @@ export function lazy(load, Loading, Failed) {
   return L;
 }
 
-const X = Symbol();
+const X = /* @__PURE__ */ Symbol();
 
 // A wrapper element that keeps a removed child on the page until its exit animation has finished. Each child that
 // should animate out needs a key; it can be an element or a component. When a keyed child disappears from `children`,
