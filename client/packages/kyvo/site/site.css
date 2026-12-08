@@ -113,3 +113,10 @@ header .github:hover { color:#fff; background:rgba(255,255,255,.06) }
   .side-pager a:last-child:not(:first-child) { text-align:right }
   .side-pager .arrow { color:var(--muted) }
 }
+
+/* Phones: the footer's previous and next buttons drop their arrows, and wrap onto two rows when they will not fit on one. */
+@media (max-width:719px) {
+  .page-nav .arrow { display:none }
+  .page-nav .inner { flex-wrap:wrap }
+  .page-nav .inner > span:last-child { margin-left:auto; text-align:right }
+}
