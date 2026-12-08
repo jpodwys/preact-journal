@@ -281,8 +281,8 @@ component's own result (`return <Detail key={id}/>`) and for the root. A missing
 ### `listen(ctx, target, event, fn, opts?)` (helpers)
 
 Adds `fn` as a listener on mount and removes it on unmount (`opts` goes to both calls, e.g. `{ passive: true, capture: true }`).
-Call it unconditionally at the top of the body. The listener added is a stable wrapper that calls the latest render's
-`fn`, so destructured props inside it are current. `target`, `event` and `opts` are the first render's.
+Call it unconditionally at the top of the body. The listener added is a stable wrapper that calls the latest committed
+render's `fn`, so destructured props inside it are current (a render that throws does not swap its handler in). `target`, `event` and `opts` are the first render's.
 
 ### `lazy(load, Loading?, Failed?)` (helpers)
 

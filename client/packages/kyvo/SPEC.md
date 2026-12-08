@@ -82,7 +82,9 @@ render reads current values via `props.x`. `children` is included.
 a timer), read `props.x`; do not use a destructured name. `listen` is exempt: it calls the latest `fn`.
 **Dev:** when an effect that did not re-run mentions a destructured prop (by name in its own source) whose value has
 since changed (`Object.is`; when only fields are read, `task.id`, those fields), `console.warn` names the component and
-prop, once per prop. Removed in production; sees nothing in a minified build.
+prop, once per prop. Only effects written in the component's own source are checked (not those inside `listen` or
+`debounced`). Off for a component whose props are renamed to one- or two-letter names (`{ roomId: e }`, what a
+minifier produces). Removed in production.
 
 ### `ctx`
 One plain, persistent object per instance (same identity every render). You may hang
@@ -186,7 +188,8 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
 - `listen(ctx, target, event, fn, opts?)`: adds the listener after the first commit, removes it on unmount
   (`opts` goes to both calls).
   Call it unconditionally at the top level of the body. The listener is a stable wrapper
-  that calls the latest render's `fn`; `target`, `event` and `opts` are the first render's.
+  that calls the latest committed render's `fn` (a render that throws does not swap it in), with `this` as the target;
+  `fn` may also be a `{ handleEvent }` object. `target`, `event` and `opts` are the first render's.
 - `debounced(ctx, fn, ms, key?)`: returns a trigger that debounces calls to the **latest**
   `fn`, passing it the most recent call's arguments. Timer state lives on `ctx` under a private `Symbol` (non-reactive: firing never
   causes a render by itself). Each `key` (a second use in one component needs one; a changing key such as an

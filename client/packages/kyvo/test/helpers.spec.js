@@ -75,6 +75,37 @@ describe('listen()', () => {
     expect(removed).to.deep.equal(added);
   });
 
+  it('a render that throws does not swap in its handler', () => {
+    const got = [];
+    const C = ({ v }, ctx) => {
+      listen(ctx, window, 'ping', () => got.push(v));
+      if (v === 'bad') throw new Error('render failed');
+      return <p>{v}</p>;
+    };
+    const host = mount(<C v="good" />);
+    try { render(<C v="bad" />, host); } catch (e) {}
+    window.dispatchEvent(new Event('ping'));
+    expect(host.textContent).to.equal('good');
+    expect(got).to.deep.equal(['good']);
+    render(<C v="fixed" />, host);
+    window.dispatchEvent(new Event('ping'));
+    expect(got).to.deep.equal(['good', 'fixed']);
+  });
+
+  it('calls a function with this as the target, and accepts a { handleEvent } object', () => {
+    const el = document.createElement('div'), got = [];
+    const obj = { handleEvent(e) { got.push([this === obj, e.type]); } };
+    const C = (p, ctx) => {
+      listen(ctx, el, 'a', function (e) { got.push([this === el, e.type]); });
+      listen(ctx, el, 'b', obj);
+      return <p />;
+    };
+    mount(<C />);
+    el.dispatchEvent(new Event('a'));
+    el.dispatchEvent(new Event('b'));
+    expect(got).to.deep.equal([[true, 'a'], [true, 'b']]);
+  });
+
   it('passes options to add and remove (capture)', () => {
     const got = [];
     const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1), { capture: true }); return <p />; };

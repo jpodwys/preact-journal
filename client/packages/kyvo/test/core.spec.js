@@ -1,5 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render, store, watch } from '../core.js';
+import { listen } from '../helpers.js';
 
 // ---------------------------------------------------------------- harness
 // Renders are deferred to requestAnimationFrame, and our rAF callback is
@@ -1046,6 +1047,30 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
     const host = mount(<Row task={{ id: 1, secs: 9 }} />);
     render(<Row task={{ id: 1, secs: 8 }} />, host);
     expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('ignores effects made by helpers, whose own names (target, event) mean nothing to the component', () => {
+    const C = ({ target, event }, ctx) => { listen(ctx, window, 'ping', () => {}); return <p />; };
+    const host = mount(<C target={1} event={1} />);
+    render(<C target={2} event={2} />, host);
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('warns once per prop even when a deps change re-runs the effect in between', () => {
+    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const host = mount(<C id={1} label="a" />);
+    render(<C id={1} label="b" />, host);
+    render(<C id={2} label="b" />, host);
+    render(<C id={2} label="c" />, host);
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('stays off for minified components, whose short names would match unrelated variables', () => {
+    // What a minifier makes of ({ roomId }, ctx) => { ctx.effect(() => { addEventListener('x', e => e); }); return null; }
+    const C = new Function('return ({roomId:e},t)=>{t.effect(()=>{addEventListener("x",e=>e)});return null}')();
+    const host = mount(h(C, { roomId: 1 }));
+    render(h(C, { roomId: 2 }), host);
+    expect(warnings).to.deep.equal([]);
   });
 
   devOnly('function components with a destructured first parameter are read too', () => {

@@ -3,13 +3,15 @@ import { h } from './core.js';
 
 const K = /* @__PURE__ */ Symbol(), L = /* @__PURE__ */ Symbol();
 
-// Adds a listener on mount and removes it on unmount. The listener added is a stable wrapper that calls the LATEST
-// `fn`, so a handler that uses destructured props or other values from the body sees the current render's. `target`,
-// `event` and `opts` are the first render's. `opts` is passed to both add and remove (e.g. { passive: true }).
-// Each call's record is found by its effect position (`ctx._i`, kyvo's own count, read before the effect is registered).
+// Adds a listener on mount and removes it on unmount. The listener added is a stable wrapper that calls the latest
+// committed `fn`, so a handler that uses destructured props or other values from the body sees the current render's.
+// `fn` may be a function (called with `this` as the element, as addEventListener would) or a `{ handleEvent }` object.
+// `target`, `event` and `opts` are the first render's. `opts` is passed to both add and remove (e.g. { passive: true }).
+// The handler is swapped by an effect, so it changes only when a render commits: a render that throws leaves the
+// screen's handler in place. Each call's record is found by its effect position (`ctx._i`, kyvo's own count).
 export function listen(ctx, target, event, fn, opts) {
-  const r = (ctx[L] ||= [])[ctx._i] ||= { h: e => r.f(e) };
-  r.f = fn;
+  const r = (ctx[L] ||= [])[ctx._i] ||= { h(e) { const f = r.f; return f.call ? f.call(this, e) : f.handleEvent(e); } };
+  ctx.effect(() => { r.f = fn; }, [fn]);
   ctx.effect(() => {
     target.addEventListener(event, r.h, opts);
     return () => target.removeEventListener(event, r.h, opts);

@@ -274,8 +274,11 @@ function checkResult(type, out) {
 // Dev only: stale destructured props in effects. A component written `({ roomId, onMessage }, ctx) => ...` copies each
 // prop into a local name, and an effect that does not re-run keeps the copy from the render that ran it. When an effect
 // is queued, `captured` records which destructured names its source mentions and the prop values they held; on each later
-// render in which it does not re-run, `stale` warns (once per name) if one of those props has changed. It sees only names
-// written in the effect's own source, and nothing in a minified build, where names are rewritten.
+// render in which it does not re-run, `stale` warns (once per prop) if one of those props has changed. It sees only names
+// written in the effect's own source, and only effects written in the component's own source (not the ones inside
+// `listen` or `debounced`, whose own names mean nothing to the component). It stays off for a component whose props are
+// renamed to one- or two-letter names (`{ roomId: e }`), which is what a minifier makes of them: there the short name
+// would match unrelated variables.
 const params = new WeakMap();
 function destructured(type) {
   let names = params.get(type);
@@ -294,6 +297,7 @@ function destructured(type) {
     const n = p.trim().match(/^([\w$]+)\s*(?::\s*([\w$]+))?\s*(?:=|$)/);   // `a`, `a = 1`, `a: b`, `a: b = 1`; not `...rest` or nested
     if (n) names.push([n[2] || n[1], n[1]]);
   }
+  if (names.some(([local, prop]) => local != prop && local.length < 3)) names.length = 0;   // minified
   return names;
 }
 // What an effect sees of a destructured name: the value itself, or, when the source only ever reads fields of it
@@ -302,6 +306,7 @@ function destructured(type) {
 const seen = (v, fields) => fields ? fields.map(f => v?.[f]) : [v];
 function captured(i, fn) {
   const src = String(fn), w = [];
+  if (!String(i._vnode.type).includes(src)) return 0;   // an effect made by a helper, not written in this component
   for (const [local, prop] of destructured(i._vnode.type)) {
     const uses = [...src.matchAll(new RegExp('(?<![\\w$.])' + local.replace(/\$/g, '\\$') + '(?![\\w$])(\\??\\.([\\w$]+))?', 'g'))];
     if (!uses.length) continue;
@@ -314,8 +319,8 @@ function stale(i, p) {
   const s = i._e && i._e[p];
   if (s && s.w) for (const x of s.w) {
     const now = seen(i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
-    if (x.warned || j < 0) continue;
-    x.warned = 1;
+    if (j < 0 || (s.k ||= new Set()).has(x.prop)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
+    s.k.add(x.prop);
     const used = x.fields ? x.local + '.' + x.fields[j] : x.local, cur = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
     console.warn(`${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${cur} has changed since. Read props.${cur} inside the effect, or add it to the effect's deps.`);
   }
