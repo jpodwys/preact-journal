@@ -21,6 +21,7 @@ export async function resetAll ({ accounts } = {}) {
   await idbClear();
   if(accounts) localStorage.setItem('accounts', JSON.stringify(accounts));
   resetState();
+  app.loaded = true;   // the specs act on an app whose cache has been read; boot (loaded false until loadAccount) has its own specs
 }
 
 // Writes go through the real store (and its watchers). viewEntries is

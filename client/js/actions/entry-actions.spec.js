@@ -73,6 +73,26 @@ describe('entryActions', () => {
       expect(ids(app.entries)).to.deep.equal([1]);
     });
 
+    it('should not write the cached entries back to IndexedDB, but persist the next change', async () => {
+      mockSyncEntries({ entries: [] });   // with a timestamp the boot sync changes nothing, so any put to the cache is the write-back
+      localStorage.setItem('timestamp_1', '5');
+      await idbSet('entries_1', [{ id: 1, date: '2017-01-01', text: 'a' }]);
+      const puts = [], put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) { puts.push(key); return put.apply(this, arguments); };
+      try {
+        app.loaded = false;   // as at boot
+        await loadAccount('1');
+        expect(app.loaded).to.be.true;
+        await settleNetwork();
+        await tick(30);   // a write-back would start a tick after loadAccount resolves
+        expect(puts).to.not.include('entries_1');
+        app.entries = [...app.entries, { id: 2, date: '2018-01-01', text: 'b' }];
+        await eventually(() => expect(puts).to.include('entries_1'));
+      } finally {
+        IDBObjectStore.prototype.put = put;
+      }
+    });
+
     it('should write the extra state in the same update as the entries', async () => {
       mockGetAllEntries();
       await idbSet('entries_1', [{ id: 1, date: '2017-01-01', text: 'a' }]);

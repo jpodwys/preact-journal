@@ -25,6 +25,7 @@ export const initialState = () => {
     accounts,
     userId,
     entries: [],
+    loaded: false,   // true once loadAccount has put the account's cached entries in `entries`; nothing is written to IndexedDB before
     // sort: 'desc',   // sort order is switched off
     filter: '',
     filterText: '',
@@ -88,7 +89,8 @@ watch(app, (key, next, prev) => {
       if (!resetting) localStorage.setItem('accounts', JSON.stringify(next));
       break;
     case 'entries':
-      if (app.userId && !resetting) idbSet('entries_' + app.userId, next);
+      // Not while the cache is still being loaded: that assignment is what IndexedDB already holds, and writing it back is a 1.5 MB structured clone at every boot.
+      if (app.userId && app.loaded && !resetting) idbSet('entries_' + app.userId, next);
       break;
     case 'dark':
       localStorage.setItem('dark', !!next);

@@ -42,7 +42,9 @@ const merge = (list, changes) => changes.reduce((entries, c) =>
 // must see before `entries` so the old account's cache is not overwritten. Boot (js/load, before the app is drawn) and every login/switch go through here.
 export function loadAccount (id, extra){
   return get('entries_' + id).then((cached = []) => {
-    set({ ...extra, entries: cached, timestamp: localStorage.getItem('timestamp_' + id) || undefined });
+    // `loaded` goes false first and true after `entries`, so the persistence watcher skips this one write, which would only put back what was just read.
+    set({ loaded: false, ...extra, entries: cached, timestamp: localStorage.getItem('timestamp_' + id) || undefined });
+    app.loaded = true;
     getEntries();   // re-sends what the cache holds unsent
   });
 };

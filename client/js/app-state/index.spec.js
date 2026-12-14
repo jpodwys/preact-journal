@@ -15,6 +15,7 @@ describe('appState', () => {
   const login = (id = 42, username = 'testuser') => {
     saveAccounts([{ id, username, active: true }]);
     resetState();
+    app.loaded = true;   // as if the cache had been read: the entries watcher writes only then
   };
 
   beforeEach(async () => {
@@ -44,6 +45,7 @@ describe('appState', () => {
         accounts: [],
         userId: '',
         entries: [],
+        loaded: false,
         // sort: 'desc',   // sort order is switched off
         filter: '',
         filterText: '',
@@ -144,9 +146,11 @@ describe('appState', () => {
       expect(await get('entries_42')).to.deep.equal(cached);
     });
 
-    it('should persist entries again after a reset', async () => {
+    it('should persist entries again once the cache has been loaded after a reset', async () => {
       login();
       resetState();
+      expect(app.loaded).to.be.false;   // a reset is back to before the cache was read
+      app.loaded = true;
       app.entries = [{ id: 2, date: '2024-01-02', text: 'after' }];
       expect(await get('entries_42')).to.deep.equal([{ id: 2, date: '2024-01-02', text: 'after' }]);
     });
@@ -265,6 +269,15 @@ describe('appState', () => {
       const entries = [{ id: 1, date: '2017-01-01', text: 'a' }, { id: 2, date: '2018-01-01', text: 'b' }];
       app.entries = entries;
       expect(await get('entries_42')).to.deep.equal(entries);
+    });
+
+    it('should not persist entries before the cache has been loaded', async () => {
+      login();
+      app.loaded = false;
+      app.entries = [{ id: 1, date: '2017-01-01', text: 'a' }];
+      app.loaded = true;   // the read is done: later changes are persisted
+      await new Promise(r => setTimeout(r, 20));
+      expect(await get('entries_42')).to.be.undefined;
     });
 
     it('should not persist entries when logged out', async () => {
