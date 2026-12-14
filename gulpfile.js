@@ -5,7 +5,7 @@ var cleanCSS = require('gulp-clean-css');
 var inlinesource = require('gulp-inline-source');
 var htmlmin = require('gulp-htmlmin');
 var esbuild = require('esbuild');
-var { esbuildOptions, terserOptions, classNamePattern, shortenClasses } = require('./build-options');
+var { esbuildOptions, terserOptions, classNamePattern, shortenClasses, shortenNames } = require('./build-options');
 var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
@@ -107,6 +107,12 @@ function renameClasses(cb) {
   cb();
 }
 
+// Icon names and element keys (build-options.js SHORT_NAMES).
+function shortNames(cb) {
+  fs.writeFileSync('./dist/bundle.js', shortenNames(fs.readFileSync('./dist/bundle.js', 'utf8'), true));
+  cb();
+}
+
 // A second CSS pass, after the class names are short. It rewrites values to shorter equivalents (rgba(0,0,0,.06) to #0000000f,
 // calc() folded, keyframe `from` to `0%`) and writes each rule's declarations in one fixed order, which gives brotli more to
 // match: about 29 B of the served page. No rule here repeats a property or depends on declaration order.
@@ -165,6 +171,7 @@ function build(cb) {
     gulp.parallel(scripts, sw, manifest, images),
     gulp.parallel(styles, compress),
     renameClasses,
+    shortNames,
     optimizeCss,
     inline,
     cspHash,

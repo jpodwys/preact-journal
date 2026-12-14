@@ -277,4 +277,35 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
       assert.deepEqual(s.csp, [], 'no CSP violations offline either:\n' + fmt(s.csp));
     });
   });
+
+  // The build shortens icon names (build-options.js SHORT_NAMES). A name shortened where it is used but not in the icon
+  // table, or the other way round, draws an empty icon: every icon on every screen must have its path.
+  test('6. every icon on every screen is drawn', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      const drawn = async (where, ready) => {
+        await s.waitFor(ready, { label: where });
+        const icons = await s.evaluate(`Array.from(document.querySelectorAll('svg'), e => [e.getAttribute('icon'), e.querySelector('path').getAttribute('d')])`);
+        assert.ok(icons.length, 'icons on ' + where);
+        assert.deepEqual(icons.filter(([, d]) => !d).map(([name]) => name), [], 'icons without a path on ' + where);
+      };
+      const has = selector => `!!document.querySelector('${selector}')`;
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load' });
+      await seed(s, [{ ...ENTRIES[0], favorited: true }, ENTRIES[1]]);
+
+      await s.goto('/entries');
+      await drawn('the list', has('a[href="/entry/5"]'));
+      await s.click('[aria-label="Menu"]');
+      await drawn('the menu', has('[aria-label="Menu"]') + ` && document.body.innerText.includes('Logout')`);
+      await s.goto('/entry/5');
+      await drawn('a favorited entry', has('[aria-label="Delete entry"]'));
+      await s.goto('/entry/6');
+      await drawn('an entry that is not', has('[aria-label="Delete entry"]'));
+      await s.goto('/search');
+      await drawn('search', has('#fi'));
+      await s.click('[aria-label="Toggle favorites filter"]');
+      await drawn('search, favorites', has('a[href="/entry/5"]'));
+      assertClean(s);
+    });
+  });
 });
