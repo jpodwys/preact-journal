@@ -1,4 +1,4 @@
-// How the production JavaScript is built. gulpfile.js and the production-shaped test builds (test/esbuild-options.js,
+// How the production JavaScript is built. gulpfile.js and the production-shaped test builds (test/build.js,
 // test/minify-like-production.js) both read it, so a flag or transform changed here is changed in the tests too.
 var browserslist = require('browserslist');
 

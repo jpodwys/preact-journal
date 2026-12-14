@@ -18,12 +18,12 @@ describe('api', () => {
   }
 
   beforeEach(async () => {
-    fetchMock.restore();
-    fetchMock.get('api-200', { hello: 'world' });
-    fetchMock.get('api-204', 204);
-    fetchMock.post('api-post-204', 204);
-    fetchMock.get('api-401', 401);
-    fetchMock.get('api-500', 500);
+    fetchMock.removeRoutes().clearHistory();
+    fetchMock.get('/api-200', { hello: 'world' });
+    fetchMock.get('/api-204', 204);
+    fetchMock.post('/api-post-204', 204);
+    fetchMock.get('/api-401', 401);
+    fetchMock.get('/api-500', 500);
     localStorage.clear();
     await idbClear();
     resetState();
@@ -31,9 +31,9 @@ describe('api', () => {
   });
 
   afterEach(async () => {
-    await fetchMock.flush();
+    await fetchMock.callHistory.flush();
     await wait();
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     resetState();
@@ -41,13 +41,13 @@ describe('api', () => {
   });
 
   it('should make a GET and resolve with the parsed JSON', async () => {
-    const data = await api('api-200');
+    const data = await api('/api-200');
     expect(data.hello).to.equal('world');
   });
 
   it('should set the default JSON headers on every request, and leave credentials at fetch\'s same-origin default', async () => {
-    await api('api-200');
-    const options = fetchMock.lastOptions();
+    await api('/api-200');
+    const options = fetchMock.callHistory.lastCall().args[1];
     expect(options.credentials).to.be.undefined;
     expect(new Request('/api/entries').credentials).to.equal('same-origin');   // what fetch uses when none is given
     expect(options.headers['Content-Type']).to.equal('application/json');
@@ -59,18 +59,18 @@ describe('api', () => {
 
   it('should send the active userId as X-User-Id', async () => {
     activate([{ id: 42, username: 'test', active: true }]);
-    await api('api-200');
-    expect(fetchMock.lastOptions().headers['X-User-Id']).to.equal('42');
+    await api('/api-200');
+    expect(fetchMock.callHistory.lastCall().args[1].headers['X-User-Id']).to.equal('42');
   });
 
   it('should leave data undefined on a 204', async () => {
-    const data = await api('api-204');
+    const data = await api('/api-204');
     expect(data).to.be.undefined;
   });
 
   it('should JSON-stringify request bodies', async () => {
-    await api('api-post-204', { method: 'POST', body: { a: 'a' } });
-    const options = fetchMock.lastOptions();
+    await api('/api-post-204', { method: 'POST', body: { a: 'a' } });
+    const options = fetchMock.callHistory.lastCall().args[1];
     expect(typeof options.body).to.equal('string');
     expect(JSON.parse(options.body).a).to.equal('a');
   });
@@ -79,7 +79,7 @@ describe('api', () => {
     activate([{ id: 42, username: 'test', active: true }]);
     expect(app.userId).to.be.ok;
 
-    await api('api-401').catch(() => {});
+    await api('/api-401').catch(() => {});
 
     expect(getAccounts()).to.deep.equal([{ id: 42, username: 'test', active: false, expired: true }]);
     expect(app.userId).to.equal('');
@@ -94,7 +94,7 @@ describe('api', () => {
       { id: 7, username: 'other', active: false }
     ]);
 
-    await api('api-401').catch(() => {});
+    await api('/api-401').catch(() => {});
     await wait(); // switchAccount reads IndexedDB before writing the store
 
     const accounts = getAccounts();
@@ -107,14 +107,14 @@ describe('api', () => {
 
   it('should re-throw the error after handling 401', async () => {
     activate([{ id: 42, username: 'test', active: true }]);
-    const err = await api('api-401').then(() => null, e => e);
+    const err = await api('/api-401').then(() => null, e => e);
     expect(err.status).to.equal(401);
   });
 
   it('should not expire the session on non-401 errors', async () => {
     const accounts = [{ id: 42, username: 'test', active: true }];
     activate(accounts);
-    const err = await api('api-500').then(() => null, e => e);
+    const err = await api('/api-500').then(() => null, e => e);
     expect(err.status).to.equal(500);
     expect(getAccounts()).to.deep.equal(accounts);
     expect(app.userId).to.be.ok;
@@ -123,8 +123,8 @@ describe('api', () => {
   it('should do nothing on a 401 when no active account exists (empty userId)', async () => {
     const accounts = [{ id: 42, username: 'test', active: false }];
     activate(accounts);
-    await api('api-401').catch(() => {});
-    expect(fetchMock.lastOptions().headers['X-User-Id']).to.be.undefined;
+    await api('/api-401').catch(() => {});
+    expect(fetchMock.callHistory.lastCall().args[1].headers['X-User-Id']).to.be.undefined;
     expect(getAccounts()).to.deep.equal(accounts);
     expect(location.pathname).to.equal('/entries');
   });
@@ -134,7 +134,7 @@ describe('api', () => {
     const accounts = [{ id: 42, username: 'test', active: true }];
     activate(accounts);
     app.userId = '7';
-    await api('api-401').catch(() => {});
+    await api('/api-401').catch(() => {});
     expect(getAccounts()).to.deep.equal(accounts);
     expect(app.userId).to.equal('7');
     expect(location.pathname).to.equal('/entries');

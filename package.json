@@ -12,10 +12,10 @@
     "build": "gulp build",
     "serve": "gulp serve",
     "go": "npm run build && npm run serve",
-    "test": "karma start test/karma.conf.js --single-run",
-    "test:prod": "node test/build-prod-tests.js && karma start test/karma.prod.conf.js --single-run",
-    "test:boot": "BOOT_SCENARIO=in karma start test/karma.boot.conf.js --single-run && BOOT_SCENARIO=out karma start test/karma.boot.conf.js --single-run && BOOT_SCENARIO=new karma start test/karma.boot.conf.js --single-run",
-    "test:boot-prod": "node test/run-boot-prod.js",
+    "test": "node test/run.js specs dev",
+    "test:prod": "node test/run.js specs prod",
+    "test:boot": "node test/run.js boot dev",
+    "test:boot-prod": "node test/run.js boot prod",
     "test:server": "node --test test/server/*.spec.js",
     "test:artifact": "node test/run-artifact.js",
     "test:kyvo": "cd client/packages/kyvo/test && node build.js && karma start karma.conf.js && PROD=1 node build.js && karma start karma.conf.js && PROD=1 MANGLE=1 node build.js && karma start karma.conf.js",
@@ -57,24 +57,17 @@
     "shrink-ray": "https://github.com/jpodwys/shrink-ray#master"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
-    "@babel/plugin-transform-react-jsx": "^7.28.6",
-    "@babel/preset-env": "^7.29.0",
-    "babel-loader": "^8.4.1",
     "chai": "^4.1.2",
-    "fetch-mock": "^7.0.0-alpha.6",
-    "istanbul-instrumenter-loader": "^3.0.1",
+    "fetch-mock": "^12.6.0",
     "karma": "^4.0.1",
     "karma-chai": "^0.1.0",
     "karma-chrome-launcher": "^2.2.0",
-    "karma-coverage-istanbul-reporter": "^2.0.4",
     "karma-mocha": "^1.3.0",
     "karma-mocha-reporter": "^2.2.5",
     "karma-sinon": "^1.0.5",
-    "karma-webpack": "^3.0.5",
     "mocha": "^5.2.0",
     "sinon": "^6.2.0",
-    "webpack": "^3.6.0"
+    "terser": "^5.51.4"
   },
   "engines": {
     "node": "20.x"

@@ -7,7 +7,7 @@ describe('globalActions', () => {
   preserveLocation();
 
   beforeEach(() => resetAll());
-  afterEach(() => fetchMock.restore());
+  afterEach(() => fetchMock.removeRoutes().clearHistory());
 
   describe('toggleDarkMode', () => {
     afterEach(() => document.body.classList.remove('dark'));

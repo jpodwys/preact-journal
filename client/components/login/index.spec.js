@@ -23,7 +23,7 @@ describe('login', () => {
     if(env) env.cleanup();
     env = null;
     await networkIdle();
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     history.replaceState(null, null, originalPathname);
@@ -41,8 +41,8 @@ describe('login', () => {
     // submit the form directly to express the user's intent.
     fireEvent.submit(env.getByRole('form'));
 
-    expect(fetchMock.called('/api/user/login')).to.be.true;
-    expect(fetchMock.lastOptions('/api/user/login').method).to.equal('POST');
+    expect(fetchMock.callHistory.called('/api/user/login')).to.be.true;
+    expect(fetchMock.callHistory.lastCall('/api/user/login').args[1].method).to.equal('POST');
     expect(lastBody('/api/user/login')).to.deep.equal({ username: 'alice', password: 'pass1' });
   });
 

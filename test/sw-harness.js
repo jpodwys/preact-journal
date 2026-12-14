@@ -1,5 +1,5 @@
-// Loads sw.js source (injected at build time by webpack DefinePlugin in
-// test/karma.conf.js) into a sandbox so we can drive its registered
+// Loads sw.js source (injected at build time as SW_SOURCE by
+// test/build.js) into a sandbox so we can drive its registered
 // handlers with synthetic events. Production sw.js is unchanged — we run
 // the actual file through `new Function(...)` with our own `self`,
 // `caches`, and `fetch` stubs.

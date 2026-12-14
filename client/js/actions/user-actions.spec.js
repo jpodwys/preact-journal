@@ -18,7 +18,7 @@ describe('userActions', () => {
 
   preserveLocation();
   beforeEach(() => resetAll());
-  afterEach(() => fetchMock.restore());
+  afterEach(() => fetchMock.removeRoutes().clearHistory());
 
   describe('login', () => {
 
@@ -42,7 +42,7 @@ describe('userActions', () => {
       // what the old `.set` callback did: fetch entries and route
       expect(location.pathname).to.equal('/entries');
       await settleNetwork();
-      expect(fetchMock.called('/api/entries')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entries')).to.be.true;
       expect(app.timestamp).to.equal(1);
     });
 
@@ -188,7 +188,7 @@ describe('userActions', () => {
       expect(app.entries.map(e => e.id)).to.deep.equal([22]);
       // the account's stored timestamp was loaded, so getEntries syncs from it
       await settleNetwork();
-      expect(fetchMock.lastUrl()).to.equal('/api/entries/sync/1234');
+      expect(fetchMock.callHistory.lastCall().args[0]).to.equal('/api/entries/sync/1234');
       expect(app.timestamp).to.equal(4321);
     });
 

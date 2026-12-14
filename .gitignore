@@ -4,9 +4,7 @@ coverage
 .env
 *.log
 .DS_Store
+.test-artifact
+test/.build/
 .test-build
 .test-build-boot
-.test-artifact
-test/.prod/
-test/.prod-boot/
-test/.entry-*.js

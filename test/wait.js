@@ -24,7 +24,7 @@ export async function waitFor (callback, { timeout = 1000, interval = 10 } = {})
 // For assertions about what is true AFTER a request finished, when polling would already pass before it did
 // (an optimistic write, or "nothing happened").
 export async function networkIdle () {
-  await fetchMock.flush(true);
+  await fetchMock.callHistory.flush(true);
   await sleep(10);
 }
 

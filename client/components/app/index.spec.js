@@ -18,7 +18,7 @@ import {
 } from '../../../test/api-mocks';
 
 // Was a request with this method sent to any URL?
-const sent = method => fetchMock.calls().some(([, options]) => options && options.method === method);
+const sent = method => fetchMock.callHistory.calls().some(({ args: [, options] }) => options && options.method === method);
 
 // Resolves once history.back() has landed.
 const goBack = () => new Promise(r => {
@@ -30,7 +30,7 @@ describe('App — integration journeys', () => {
   let env;
 
   beforeEach(async () => {
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     history.replaceState(null, null, '/entries');
@@ -40,7 +40,7 @@ describe('App — integration journeys', () => {
   afterEach(async () => {
     if(env) env.cleanup();
     env = null;
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     history.replaceState(null, '', '/');
@@ -93,7 +93,7 @@ describe('App — integration journeys', () => {
         await click('a[href="/entry/new"]');
         await typeEntry('first entry');
 
-        await waitFor(() => expect(fetchMock.called('/api/entry', 'POST'), 'POST fired').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry', { method: 'post' }), 'POST fired').to.be.true);
         expect(lastBody('/api/entry').text).to.equal('first entry');
         await networkIdle(); // the response gives the entry its server id
 
@@ -113,7 +113,7 @@ describe('App — integration journeys', () => {
         await click('a[href="/entry/new"]');
         await typeEntry('first entry');
         // The POST goes out after the 500ms debounce, which is longer than the 450ms animation window.
-        await waitFor(() => expect(fetchMock.called('/api/entry', 'POST')).to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry', { method: 'post' })).to.be.true);
         await networkIdle();
 
         await goBack();
@@ -160,7 +160,7 @@ describe('App — integration journeys', () => {
 
         await bootApp();
 
-        await waitFor(() => expect(fetchMock.called('/api/entry', 'POST'), 'queued POST replayed').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry', { method: 'post' }), 'queued POST replayed').to.be.true);
         const body = lastBody('/api/entry');
         expect(body.text).to.equal('queued offline');
         expect(body.date).to.equal('2024-01-01');
@@ -181,7 +181,7 @@ describe('App — integration journeys', () => {
         await click('a[href="/entry/5"]');
         await typeEntry('edited online');
 
-        await waitFor(() => expect(fetchMock.called('/api/entry/5', 'PATCH'), 'PATCH fired').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'patch' }), 'PATCH fired').to.be.true);
         expect(lastBody('/api/entry/5').text).to.equal('edited online');
       });
 
@@ -198,7 +198,7 @@ describe('App — integration journeys', () => {
 
         expect(env.host.querySelector('#et'), 'back on the list').to.not.exist;
         // Deliberately not waited for: leaving the screen must already have sent it.
-        expect(fetchMock.called('/api/entry/5', 'PATCH'), 'PATCH fired on the way out').to.be.true;
+        expect(fetchMock.callHistory.called('/api/entry/5', { method: 'patch' }), 'PATCH fired on the way out').to.be.true;
         expect(lastBody('/api/entry/5').text).to.equal('edited then left');
       });
     });
@@ -235,7 +235,7 @@ describe('App — integration journeys', () => {
 
         await bootApp();
 
-        await waitFor(() => expect(fetchMock.called('/api/entry/5', 'PATCH'), 'queued PATCH replayed').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'patch' }), 'queued PATCH replayed').to.be.true);
         expect(lastBody('/api/entry/5').text).to.equal('edited offline');
       });
     });
@@ -256,7 +256,7 @@ describe('App — integration journeys', () => {
         await env.findByText('Delete this entry?'); // the confirm modal
         await clickText('Delete');
 
-        await waitFor(() => expect(fetchMock.called('/api/entry/5', 'DELETE'), 'DELETE fired').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'delete' }), 'DELETE fired').to.be.true);
         await env.findByText("It's empty in here!"); // back on the list
         expect(env.queryByText('will be gone'), 'row gone from list').to.be.null;
       });
@@ -297,7 +297,7 @@ describe('App — integration journeys', () => {
 
         await bootApp();
 
-        await waitFor(() => expect(fetchMock.called('/api/entry/5', 'DELETE'), 'queued DELETE replayed').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'delete' }), 'queued DELETE replayed').to.be.true);
       });
     });
   });
@@ -316,7 +316,7 @@ describe('App — integration journeys', () => {
         await clickHeaderButton('Toggle favorite');
 
         await waitFor(() => expect(within(env.getByRole('banner')).getByRole('button', { name: 'Toggle favorite' }).getAttribute('icon'), 'star is now filled').to.equal('star-filled'));
-        expect(fetchMock.called('/api/entry/5', 'PATCH'), 'PATCH fired').to.be.true;
+        expect(fetchMock.callHistory.called('/api/entry/5', { method: 'patch' }), 'PATCH fired').to.be.true;
         expect(lastBody('/api/entry/5')).to.deep.equal({ favorited: true });
       });
     });
@@ -349,7 +349,7 @@ describe('App — integration journeys', () => {
         mockUpdateEntry(5);
 
         await bootApp();
-        await waitFor(() => expect(fetchMock.called('/api/entry/5', 'PATCH'), 'queued PATCH replayed').to.be.true);
+        await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'patch' }), 'queued PATCH replayed').to.be.true);
 
         // syncClientEntries routes a non-new, non-deleted needsSync entry
         // through putEntry, which PATCHes the whole entry as the body.
@@ -407,7 +407,7 @@ describe('App — integration journeys', () => {
       // login → loginSuccess → activateAccount → IDB get → getEntries → render
       await env.findBySelector('a[href="/entry/11"]');
 
-      expect(fetchMock.called('/api/user/login', 'POST')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/user/login', { method: 'post' })).to.be.true;
 
       const accounts = JSON.parse(localStorage.getItem('accounts'));
       expect(accounts).to.have.length(1);
@@ -463,7 +463,7 @@ describe('App — integration journeys', () => {
       await logOut();
 
       await env.findByText('Login');
-      expect(fetchMock.called('/api/user/logout', 'POST'), 'logout POST fired').to.be.true;
+      expect(fetchMock.callHistory.called('/api/user/logout', { method: 'post' }), 'logout POST fired').to.be.true;
       expect(location.pathname).to.equal('/');
       expect(storedAccounts()).to.have.length(0);
     });

@@ -357,13 +357,13 @@ describe('appState', () => {
   // calls the boot action instead of fire('boot'); assert the store it fills.
   describe('boot hydration from IndexedDB (js/load)', () => {
     beforeEach(() => {
-      fetchMock.restore();
+      fetchMock.removeRoutes().clearHistory();
       mockGetAllEntries({ entries: [] });
     });
 
     afterEach(async () => {
-      await fetchMock.flush();
-      fetchMock.restore();
+      await fetchMock.callHistory.flush();
+      fetchMock.removeRoutes().clearHistory();
     });
 
     it('loads the entries stored in IDB for the active account into the store', async () => {
@@ -376,7 +376,7 @@ describe('appState', () => {
 
       expect(app.entries).to.deep.equal(stored);
       expect(viewEntries().map(e => e.text)).to.deep.equal(['first']);
-      expect(fetchMock.called('/api/entries')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entries')).to.be.true;
     });
 
     it('boots with an empty array when IDB has nothing for the active account', async () => {
@@ -387,7 +387,7 @@ describe('appState', () => {
 
       expect(app.entries).to.deep.equal([]);
       // boot ran: with no timestamp it fetches everything from the server
-      expect(fetchMock.called('/api/entries')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entries')).to.be.true;
     });
 
     it('resolves a deep link to an entry once the cached entries are in', async () => {
@@ -412,7 +412,7 @@ describe('appState', () => {
       app.entries = [{ id: 9, date: '2024-01-01', text: 'untouched' }];
       await loadEntries();
       expect(app.entries.map(e => e.text)).to.deep.equal(['untouched']);
-      expect(fetchMock.called()).to.be.false;
+      expect(fetchMock.callHistory.called()).to.be.false;
     });
   });
 });

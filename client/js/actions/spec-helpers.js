@@ -16,7 +16,7 @@ export async function resetAll ({ accounts } = {}) {
   // Let the previous test's in-flight responses land first, so a late
   // handler cannot write into this test's fresh state.
   await networkIdle();
-  fetchMock.restore();
+  fetchMock.removeRoutes().clearHistory();
   localStorage.clear();
   await idbClear();
   if(accounts) localStorage.setItem('accounts', JSON.stringify(accounts));

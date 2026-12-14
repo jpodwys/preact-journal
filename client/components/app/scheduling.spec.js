@@ -22,7 +22,7 @@ describe('App scheduling (one rAF render per tick)', () => {
   ];
 
   beforeEach(async () => {
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     mockUnmatchedFail();
     localStorage.clear();
     await idbClear();
@@ -38,7 +38,7 @@ describe('App scheduling (one rAF render per tick)', () => {
     env.cleanup();
     env = null;
     await nextRender();
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     history.replaceState(null, null, '/');
