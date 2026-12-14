@@ -16,12 +16,12 @@ describe('dialog-wrapper', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
   });
   afterEach(async () => {
     if(env) env.cleanup();
     env = null;
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
     history.replaceState(null, '', '/');
@@ -126,7 +126,7 @@ describe('dialog-wrapper', () => {
       await waitFor(() => expect(app.userId).to.equal('2'));
       expect(app.accounts.find(a => a.active).username).to.equal('other');
       expect(location.pathname).to.equal('/entries');
-      expect(fetchMock.called('/api/entries')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entries')).to.be.true;
     });
 
     it('switches to the account that exists now when another tab has replaced the one this tab knew', async () => {
@@ -289,8 +289,8 @@ describe('dialog-wrapper', () => {
       });
       fireEvent.click(env.getByText('Delete'));
 
-      expect(fetchMock.called('/api/entry/5')).to.be.true;
-      expect(fetchMock.lastOptions('/api/entry/5').method).to.equal('DELETE');
+      expect(fetchMock.callHistory.called('/api/entry/5')).to.be.true;
+      expect(fetchMock.callHistory.lastCall('/api/entry/5').args[1].method).to.equal('DELETE');
       expect(selected()[0]).to.be.undefined;
       expect(app.entries[0]).to.include({ id: 5, deleted: true, needsSync: true });
       expect(location.pathname).to.equal('/entries');
@@ -319,7 +319,7 @@ describe('dialog-wrapper', () => {
       mockLogout();
       env = mountDialog({ state: { dialogMode: 'modal:logout' } });
       fireEvent.click(env.getByText('Logout'));
-      expect(fetchMock.called('/api/user/logout')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/user/logout')).to.be.true;
 
       await waitForElementToBeRemoved(() => env.queryByText('Logout?'));
       await waitFor(() => {

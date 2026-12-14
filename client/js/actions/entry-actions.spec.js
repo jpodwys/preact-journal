@@ -35,7 +35,7 @@ describe('entryActions', () => {
 
   // Logged in as user '1' with no timestamp and no entries.
   beforeEach(() => resetAll({ accounts: [ACCOUNT_1] }));
-  afterEach(() => fetchMock.restore());
+  afterEach(() => fetchMock.removeRoutes().clearHistory());
 
   // Switch accounts mid-request: the response's userId ('1', read from the
   // active account when the request went out) no longer matches the store.
@@ -148,7 +148,7 @@ describe('entryActions', () => {
       seed({ timestamp: 1234, entries: [ { id: 0, date: '2019-01-01', text: 'x' }, { id: 1, date: '2015-01-01', text: 'y' } ] });
       getEntries();
       await settleNetwork();
-      expect(fetchMock.lastUrl()).to.equal('/api/entries/sync/1234');
+      expect(fetchMock.callHistory.lastCall().args[0]).to.equal('/api/entries/sync/1234');
       // The store keeps arrival order (a new entry is unshifted); the view sorts for display.
       expect(ids(app.entries)).to.deep.equal([2, 1]);
       expect(ids(viewEntries())).to.deep.equal([1, 2]);
@@ -217,7 +217,7 @@ describe('entryActions', () => {
 
       expect(lastBody('/api/entry')).to.deep.equal({ date: '2018-01-01', text: 'bogus' });
       expect(lastBody('/api/entry/1')).to.include({ id: 1, text: 'what' });
-      expect(fetchMock.called('/api/entry/2')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entry/2')).to.be.true;
 
       expect(app.entries.length).to.equal(2);
       expect(app.entries[0].id).to.equal(3);
@@ -245,7 +245,7 @@ describe('entryActions', () => {
       expect(app.dialogMode).to.equal('menu');
 
       await settleNetwork();
-      expect(fetchMock.called('/api/entry/2')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entry/2')).to.be.true;
       expect(ids(app.entries)).to.deep.equal([1]);
       expect(selected()[0]).to.equal(open);
     });
@@ -297,7 +297,7 @@ describe('entryActions', () => {
       expect(selected()[0]).to.equal(before.entry);
       expect(app.entries).to.equal(before.entries);
       await settleNetwork();
-      expect(fetchMock.called()).to.be.false;
+      expect(fetchMock.callHistory.called()).to.be.false;
     });
 
     it('should mark postPending and make no network call if !clientSync && postPending', async () => {
@@ -309,7 +309,7 @@ describe('entryActions', () => {
       expect(app.entries[0].postPending).to.be.true;
       expect(app.entries[0].text).to.equal('more');
       await settleNetwork();
-      expect(fetchMock.called()).to.be.false;
+      expect(fetchMock.callHistory.called()).to.be.false;
       expect(app.entries[0].id).to.equal(0);
     });
 
@@ -346,7 +346,7 @@ describe('entryActions', () => {
       expect(app.entries[0].postPending).to.be.true;
 
       await settleNetwork();
-      expect(fetchMock.called('/api/entry')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entry')).to.be.true;
       expect(selected()[0].id).to.equal(1);
       expect(selected()[0].postPending).to.be.undefined;
       expect(selected()[0].newEntry).to.be.undefined;
@@ -435,7 +435,7 @@ describe('entryActions', () => {
       updateEntry(0, 'date', selected()[0].date);
       expect(app.entries).to.equal(before);
       await settleNetwork();
-      expect(fetchMock.called()).to.be.false;
+      expect(fetchMock.callHistory.called()).to.be.false;
     });
 
     it('should set entry.date, mark the entry for sync, and remove needsSync when the network call succeeds', async () => {
@@ -564,7 +564,7 @@ describe('entryActions', () => {
       expect(location.pathname).to.equal('/entries');
 
       await settleNetwork();
-      expect(fetchMock.called('/api/entry/0')).to.be.true;
+      expect(fetchMock.callHistory.called('/api/entry/0')).to.be.true;
       expect(app.entries.length).to.equal(0);
     });
 

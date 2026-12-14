@@ -6,7 +6,7 @@
 //   ARTIFACT_CLIENT=/abs/path/to/client node test/artifact/build-artifact.js
 //
 // Layout produced (git-ignored by convention, regenerated every run):
-//   <app>/.test-artifact/{gulpfile.js,build-options.js,package.json,.babelrc?,client/,node_modules -> repo node_modules,dist/}
+//   <app>/.test-artifact/{gulpfile.js,build-options.js,package.json,client/,node_modules -> repo node_modules,dist/}
 // Never touches the repo's own dist/. Exports { build, ARTIFACT_ROOT, DIST }.
 const fs = require('fs');
 const path = require('path');
@@ -45,11 +45,9 @@ function build () {
   fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
   fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   // Read-only sources from the repo root; we only copy them.
-  // The gulpfile is this app's own (it defines __DEV__ as false); package.json/.babelrc come from the repo.
+  // The gulpfile is this app's own (it defines __DEV__ as false); package.json comes from the repo.
   for(const f of ['gulpfile.js', 'build-options.js']) fs.copyFileSync(path.join(APP, f), path.join(ARTIFACT_ROOT, f));
-  for(const f of ['package.json', '.babelrc']) {
-    if(fs.existsSync(path.join(repo, f))) fs.copyFileSync(path.join(repo, f), path.join(ARTIFACT_ROOT, f));
-  }
+  fs.copyFileSync(path.join(repo, 'package.json'), path.join(ARTIFACT_ROOT, 'package.json'));
   copyTree(clientSrc, path.join(ARTIFACT_ROOT, 'client'));
   fs.symlinkSync(path.join(repo, 'node_modules'), path.join(ARTIFACT_ROOT, 'node_modules'), 'dir');
 

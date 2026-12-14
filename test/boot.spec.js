@@ -1,3 +1,4 @@
+import './fetch-setup';
 import fetchMock from 'fetch-mock';
 import { clear as idbClear, get as idbGet, set as idbSet } from 'idb-keyval';
 import { fireEvent, getByText, queryByText, getByRole, queryByRole, findByText, findBySelector, within, networkIdle, sleep } from './mount';
@@ -8,9 +9,7 @@ import { mockSyncEntries, mockUnmatchedFail } from './api-mocks';
 // Real bootstrap smoke test: imports the shipped entry (client/js/index.js),
 // which renders <App/> into document.body on import.
 // One scenario per page run (the entry executes once per page):
-//   BOOT_SCENARIO=in  npx karma start test/karma.boot.conf.js --single-run
-//   BOOT_SCENARIO=out npx karma start test/karma.boot.conf.js --single-run
-//   BOOT_SCENARIO=new npx karma start test/karma.boot.conf.js --single-run
+//   node test/run.js boot dev|prod   runs all three: in, out, new
 const scenario = (window.__karma__.config.args || [])[0] || 'in';
 const body = () => document.body;
 
@@ -18,8 +17,7 @@ describe('bootstrap (client/js/index.js) — ' + scenario, () => {
   let registerStub, errors, bodyBefore, restoreConsole, onError, onRejection;
 
   beforeEach(async () => {
-    fetchMock.restore();
-    fetchMock.config.overwriteRoutes = true;
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
 
@@ -51,7 +49,7 @@ describe('bootstrap (client/js/index.js) — ' + scenario, () => {
     document.body.className = '';
     document.body.onscroll = null;
     history.replaceState(null, '', '/context.html');
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
     await idbClear();
   });
@@ -89,7 +87,7 @@ describe('bootstrap (client/js/index.js) — ' + scenario, () => {
       expect(getByText(body(), 'first boot entry'), 'entry text shown').to.exist;
 
       await networkIdle();
-      expect(fetchMock.calls('unmatched'), 'no unexpected network calls').to.have.length(0);
+      expect(fetchMock.callHistory.calls('unmatched'), 'no unexpected network calls').to.have.length(0);
       expect(errors, 'no errors recorded').to.deep.equal([]);
     });
   } else if(scenario === 'new') {
@@ -141,7 +139,7 @@ describe('bootstrap (client/js/index.js) — ' + scenario, () => {
 
       expect(registerStub.callCount, 'register calls').to.equal(1);
       expect(registerStub.firstCall.args[0]).to.equal('/sw.js');
-      expect(fetchMock.calls('unmatched'), 'no network calls').to.have.length(0);
+      expect(fetchMock.callHistory.calls('unmatched'), 'no network calls').to.have.length(0);
       expect(errors, 'no errors recorded').to.deep.equal([]);
     });
   }

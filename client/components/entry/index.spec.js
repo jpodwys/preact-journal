@@ -15,7 +15,7 @@ describe('entry', () => {
     env = null;
     if(clock) clock.restore();
     clock = null;
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     history.replaceState(null, '', '/');
   });
 
@@ -282,7 +282,7 @@ describe('entry', () => {
       mockUpdateEntry(77);
       env = mountEntry({ view: '/new', entry: fresh() });
       enter($et(), 'Hello');
-      await waitFor(() => expect(fetchMock.calls('/api/entry').length).to.equal(1), { timeout: 1500 });
+      await waitFor(() => expect(fetchMock.callHistory.calls('/api/entry').length).to.equal(1), { timeout: 1500 });
       enter($et(), 'Hello world');
       answer(77);
       await waitFor(() => expect(selected()[0].id).to.equal(77));
@@ -314,7 +314,7 @@ describe('entry', () => {
       enter($et(), 'Hello world');
       app.entryId = other.id;
       await waitFor(() => expect($et().textContent).to.equal('neighbour'));
-      await waitFor(() => expect(fetchMock.calls('/api/entry').length).to.equal(1), { timeout: 1500 });
+      await waitFor(() => expect(fetchMock.callHistory.calls('/api/entry').length).to.equal(1), { timeout: 1500 });
       expect(lastBody('/api/entry')).to.deep.equal({ date: '2024-12-25', text: 'Hello world' });
       await waitFor(() => expect(app.entries.find(e => e.id === 77).text).to.equal('Hello world'));
     });
@@ -332,11 +332,11 @@ describe('entry', () => {
       fireEvent.input($et());
 
       clock.tick(499);
-      expect(fetchMock.called('/api/entry/5')).to.be.false;
+      expect(fetchMock.callHistory.called('/api/entry/5')).to.be.false;
       clock.tick(1);
 
-      expect(fetchMock.calls('/api/entry/5').length).to.equal(1);
-      expect(fetchMock.lastOptions('/api/entry/5').method).to.equal('PATCH');
+      expect(fetchMock.callHistory.calls('/api/entry/5').length).to.equal(1);
+      expect(fetchMock.callHistory.lastCall('/api/entry/5').args[1].method).to.equal('PATCH');
       expect(lastBody('/api/entry/5')).to.deep.equal({ text: 'edited text' });
       expect(selected()[0]).to.include({ id: 5, text: 'edited text', needsSync: true });
       expect(app.entries[0].text).to.equal('edited text');
@@ -353,7 +353,7 @@ describe('entry', () => {
       fireEvent.input($ed());
       clock.tick(500);
 
-      expect(fetchMock.calls('/api/entry/7').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry/7').length).to.equal(1);
       expect(lastBody('/api/entry/7')).to.deep.equal({ date: '2025-12-31' });
       expect(app.entries[0].date).to.equal('2025-12-31');
     });
@@ -371,7 +371,7 @@ describe('entry', () => {
       type(et, 'abcd'); fireEvent.input(et);
       clock.tick(500);
 
-      expect(fetchMock.calls('/api/entry/5').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry/5').length).to.equal(1);
       expect(lastBody('/api/entry/5')).to.deep.equal({ text: 'abcd' });
     });
 
@@ -385,8 +385,8 @@ describe('entry', () => {
       fireEvent.input($et());
       clock.tick(500);
 
-      expect(fetchMock.calls('/api/entry').length).to.equal(1);
-      expect(fetchMock.lastOptions('/api/entry').method).to.equal('POST');
+      expect(fetchMock.callHistory.calls('/api/entry').length).to.equal(1);
+      expect(fetchMock.callHistory.lastCall('/api/entry').args[1].method).to.equal('POST');
       expect(lastBody('/api/entry')).to.deep.equal({ date: '2024-12-25', text: 'first entry' });
       expect(selected()[0]).to.include({ id: 1000, text: 'first entry', postPending: true });
 
@@ -440,13 +440,13 @@ describe('entry', () => {
       env = mountEntry({ entry, entries: [entry], viewEntries: [entry], entryIndex: 0 });
       type($et(), 'edited');
       fireEvent.input($et());
-      expect(fetchMock.called('/api/entry/5')).to.be.false;   // still debouncing
+      expect(fetchMock.callHistory.called('/api/entry/5')).to.be.false;   // still debouncing
       env.cleanup();
       env = null;
-      expect(fetchMock.calls('/api/entry/5').length).to.equal(1);   // saved on the way out
+      expect(fetchMock.callHistory.calls('/api/entry/5').length).to.equal(1);   // saved on the way out
       expect(lastBody('/api/entry/5')).to.deep.equal({ text: 'edited' });
       clock.tick(500);
-      expect(fetchMock.calls('/api/entry/5').length).to.equal(1);   // and only once
+      expect(fetchMock.callHistory.calls('/api/entry/5').length).to.equal(1);   // and only once
     });
 
     it('leaving a brand-new entry within the debounce window still creates it (DOM read while attached)', () => {
@@ -458,10 +458,10 @@ describe('entry', () => {
       fireEvent.input($et());
       env.cleanup();
       env = null;
-      expect(fetchMock.calls('/api/entry').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry').length).to.equal(1);
       expect(lastBody('/api/entry')).to.deep.equal({ date: '2024-12-25', text: 'typed then left' });
       clock.tick(500);
-      expect(fetchMock.calls('/api/entry').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry').length).to.equal(1);
     });
 
     it('typing in a second entry within the window saves both entries, each on its own timer', async () => {
@@ -476,12 +476,12 @@ describe('entry', () => {
       await waitFor(() => expect($et().textContent).to.equal('two'));
       type($et(), 'two edited');
       fireEvent.input($et());                       // entry 2 gets its own debounce; entry 1's is not replaced
-      expect(fetchMock.called('/api/entry/1')).to.be.false;
-      expect(fetchMock.called('/api/entry/2')).to.be.false;
+      expect(fetchMock.callHistory.called('/api/entry/1')).to.be.false;
+      expect(fetchMock.callHistory.called('/api/entry/2')).to.be.false;
       clock.tick(500);
-      expect(fetchMock.calls('/api/entry/1').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry/1').length).to.equal(1);
       expect(lastBody('/api/entry/1')).to.deep.equal({ text: 'one edited' });
-      expect(fetchMock.calls('/api/entry/2').length).to.equal(1);
+      expect(fetchMock.callHistory.calls('/api/entry/2').length).to.equal(1);
       expect(lastBody('/api/entry/2')).to.deep.equal({ text: 'two edited' });
     });
 
@@ -512,7 +512,7 @@ describe('entry', () => {
 
           append($el(), ' more');
           clock.tick(500);
-          expect(fetchMock.calls('/api/entry/1').length).to.equal(1);
+          expect(fetchMock.callHistory.calls('/api/entry/1').length).to.equal(1);
           expect(lastBody('/api/entry/1')).to.deep.equal({ [property]: before + ' edited more' });
           expect(app.entries[0][property]).to.equal(before + ' edited more');
         });
@@ -562,7 +562,7 @@ describe('entry', () => {
       await waitFor(() => expect($et().textContent).to.equal('two'));
       clock.tick(500);
 
-      expect(fetchMock.called('/api/entry/2')).to.be.false;
+      expect(fetchMock.callHistory.called('/api/entry/2')).to.be.false;
       expect(lastBody('/api/entry/1')).to.deep.equal({ text: 'one edited' });
       expect(app.entries.find(e => e.id === 1).text).to.equal('one edited');
       expect(app.entries.find(e => e.id === 2).text).to.equal('two');

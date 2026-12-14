@@ -2,11 +2,12 @@
 
 Run everything from the repo root; nothing is installed here (tools resolve from the root `node_modules`). Every
 suite runs in headless Chrome with `fetch` mocked at the network layer (`test/api-mocks.js`); none talks to a real
-server or reads `.env`. `npm run test:all` runs all of it.
+server or reads `.env`. The app's browser tests are all built by esbuild (`test/build.js`) and run by `test/run.js` with
+one karma config (`test/karma.conf.js`), in two modes: `dev` and `prod`. `npm run test:all` runs all of it.
 
 | Script | What it proves |
 |---|---|
-| `npm test` | The app's specs (webpack + babel): units, components with real events, and the journeys. |
+| `npm test` | The app's specs (dev build): units, components with real events, and the journeys. |
 | `npm run test:prod` | The same specs, built the way the shipped bundle is (esbuild, terser, class name shortening). |
 | `npm run test:boot` | The real entry point boots, logged in and logged out. |
 | `npm run test:boot-prod` | The same, from the production-built entry. |
@@ -19,6 +20,10 @@ server or reads `.env`. `npm run test:all` runs all of it.
 ## 1. Normal suite
 
     npm test                                  # SPECS=components/entry,js/utils npm test  runs a subset (paths under client/)
+                                              # GREP=<text> npm test  runs the tests whose names match
+
+The dev build is unminified, with `__DEV__` true and in strict mode (so a write to a frozen object throws).
+`test/fetch-setup.js` replaces `window.fetch` with fetch-mock for the whole run: a request no route matches is rejected.
 
 `test/mount.js` is the harness: `mount(vnode, { state })` resets the store (it is a module singleton), merges `state`
 over a fresh initial state and mounts into a detached `div`. `fireEvent` dispatches real events. A spec that asserts a
@@ -75,40 +80,36 @@ Chrome with `--disable-ipc-flooding-protection`.
 
 ## 2. Same specs against a production-shaped build
 
-    npm run test:prod                         # node test/build-prod-tests.js && karma start test/karma.prod.conf.js --single-run
+    npm run test:prod                         # node test/run.js specs prod
 
-Bundles every `client/**/*.spec.js` (except `packages/`) into `test/.prod/` (generated, git-ignored) with the shipped
-JavaScript build: the esbuild options from `build-options.js` (including `_` property mangling), then
-`test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class map comes from a
-real build in `.test-artifact/`, so selectors in the specs are renamed along with the app's.
-Test-only additions: a `Buffer` shim and a `global` define for fetch-mock's bundled whatwg-url, and fetch-mock's global
-polyfills are left out. The esbuild iife output is sloppy-mode, unlike webpack's strict ESM modules.
+The same specs built as the shipped bundle is: the esbuild options from `build-options.js` (including `_` property
+mangling), then `test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class
+map comes from a real build in `.test-artifact/`, so selectors in the specs are renamed along with the app's. Bundles go
+to `test/.build/` (generated, git-ignored). The esbuild iife output is sloppy-mode, as the shipped bundle is.
 CSS and HTML processing are not part of these bundles; `npm run test:artifact` covers the real output.
 
 ## 3. Real bootstrap smoke test (one scenario per page run)
 
-    npm run test:boot                         # BOOT_SCENARIO=in|out karma start test/karma.boot.conf.js --single-run
+    npm run test:boot                         # node test/run.js boot dev
 
 Imports the real entry `client/js/index.js` (which renders into `document.body` on import) with
 `navigator.serviceWorker.register` stubbed. The spec recomputes the store from the seeded storage right before requiring
 the entry (the store singleton is built when the bundle loads, earlier than the seeding; in production it loads once).
 `BOOT_ENTRY=/abs/path.js` swaps the entry module (used to prove the test fails when `render(...)` is removed).
 
-## 4. Real bootstrap smoke test against the MINIFIED entry (esbuild, no webpack)
+## 4. The same against the production build
 
-    npm run test:boot-prod                    # BOOT_ENTRY=/abs/copy-of-index.js for a mutation proof
+    npm run test:boot-prod                    # node test/run.js boot prod
 
-Pieces: `test/esbuild-options.js` and `test/minify-like-production.js` (the shipped build, shared with mode 2), `test/build-boot-prod.js` (bundles the
-unchanged `boot.spec.js` into `test/.prod-boot/`; a small esbuild plugin redirects the spec's `../client/js/index.js` to the
-real entry or `BOOT_ENTRY`), `test/karma.boot-prod.conf.js`. esbuild keeps the `require` lazy, so the 'in' scenario seeds
-state first. `__karma__` is reserved from mangling because the spec reads karma's own `window.__karma__`.
+The `boot.spec.js` of mode 3, built as in mode 2. esbuild keeps the spec's `require` of the entry lazy, so the 'in'
+scenario seeds state first. `__karma__` is reserved from mangling because the spec reads karma's own `window.__karma__`.
 
 ## 5. Built artifact + real CSP + real service worker (Node >= 22, no extra dependencies)
 
     npm run test:artifact                     # build, then run. ARTIFACT_MUTATE=wrong-csp|corrupt-bundle|api-500 for mutation proofs
 
 Requires Node >= 22 (global `WebSocket`) and Chrome (`CHROME_BIN`, else the macOS path, else common Linux paths). The
-artifact is built **in isolation**: a copy of the repo-root `gulpfile.js`, `package.json` and `.babelrc`, a copy of `client/`
+artifact is built **in isolation**: a copy of the repo-root `gulpfile.js`, `build-options.js` and `package.json`, a copy of `client/`
 (without specs) and a symlink to `node_modules` live in `.test-artifact/`, and `gulp build` runs there. So the repo's own
 `dist/` is never touched, and because the build runs from a directory with no `.env`, the gulpfile's `dotenv` loads nothing.
 The result is the exact `gulp build` output for this tree (inlined bundle, CSS, sw.js, manifest, `csp-hash.json`, `.br` files).

@@ -11,7 +11,7 @@ describe('entry-preview', () => {
   afterEach(() => {
     if(env) env.cleanup();
     env = null;
-    fetchMock.restore();
+    fetchMock.removeRoutes().clearHistory();
     localStorage.clear();
   });
 

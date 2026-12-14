@@ -1,9 +1,5 @@
 import fetchMock from 'fetch-mock';
 
-// Allow re-mocking the same URL across tests; fetch-mock@7 alpha's restore()
-// interacts awkwardly with regex matchers otherwise.
-fetchMock.config.overwriteRoutes = true;
-
 // Build the fetch-mock response. <300 returns the body; >=300 returns just
 // the status code (which fetch-mock expands to { status, body: '' }), so
 // xhr's `if(res.status >= 300) throw res` rejects and the action's .catch
@@ -41,11 +37,11 @@ export const mockLogout = ({ httpStatus = 204 } = {}) =>
 // fetch produces in airplane mode. Boot GETs and mutation POST/PATCH/DELETEs
 // all hit the action .catch and leave needsSync set.
 export const mockEntryApiOffline = () =>
-  fetchMock.mock(/\/api\/entr/, { throws: new TypeError('Failed to fetch') });
+  fetchMock.route(/\/api\/entr/, { throws: new TypeError('Failed to fetch') });
 
-export const lastBody = (url) => JSON.parse(fetchMock.lastOptions(url).body);
+export const lastBody = (url) => JSON.parse(fetchMock.callHistory.lastCall(url).args[1].body);
 
 // Boot smoke test: any request that no other helper matched answers 503, so a
-// stray network call is both visible (`fetchMock.calls('unmatched')`) and
+// stray network call is both visible (`fetchMock.callHistory.calls('unmatched')`) and
 // harmless.
 export const mockUnmatchedFail = () => fetchMock.catch(503);
