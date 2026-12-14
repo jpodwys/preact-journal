@@ -161,7 +161,7 @@ async function snapshotDatabase(connectionString){
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: dbName,
-    ssl: { ca: awsCaBundle.ca, rejectUnauthorized: true },
+    ssl: { ca: awsCaBundle.ca, rejectUnauthorized: true, verifyIdentity: true },
     dateStrings: true,
   });
 

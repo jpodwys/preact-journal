@@ -8,13 +8,7 @@ var express = require('express'),
   forceSsl = require('force-ssl-heroku'),
   jwtPrser = require('./server/middleware/jwt-parser'),
   cron = require('./server/cron'),
-  // Can't use shrinkRay any more because it relies on
-  // a brotli library that uses an old version of python
-  // which gyp and therefore heroku don't support.
-  // This means the app's download size is significantly larger.
-  // But this is the price I have to pay for now to get this deployable again.
-  shrinkRay = require('shrink-ray');
-  // compression = require('compression'),
+  compression = require('compression'),
   PORT = process.env.PORT || 3000;
 
 app.disable('x-powered-by');
@@ -24,8 +18,7 @@ app.set('trust proxy', 1);
 app.use(forceSsl);
 app.use(strictTransportSecurity);
 app.use(precompressedStatic('dist'));
-app.use(shrinkRay({ threshold: '1.4kb' }));
-// app.use(compression({ threshold: '1.4kb' }));
+app.use(compression({ threshold: '1.4kb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '50kb' }));
 app.use(bodyParser.json({ limit: '50kb' }));
 app.use(cookieParser());
