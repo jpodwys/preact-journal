@@ -22,9 +22,16 @@ function handleRoute (view, url) {
     case '/entries':  // Fallthrough
     case '/search':   handleEntriesView();  break;
     case '/entry':    // Fallthrough
-    case '/new':      { const id = url.substr(url.lastIndexOf('/') + 1); if(id === 'new') newEntry(); else app.entryId = parseInt(id); } break;
+    case '/new':      handleEntryView(url); break;
     default:          route('/', true);     break;
   }
+};
+
+// The last path segment is an entry's id, or `new`.
+function handleEntryView (url) {
+  const id = url.substr(url.lastIndexOf('/') + 1);
+  if(id === 'new') newEntry();
+  else app.entryId = parseInt(id);
 };
 
 // Leaving a blank, never-written new entry discards it.

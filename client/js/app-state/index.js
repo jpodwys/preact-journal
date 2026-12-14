@@ -47,7 +47,7 @@ export const set = delta => Object.assign(app, delta);
 let resetting;
 export const resetState = () => {
   resetting = 1;
-  try { Object.assign(app, initialState()); } finally { resetting = 0; }
+  try { set(initialState()); } finally { resetting = 0; }
 };
 
 // Derived, not stored: there is no field to assign. Memoized on its inputs.
@@ -79,7 +79,7 @@ watch(app, (key, next, prev) => {
   switch (key) {
     case 'view':
       app.dialogMode = '';
-      if (prev === '/search' && next === '/entries') Object.assign(app, { filter: '', filterText: '' });
+      if (prev === '/search' && next === '/entries') set({ filter: '', filterText: '' });
       // falls through: a list coming into view starts the window
     case 'fresh':
       clearTimeout(freshTimer);
