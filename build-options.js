@@ -47,4 +47,33 @@ function shortenClasses (js, map) {
   return js.replace(classNamePattern(Object.keys(map)), function (n) { return map[n]; });
 }
 
-module.exports = { esbuildOptions, terserOptions, classNamePattern, shortenClasses };
+// Icon names and element keys that are shortened in the built JavaScript; the source keeps the readable ones. Only a string
+// that is exactly one of these is replaced, quoted on its own or inside another string (`svg[icon="star-empty"]`), so
+// words in text such as "Toggle favorite" are left alone. A name here must only ever mean that icon or key.
+var SHORT_NAMES = {
+  'star-empty': 'se', 'star-filled': 'sf', 'person-add': 'pa',
+  'header-back': 'hb', 'header-clear': 'hc', 'header-search': 'hs', 'header-delete': 'hd', 'header-share': 'hh',
+  'header-menu': 'hm', 'header-add': 'ha',
+  'sharre': 'sh', 'favorite': 'fv'
+};
+
+// A string that is exactly `name`: the same quote, escaped or not, on both sides.
+function quoted (names) {
+  return new RegExp('(\\\\?["\'`])(' + names.join('|') + ')\\1', 'g');
+}
+
+// `strict` is for the app bundle: it fails the build if a name is no longer used, or if a short name is already a string
+// there (two things would then share it). Test bundles carry third-party code, where neither check means anything.
+function shortenNames (js, strict) {
+  var names = Object.keys(SHORT_NAMES);
+  if (strict) {
+    var used = new Set(Array.from(js.matchAll(quoted(names)), function (m) { return m[2]; }));
+    var missing = names.filter(function (n) { return !used.has(n); });
+    if (missing.length) throw new Error('shortenNames: not in the bundle: ' + missing.join(', '));
+    var taken = Array.from(js.matchAll(quoted(Object.values(SHORT_NAMES))), function (m) { return m[2]; });
+    if (taken.length) throw new Error('shortenNames: short name already used: ' + taken.join(', '));
+  }
+  return js.replace(quoted(names), function (all, quote, n) { return quote + SHORT_NAMES[n] + quote; });
+}
+
+module.exports = { esbuildOptions, terserOptions, classNamePattern, shortenClasses, shortenNames, SHORT_NAMES };

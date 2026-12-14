@@ -17,6 +17,7 @@
     "test:boot": "node test/run.js boot dev",
     "test:boot-prod": "node test/run.js boot prod",
     "test:server": "node --test test/server/*.spec.js",
+    "test:build": "node --test test/build/*.spec.js",
     "test:artifact": "node test/run-artifact.js",
     "test:kyvo": "cd client/packages/kyvo/test && node build.js && karma start karma.conf.js && PROD=1 node build.js && karma start karma.conf.js && PROD=1 MANGLE=1 node build.js && karma start karma.conf.js",
     "test:examples": "cd client/packages/kyvo/examples/tasks && node build.js test && karma start karma.conf.js && PROD=1 node build.js test && karma start karma.conf.js && npm run test:reading-list && npm run test:splitting && npm run test:dashboard && npm run test:gallery && npm run test:spreadsheet",
@@ -26,7 +27,7 @@
     "test:gallery": "cd client/packages/kyvo/examples/gallery && node build.js test && karma start karma.conf.js && PROD=1 node build.js test && karma start karma.conf.js",
     "test:spreadsheet": "cd client/packages/kyvo/examples/spreadsheet && node --test --test-force-exit --test-timeout=60000 test/engine.spec.js test/ui.spec.js",
     "test:types": "node client/packages/kyvo/types-test/run.js",
-    "test:all": "npm test && npm run test:prod && npm run test:boot && npm run test:boot-prod && npm run test:server && npm run test:artifact && npm run test:kyvo && npm run test:examples"
+    "test:all": "npm test && npm run test:prod && npm run test:boot && npm run test:boot-prod && npm run test:server && npm run test:build && npm run test:artifact && npm run test:kyvo && npm run test:examples"
   },
   "dependencies": {
     "aws-ssl-profiles": "^1.1.2",
