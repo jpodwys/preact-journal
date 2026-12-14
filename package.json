@@ -8,7 +8,7 @@
     "url": "git+https://github.com/jpodwys/preact-journal.git"
   },
   "scripts": {
-    "start": "gulp",
+    "start": "node app.js",
     "build": "gulp build",
     "serve": "gulp serve",
     "go": "npm run build && npm run serve",
@@ -34,7 +34,7 @@
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.18.3",
     "browserslist": "^4.28.1",
-    "compression": "^1.7.4",
+    "compression": "^1.8.2",
     "cookie-parser": "1.4.7",
     "del": "^3.0.0",
     "dotenv": "1.2.0",
@@ -54,8 +54,7 @@
     "lightningcss": "^1.33.0",
     "mysql2": "^3.12.0",
     "node-cron": "^4.2.1",
-    "sequelize": "^6.37.5",
-    "shrink-ray": "https://github.com/jpodwys/shrink-ray#master"
+    "sequelize": "^6.37.5"
   },
   "devDependencies": {
     "chai": "^4.1.2",

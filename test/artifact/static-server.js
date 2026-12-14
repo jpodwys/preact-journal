@@ -7,7 +7,7 @@
 //     dist/csp-hash.json, exactly as server/middleware/csp.js does
 //   - Cache-Control: html `no-cache` plus a strong content-hash ETag answered with 304 (as precompressed-static.js does), icons
 //     (.png/.webp/.ico) `public, max-age=2592000` (30d), other static files `public, max-age=0`
-// NOT replicated: shrink-ray gzip, force-ssl/HSTS, cookies/JWT, helmet-style extras.
+// NOT replicated: on-the-fly compression, force-ssl/HSTS, cookies/JWT, helmet-style extras.
 // Deliberate difference: the real express.static would serve `/` -> index.html
 // WITHOUT a CSP when the client lacks `br`; here index.html always carries the CSP
 // (browsers always send br in production over https, so that is the shipped behaviour).

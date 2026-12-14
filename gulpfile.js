@@ -15,7 +15,7 @@ var lightningcss = require('lightningcss');
 var replace = require('gulp-replace');
 
 var COMPRESSIBLE_EXTS = /\.(html|js|css|json|svg|txt)$/i;
-var PRECOMPRESS_MIN_BYTES = 1400; // matches shrinkRay threshold
+var PRECOMPRESS_MIN_BYTES = 1400; // matches the compression() threshold in app.js
 
 function serve(cb) {
   require('./app.js');
