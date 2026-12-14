@@ -1,9 +1,9 @@
-// Bundles every client/**/*.spec.js with the shipped build's esbuild options
-// (shared via test/esbuild-options.js), so the same specs run against minified,
-// production-targeted code. MANGLE=1 additionally mangles `_`-prefixed props.
+// Bundles every client/**/*.spec.js the way the shipped bundle is built (test/esbuild-options.js, then
+// test/minify-like-production.js), so the same specs run against production-shaped code.
 const path = require('path');
 const fs = require('fs');
 const { root, baseOptions, esbuild } = require('./esbuild-options');
+const minifyLikeProduction = require('./minify-like-production');
 
 const outDir = path.join(__dirname, '.prod');
 
@@ -28,8 +28,9 @@ esbuild.build({
   ...baseOptions(outDir),
   entryPoints: [entry],
   outfile: path.join(outDir, 'bundle.js')
-}).then(r => {
+}).then(async r => {
   fs.writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(r.metafile));
+  await minifyLikeProduction(path.join(outDir, 'bundle.js'));
   const size = fs.statSync(path.join(outDir, 'bundle.js')).size;
-  console.log(`built ${specs.length} specs -> test/.prod/bundle.js (${size} bytes, mangle=${process.env.MANGLE === '1'})`);
-}).catch(() => process.exit(1));
+  console.log(`built ${specs.length} specs -> test/.prod/bundle.js (${size} bytes)`);
+}).catch(e => { console.error(e); process.exit(1); });

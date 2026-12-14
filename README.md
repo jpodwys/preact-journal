@@ -17,13 +17,13 @@ The repo name predates the framework: the front end was originally built on Prea
 
 ## Build notes
 
-### Terser `unsafe` flags (`compress()` in `gulpfile.js`)
+### Terser `unsafe` flags (`terserOptions()` in `build-options.js`)
 
-The production bundle is minified with terser `unsafe: true, unsafe_arrows: true`. They save about 25 B of the served brotli page (about 0.25%) and are the only build settings that can change runtime semantics. If the minified bundle (`test:prod`, `test:boot-prod`, `test:artifact`, or the real site) misbehaves while the dev build and `npm test` pass, **suspect these flags first**: remove them from `gulpfile.js` and rebuild.
+The production bundle is minified with terser `unsafe: true, unsafe_arrows: true`. They save about 25 B of the served brotli page (about 0.25%) and are the only build settings that can change runtime semantics. If the minified bundle (`test:prod`, `test:boot-prod`, `test:artifact`, or the real site) misbehaves while the dev build and `npm test` pass, **suspect these flags first**: remove them from `build-options.js` and rebuild. `test:prod` and `test:boot-prod` build with the same flags, property mangling and class name shortening as the shipped bundle, so a change there is tested.
 
 What they rewrite, and when each is wrong:
 
 - `String(x)` becomes `x + ""`, and template literals become concatenation. These differ if `x` is a Symbol (throws) or an object with a custom `valueOf`/`Symbol.toPrimitive`. Today `x` is always a string or number id.
-- `function () {}` becomes an arrow function (`unsafe_arrows`). This breaks if the function is used with `new`, `.call`/`.bind` (for `this`), or relies on `arguments`. Terser checks `this` and `arguments` but not `new`. Today these are only local IIFEs and callbacks.
+- `function () {}` becomes an arrow function (`unsafe_arrows`). This breaks if the function is used with `new`, `.call`/`.bind` (for `this`), or relies on `arguments`. Terser checks `this` and `arguments` but not `new`. In the app these are only local IIFEs and callbacks. Third-party code can differ: in the test bundles it turned a `new`-ed function inside core-js into an arrow, which is why `test/esbuild-options.js` leaves fetch-mock's polyfills out.
 
 Measured alone against the raw esbuild output (brotli q11): none 8,098 B, `unsafe` 8,074, `unsafe_arrows` 8,077, both 8,073. Two more flags were tried and dropped: `unsafe_methods` (turns arrow properties into method shorthand, so `this` becomes the object; saves about nothing and makes raw output larger) and `pure_getters` (changed nothing). Details of the shrink hunt are in `kyvo-load-test/shrink-hunt/` (outside this repo).

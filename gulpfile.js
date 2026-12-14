@@ -5,7 +5,7 @@ var cleanCSS = require('gulp-clean-css');
 var inlinesource = require('gulp-inline-source');
 var htmlmin = require('gulp-htmlmin');
 var esbuild = require('esbuild');
-var browserslist = require('browserslist');
+var { esbuildOptions, terserOptions, classNamePattern, shortenClasses } = require('./build-options');
 var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
@@ -24,20 +24,9 @@ function serve(cb) {
 
 function scripts() {
   return esbuild.build({
+    ...esbuildOptions,
     entryPoints: ['client/js/index.js'],
-    bundle: true,
-    minifyWhitespace: true, // names are shortened by terser below, which picks them better than esbuild
-    minifySyntax: true,
     outfile: 'dist/bundle.js',
-    jsx: 'transform',
-    jsxFactory: 'h',
-    jsxFragment: 'Fragment',
-    loader: { '.js': 'jsx' },
-    mangleProps: /^_/, // kyvo's internal fields (_dom, _kids, ...) become short names
-    define: { __DEV__: 'false' }, // strips kyvo's dev-only checks from the production bundle
-    target: browserslist('last 2 versions, not dead, not ie > 0')
-      .filter(b => ['chrome', 'firefox', 'safari', 'edge', 'opera'].some(name => b.startsWith(name)))
-      .map(b => b.replace(' ', '')),
   });
 }
 
@@ -76,25 +65,9 @@ function clean() {
   return del(['./dist']);
 }
 
-// `unsafe` and `unsafe_arrows` trade correctness guarantees for ~25 B brotli. If the minified
-// bundle misbehaves while dev/unit tests pass, remove them first. See README "Build notes".
-// Terser numbers its short names by how often each character appears, which gave brotli slightly less to match than plain
-// alphabetical order does (about 7 B of the served page). Same names, same behaviour, only which one is shortest.
-var ALPHABETICAL = (function () {
-  var chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ$_0123456789'.split('');
-  return {
-    get: function (n) {
-      var name = '', base = 54;
-      n++;
-      do { n--; name += chars[n % base]; n = Math.floor(n / base); base = 64; } while (n > 0);
-      return name;
-    }
-  };
-})();
-
 function compress() {
   return gulp.src('dist/bundle.js')
-    .pipe(gulpTerser({ ecma: 2020, toplevel: true, mangle: { nth_identifier: ALPHABETICAL }, compress: { passes: 3, unsafe: true, unsafe_arrows: true } }))
+    .pipe(gulpTerser(terserOptions()))
     .pipe(gulp.dest('./dist'));
 }
 
@@ -119,14 +92,14 @@ function renameClasses(cb) {
   if (names.length > shorts.length) throw new Error('renameClasses: more classes than short names');
   var map = {};
   names.forEach(function (n, i) { map[n] = shorts[i]; });
-  var whole = new RegExp('(?<![\\w-])(' + names.slice().sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![\\w-])', 'g');
+  var whole = classNamePattern(names);
   var short = function (n) { return map[n] || n; };
 
   var seen = new Set(js.match(whole));
   var missing = names.filter(function (n) { return !seen.has(n); });
   if (missing.length) throw new Error('renameClasses: styled but never named in the JS: ' + missing.join(', '));
 
-  fs.writeFileSync('./dist/bundle.js', js.replace(whole, short));
+  fs.writeFileSync('./dist/bundle.js', shortenClasses(js, map));
   fs.writeFileSync('./dist/styles.css', css
     .replace(/\.(-?[a-zA-Z_][\w-]*)/g, function (m, n) { return '.' + short(n); })
     .replace(/(@keyframes |animation(?:-name)?:)([^;{}]+)/g, function (m, head, value) { return head + value.replace(whole, short); }));

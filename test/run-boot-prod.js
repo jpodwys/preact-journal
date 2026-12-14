@@ -1,6 +1,6 @@
 // Builds the minified boot bundle once, then runs every scenario (in, out, new).
 // Exit code non-zero if the build or either scenario fails.
-// Usage: node test/run-boot-prod.js   (MANGLE=1 to mangle `_` props; BOOT_ENTRY=<abs> to swap the entry)
+// Usage: node test/run-boot-prod.js   (BOOT_ENTRY=<abs> to swap the entry)
 const { spawnSync } = require('child_process');
 const path = require('path');
 const app = path.resolve(__dirname, '..');
@@ -17,7 +17,7 @@ if(!process.env.CHROME_BIN) {
 let failed = false;
 if(run('node', ['test/build-boot-prod.js']) !== 0) process.exit(1);
 for(const scenario of ['in', 'out', 'new']) {
-  console.log(`\n--- boot (minified) scenario=${scenario} mangle=${process.env.MANGLE === '1'} ---`);
+  console.log(`\n--- boot (minified) scenario=${scenario} ---`);
   const code = run('npx', ['karma', 'start', 'test/karma.boot-prod.conf.js', '--single-run'], { BOOT_SCENARIO: scenario });
   if(code !== 0) { failed = true; console.log(`scenario ${scenario}: FAILED (exit ${code})`); }
 }

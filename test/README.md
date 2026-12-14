@@ -7,9 +7,9 @@ server or reads `.env`. `npm run test:all` runs all of it.
 | Script | What it proves |
 |---|---|
 | `npm test` | The app's specs (webpack + babel): units, components with real events, and the journeys. |
-| `npm run test:prod` | The same specs, minified with the shipped esbuild options (`__DEV__` false). |
+| `npm run test:prod` | The same specs, built the way the shipped bundle is (esbuild, terser, class name shortening). |
 | `npm run test:boot` | The real entry point boots, logged in and logged out. |
-| `npm run test:boot-prod` | The same, from the minified entry. |
+| `npm run test:boot-prod` | The same, from the production-built entry. |
 | `npm run test:server` | `server/middleware/precompressed-static.js` on a real express app: content-hash ETags, `no-cache`, 304 handling, fall-through. Lives in `test/server/`. |
 | `npm run test:artifact` | The real `gulp build` output, served with the real CSP header and service worker. |
 | `npm run test:kyvo` | The framework's own specs (dev, minified, mangled). Lives in `client/packages/kyvo/test/`. |
@@ -75,12 +75,15 @@ Chrome with `--disable-ipc-flooding-protection`.
 
 ## 2. Same specs against a production-shaped build
 
-    npm run test:prod                         # MANGLE=1 node test/build-prod-tests.js && karma start test/karma.prod.conf.js --single-run  for mangled
+    npm run test:prod                         # node test/build-prod-tests.js && karma start test/karma.prod.conf.js --single-run
 
-Bundles every `client/**/*.spec.js` (except `packages/`) with the shipped esbuild options (minify, browserslist target, jsx
-h/Fragment, `.js` as jsx, `__DEV__` false) into `test/.prod/` (generated, git-ignored). `MANGLE=1` adds `mangleProps: /^_/`.
-A `Buffer` shim and a `global` define are injected for fetch-mock's bundled whatwg-url (webpack 4 polyfilled these
-implicitly); they affect test dependencies only. The esbuild iife output is sloppy-mode, unlike webpack's strict ESM modules.
+Bundles every `client/**/*.spec.js` (except `packages/`) into `test/.prod/` (generated, git-ignored) with the shipped
+JavaScript build: the esbuild options from `build-options.js` (including `_` property mangling), then
+`test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class map comes from a
+real build in `.test-artifact/`, so selectors in the specs are renamed along with the app's.
+Test-only additions: a `Buffer` shim and a `global` define for fetch-mock's bundled whatwg-url, and fetch-mock's global
+polyfills are left out. The esbuild iife output is sloppy-mode, unlike webpack's strict ESM modules.
+CSS and HTML processing are not part of these bundles; `npm run test:artifact` covers the real output.
 
 ## 3. Real bootstrap smoke test (one scenario per page run)
 
@@ -93,12 +96,12 @@ the entry (the store singleton is built when the bundle loads, earlier than the 
 
 ## 4. Real bootstrap smoke test against the MINIFIED entry (esbuild, no webpack)
 
-    npm run test:boot-prod                    # MANGLE=1 for mangled; BOOT_ENTRY=/abs/copy-of-index.js for a mutation proof
+    npm run test:boot-prod                    # BOOT_ENTRY=/abs/copy-of-index.js for a mutation proof
 
-Pieces: `test/esbuild-options.js` (the shipped options, shared with mode 2), `test/build-boot-prod.js` (bundles the
+Pieces: `test/esbuild-options.js` and `test/minify-like-production.js` (the shipped build, shared with mode 2), `test/build-boot-prod.js` (bundles the
 unchanged `boot.spec.js` into `test/.prod-boot/`; a small esbuild plugin redirects the spec's `../client/js/index.js` to the
 real entry or `BOOT_ENTRY`), `test/karma.boot-prod.conf.js`. esbuild keeps the `require` lazy, so the 'in' scenario seeds
-state first. With `MANGLE=1`, `__karma__` is reserved because the spec reads karma's own `window.__karma__`.
+state first. `__karma__` is reserved from mangling because the spec reads karma's own `window.__karma__`.
 
 ## 5. Built artifact + real CSP + real service worker (Node >= 22, no extra dependencies)
 
