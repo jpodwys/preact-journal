@@ -70,7 +70,7 @@
     "terser": "^5.51.4"
   },
   "engines": {
-    "node": "20.x"
+    "node": "24.x"
   },
   "author": "jpodwys",
   "license": "MIT",
