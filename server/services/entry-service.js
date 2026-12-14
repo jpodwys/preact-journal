@@ -98,7 +98,8 @@ module.exports = function(Entry, sequelize){
   }
 
   self.removeAllDeletedEntries = function(){
-    const ninetyOneDaysAgo = new Date(Date.now() - 91 * 24 * 60 * 60 * 1000);
+    // In seconds, as updatedAt is stored.
+    const ninetyOneDaysAgo = date.getUtcZeroTimestamp() - 91 * 24 * 60 * 60;
     return Entry.destroy({
       where: {
         deleted: 1,
