@@ -4,7 +4,7 @@ import { app, resetState, viewEntries } from '../app-state';
 import { mount } from '../../../test/mount';
 
 // `fire('shiftEntry')` is gone: arrow calls the real shiftEntry(count), which
-// routes to the neighboring entry. With no Router mounted, route() only
+// routes to the neighboring entry. Without useNavigation mounted, route() only
 // rewrites history, so location.pathname is the observable effect.
 describe('shortcuts: arrow', () => {
   const LEFT = 37;

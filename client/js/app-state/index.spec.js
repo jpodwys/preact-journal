@@ -397,7 +397,7 @@ describe('appState', () => {
         await set('entries_42', [{ id: 1, date: '2017-01-01', text: 'a' }, { id: 2, date: '2018-01-01', text: 'b' }]);
         history.replaceState(null, null, '/entry/2');
         resetState();
-        handleRouteChange('/entry/2');   // the router does this on load, before the entries are in
+        handleRouteChange('/entry/2');   // navigation does this on load, before the entries are in
         expect(selected()[0]).to.be.undefined;
         await loadEntries();
         expect(app.view).to.equal('/entry');

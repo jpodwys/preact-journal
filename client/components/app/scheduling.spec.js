@@ -30,7 +30,7 @@ describe('App scheduling (one rAF render per tick)', () => {
     history.replaceState(null, null, '/entries');
     renders = 0;
     env = mount(h('div', null, h(App, null), h(Probe, null)), { state: { entries } });
-    await nextRender(); // let mount-time writes (router onChange, measurements) render
+    await nextRender(); // let mount-time writes (navigation onChange, measurements) render
     renders = 0;
   });
 

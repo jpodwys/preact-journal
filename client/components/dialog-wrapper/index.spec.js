@@ -74,7 +74,7 @@ describe('dialog-wrapper', () => {
 
     beforeEach(() => {
       setAccounts([{ id: 1, username: 'testuser', active: true }]);
-      // history.pushState is the boundary the router crosses on navigation.
+      // history.pushState is the boundary navigation crosses on navigation.
       pushSpy = sinon.spy(history, 'pushState');
     });
 

@@ -35,7 +35,7 @@ const clickListener = e => {
 
 // Call it in the root component's body. `onChange(url)` hears of the URL on mount and of every navigation after it; it
 // is the first render's function.
-const useRouter = (ctx, onChange) => {
+const useNavigation = (ctx, onChange) => {
   listen(ctx, document, 'click', clickListener);
   listen(ctx, window, 'popstate', () => onChange(location.pathname));
   ctx.effect(() => {
@@ -45,4 +45,4 @@ const useRouter = (ctx, onChange) => {
   });
 };
 
-export { useRouter, route, plainClick };
+export { useNavigation, route, plainClick };

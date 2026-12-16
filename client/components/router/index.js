@@ -3,7 +3,7 @@ import Login from '../login';
 import Entries from '../entries';
 import Search from '../search';
 import Entry from '../entry';
-import { useRouter } from '../../js/router';
+import { useNavigation } from '../../js/navigation';
 import { handleRouteChange } from '../../js/actions/global-actions';
 import { app } from '../../js/app-state';
 
@@ -19,6 +19,6 @@ const screens = {
 };
 
 export default (props, ctx) => {
-  useRouter(ctx, handleRouteChange);
+  useNavigation(ctx, handleRouteChange);
   return screens[app.view];
 };

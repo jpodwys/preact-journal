@@ -1,10 +1,10 @@
 import { h } from '../../packages/kyvo/core';
 import { mount, fireEvent } from '../../../test/mount';
-import { useRouter, route } from './index';
+import { useNavigation, route } from './index';
 
-// Black-box: mount a component that calls useRouter, drive the URL via route() / history / clicks, and assert what
+// Black-box: mount a component that calls useNavigation, drive the URL via route() / history / clicks, and assert what
 // the handler is told. Which screen each view shows is covered by the App spec.
-describe('router', () => {
+describe('navigation', () => {
   let env;
   const originalPathname = location.pathname;
 
@@ -14,19 +14,19 @@ describe('router', () => {
     history.replaceState(null, null, originalPathname);
   });
 
-  const Routed = ({ onChange }, ctx) => {
-    useRouter(ctx, onChange);
+  const Navigating = ({ onChange }, ctx) => {
+    useNavigation(ctx, onChange);
     return h('div', null);
   };
 
-  function mountRouter (path, onChange = () => {}) {
+  function mountNavigation (path, onChange = () => {}) {
     history.replaceState(null, null, path);
-    return mount(h(Routed, { onChange }));
+    return mount(h(Navigating, { onChange }));
   }
 
   it('calls onChange on mount with the current pathname', () => {
     const onChange = sinon.spy();
-    env = mountRouter('/entries', onChange);
+    env = mountNavigation('/entries', onChange);
     expect(onChange.calledOnce).to.be.true;
     expect(onChange.args[0][0]).to.equal('/entries');
   });
@@ -34,7 +34,7 @@ describe('router', () => {
   describe('route(url, replace)', () => {
     it('pushes a history entry and calls onChange with the new URL', () => {
       const onChange = sinon.spy();
-      env = mountRouter('/', onChange);
+      env = mountNavigation('/', onChange);
       onChange.resetHistory();
       const before = history.length;
 
@@ -46,7 +46,7 @@ describe('router', () => {
     });
 
     it('replaces the current history entry when replace is true', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const before = history.length;
       route('/entry/5', true);
       expect(location.pathname).to.equal('/entry/5');
@@ -54,7 +54,7 @@ describe('router', () => {
     });
 
     it('scrolls to the top on push', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const scrollSpy = sinon.spy(window, 'scrollTo');
       try {
         route('/entries');
@@ -63,7 +63,7 @@ describe('router', () => {
     });
 
     it('keeps a redirect that onChange makes during a navigation', () => {
-      env = mountRouter('/', url => { if(url === '/entries') route('/', true); });
+      env = mountNavigation('/', url => { if(url === '/entries') route('/', true); });
       const before = history.length;
 
       route('/entries');
@@ -72,7 +72,7 @@ describe('router', () => {
       expect(history.length).to.equal(before + 1);
     });
 
-    it('is a harmless history write when no router is mounted', () => {
+    it('is a harmless history write when useNavigation is not mounted', () => {
       history.replaceState(null, null, '/');
       route('/entries', true);
       expect(location.pathname).to.equal('/entries');
@@ -81,7 +81,7 @@ describe('router', () => {
 
   it('calls onChange on popstate with the new location', () => {
     const onChange = sinon.spy();
-    env = mountRouter('/', onChange);
+    env = mountNavigation('/', onChange);
     onChange.resetHistory();
 
     history.pushState(null, null, '/entry/9');
@@ -93,11 +93,11 @@ describe('router', () => {
   describe('document click interception', () => {
     // Bail-out paths leave the default action in place, which Karma's headless
     // Chrome treats as a real navigation (a page reload). Swallow the default
-    // at the window (after the Router's document handler has decided) and
-    // record whether the Router prevented it.
-    let routerPrevented;
-    const swallowDefault = e => { routerPrevented = e.defaultPrevented; e.preventDefault(); };
-    beforeEach(() => { routerPrevented = undefined; window.addEventListener('click', swallowDefault); });
+    // at the window (after the document handler has decided) and
+    // record whether it was prevented.
+    let prevented;
+    const swallowDefault = e => { prevented = e.defaultPrevented; e.preventDefault(); };
+    beforeEach(() => { prevented = undefined; window.addEventListener('click', swallowDefault); });
     afterEach(() => window.removeEventListener('click', swallowDefault));
 
     function addLink (attrs, text) {
@@ -113,42 +113,42 @@ describe('router', () => {
     };
 
     it('routes internal /-prefixed links and walks up to the enclosing <a>', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const inner = document.createElement('span');
       inner.textContent = 'go';
       addLink({ href: '/entries' }, inner);
 
       fireEvent.click(inner);
 
-      expect(routerPrevented).to.be.true;
+      expect(prevented).to.be.true;
       expect(location.pathname).to.equal('/entries');
     });
 
     it('routes links with target="_self"', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       click(addLink({ href: '/entries', target: '_self' }));
-      expect(routerPrevented).to.be.true;
+      expect(prevented).to.be.true;
       expect(location.pathname).to.equal('/entries');
     });
 
     ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'].forEach(mod => {
       it(`does not route when ${mod} is held`, () => {
-        env = mountRouter('/');
+        env = mountNavigation('/');
         click(addLink({ href: '/entries' }), { [mod]: true });
-        expect(routerPrevented).to.be.false;
+        expect(prevented).to.be.false;
         expect(location.pathname).to.equal('/');
       });
     });
 
     it('does not route on a non-primary (middle) click', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       click(addLink({ href: '/entries' }), { button: 1 });
-      expect(routerPrevented).to.be.false;
+      expect(prevented).to.be.false;
       expect(location.pathname).to.equal('/');
     });
 
     it('does not route a click event that is not a mouse click (no button)', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const a = addLink({ href: '/entries' });
       a.addEventListener('click', e => e.preventDefault());   // keep the browser itself from following it
       a.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
@@ -156,31 +156,31 @@ describe('router', () => {
     });
 
     it('does not route links with target="_blank"', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       click(addLink({ href: '/entries', target: '_blank' }));
-      expect(routerPrevented).to.be.false;
+      expect(prevented).to.be.false;
       expect(location.pathname).to.equal('/');
     });
 
     it('ignores clicks on links whose href does not start with /', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       click(addLink({ href: 'https://example.com' }));
-      expect(routerPrevented).to.be.false;
+      expect(prevented).to.be.false;
       expect(location.pathname).to.equal('/');
     });
 
     it('ignores clicks outside any link', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const span = document.createElement('span');
       env.host.appendChild(span);
       click(span);
-      expect(routerPrevented).to.be.false;
+      expect(prevented).to.be.false;
       expect(location.pathname).to.equal('/');
     });
 
     // A listener's error does not reach dispatchEvent's caller, so it is caught where the browser reports it.
     it('ignores a click whose target is not an element', () => {
-      env = mountRouter('/');
+      env = mountNavigation('/');
       const errors = [], onError = e => { errors.push(e.message); e.preventDefault(); };
       window.addEventListener('error', onError);
       try {
@@ -195,7 +195,7 @@ describe('router', () => {
   describe('listener cleanup', () => {
     it('stops intercepting clicks and handling popstate after it unmounts', () => {
       const onChange = sinon.spy();
-      env = mountRouter('/', onChange);
+      env = mountNavigation('/', onChange);
       onChange.resetHistory();
       env.cleanup();
       env = null;
@@ -217,7 +217,7 @@ describe('router', () => {
 
     it('route() after unmount is just a history write (no onChange, no errors)', () => {
       const onChange = sinon.spy();
-      env = mountRouter('/', onChange);
+      env = mountNavigation('/', onChange);
       onChange.resetHistory();
       env.cleanup();
       env = null;

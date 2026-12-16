@@ -1,6 +1,6 @@
 import { app, set } from '../app-state';
 import { getViewFromPathname } from '../utils';
-import { route } from '../router';
+import { route } from '../navigation';
 import { newEntry } from './entry-actions';
 
 

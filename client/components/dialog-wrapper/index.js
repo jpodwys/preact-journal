@@ -1,7 +1,7 @@
 import { h } from '../../packages/kyvo/core';
 import Icon from '../icon';
 import { app, selected, loadAccounts } from '../../js/app-state';
-import { route } from '../../js/router';
+import { route } from '../../js/navigation';
 import { toggleDarkMode } from '../../js/actions/global-actions';
 import { deleteEntry /* , toggleSort, exportEntries */ } from '../../js/actions/entry-actions';
 import { logout, switchAccount } from '../../js/actions/user-actions';

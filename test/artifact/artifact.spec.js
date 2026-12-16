@@ -149,7 +149,7 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     }, { entries: [], syncEntries: [] });
   });
 
-  // Regression: the router handled /entry/new before the cached entries had been read from IndexedDB, so saving the blank
+  // Regression: navigation handled /entry/new before the cached entries had been read from IndexedDB, so saving the blank
   // new entry replaced the whole cache, offline edits that had not reached the server included.
   test('4. a page load on /entry/new keeps the entries cached on the device', { timeout: 60000 }, async () => {
     await withApp(async (s, server, apiState) => {

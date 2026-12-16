@@ -75,7 +75,7 @@ export function fireEvent (node, type, init) {
 }
 fireEvent.click  = (node) => {
   // Use MouseEvent so e.button === 0 — generic Event leaves it undefined,
-  // which trips Router's `e.button !== 0` early-return for non-primary clicks.
+  // which trips the navigation click listener's `e.button !== 0` early-return for non-primary clicks.
   return dispatch(node, new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
 };
 fireEvent.submit = (node) => fireEvent(node, 'submit');

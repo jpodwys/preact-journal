@@ -5,12 +5,12 @@ import { mockUpdateEntry, mockCreateEntry, lastBody } from '../../../test/api-mo
 import { app, selected } from '../../js/app-state';
 import { handleRouteChange } from '../../js/actions/global-actions';
 import { createEntry } from '../../js/actions/entry-actions';
-import { useRouter } from '../../js/router';
+import { useNavigation } from '../../js/navigation';
 import Entry from './index';
 
 // The entry screen with navigation hooked up, as under <App>.
-const Routed = (props, ctx) => {
-  useRouter(ctx, handleRouteChange);
+const Navigating = (props, ctx) => {
+  useNavigation(ctx, handleRouteChange);
   return h(Entry, null);
 };
 
@@ -107,10 +107,10 @@ describe('entry', () => {
       expect(location.pathname).to.equal('/entry/3');
     });
 
-    it('clicking through with the router reseeds date and text from the new entry', async () => {
+    it('clicking through with real navigation reseeds date and text from the new entry', async () => {
       history.replaceState(null, '', '/entry/2');
       env = mount(
-        h(Routed, null),
+        h(Navigating, null),
         { state: { view: '/entry', userId: '1', entries: items } }
       );
       const shows = (text, date) => waitFor(() => {
@@ -137,7 +137,7 @@ describe('entry', () => {
       history.replaceState(null, '', '/entry/1');
       mockUpdateEntry(1);
       env = mount(
-        h(Routed, null),
+        h(Navigating, null),
         { state: { view: '/entry', userId: '1', entries } }
       );
       return waitFor(() => expect($ed().textContent).to.equal(entries[0].date));

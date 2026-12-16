@@ -1,7 +1,7 @@
 import { clearData } from '../utils';
 import xhr, { onUnauthorized } from '../api';
 import { app, resetState, loadAccounts } from '../app-state';
-import { route } from '../router';
+import { route } from '../navigation';
 import { loadAccount } from './entry-actions';
 
 
