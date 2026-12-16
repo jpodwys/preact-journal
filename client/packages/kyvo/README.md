@@ -511,7 +511,7 @@ order, a missing `key` on a `ctx.state` slot), so those still rely on the dev ch
 local helper that takes an untyped argument (`const set = delta => Object.assign(app, delta)`) erases the store's typing at that boundary.
 JS destructured parameters are inferred as *required*, so optional props need JSDoc (or TypeScript).
 
-**How this was verified** (`npm run test:types` from the repo root, needs `TS_PATH` pointing at a TypeScript install; the repo does not depend on one):
+**How this was verified** (`npm run test:types` from the repo root; `TS_PATH` points it at a different TypeScript install):
 (1) `positive.tsx` must compile cleanly and every `@ts-expect-error` line in `negative.tsx` (about 50 mistakes) must be a real error;
 (2) TypeScript's language service, the engine behind editor autocomplete, is driven at cursor positions (21 assertions on
 completions, hovers and diagnostics); (3) the real journal app is type-checked unannotated, then with seeded mistakes: **4 of 8
@@ -558,7 +558,7 @@ server rendering story.
 ### Run
 
 From the repo root: `npm run test:kyvo` (the framework's specs in dev, minified and mangled modes), `npm run test:examples`
-(the example apps), `npm run test:types` (set `TS_PATH` to a TypeScript >= 5.1 install; the repo does not depend on one),
+(the example apps), `npm run test:types` (set `TS_PATH` to try another TypeScript >= 5.1 install),
 and `npm test` / `npm run test:all` for the journal app. Framework size: `node client/packages/kyvo/test/size.js`.
 
 `SPECS=components/entry,js/utils npm test` runs a subset of the app's specs (paths under `client/`).

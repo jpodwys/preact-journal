@@ -16,7 +16,7 @@ one karma config (`test/karma.conf.js`), in two modes: `dev` and `prod`. `npm ru
 | `npm run test:artifact` | The real `gulp build` output, served with the real CSP header and service worker. |
 | `npm run test:kyvo` | The framework's own specs (dev, minified, mangled). Lives in `client/packages/kyvo/test/`. |
 | `npm run test:examples` | The example app on kyvo (`client/packages/kyvo/examples/tasks`). |
-| `npm run test:types` | The TypeScript declarations (`TS_PATH` must point at a TypeScript >= 5.1 install). |
+| `npm run test:types` | The TypeScript declarations. |
 
 ## 1. Normal suite
 

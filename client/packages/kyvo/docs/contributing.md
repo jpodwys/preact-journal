@@ -24,7 +24,7 @@ From the repository root:
 |---|---|
 | `npm run test:kyvo` | The framework's specs three times: development build, minified production build, and minified with `_` fields mangled. Development-only specs skip themselves in production. |
 | `npm run test:examples` | Every example app's specs. |
-| `npm run test:types` | The type tests. Set `TS_PATH` to a TypeScript 5.1+ install; the repository doesn't depend on one. |
+| `npm run test:types` | The type tests. Set `TS_PATH` to try a different TypeScript 5.1+ install. |
 | `npm test`, `npm run test:all` | The journal app (and, for `test:all`, everything above). |
 | `node client/packages/kyvo/test/size.js` | Production sizes, brotli q11. |
 

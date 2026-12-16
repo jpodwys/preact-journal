@@ -1,8 +1,8 @@
-// Runs every type check and fails (exit 1) if any regresses. TypeScript is not a dependency of this repo:
-//   TS_PATH=/path/to/node_modules/typescript node run.js     (needs TypeScript >= 5.1)
+// Runs every type check and fails (exit 1) if any regresses. Uses the repo's TypeScript; to try another (>= 5.1):
+//   TS_PATH=/path/to/node_modules/typescript node run.js
 const { spawnSync } = require('child_process'), path = require('path');
 const tsPath = process.env.TS_PATH || (() => { try { return path.dirname(path.dirname(require.resolve('typescript'))); } catch (e) { return null; } })();
-if (!tsPath) { console.error('TypeScript (>= 5.1) is not installed in this repo. Run with TS_PATH=/path/to/node_modules/typescript'); process.exit(2); }
+if (!tsPath) { console.error('TypeScript is not installed. Run `npm install`, or set TS_PATH=/path/to/node_modules/typescript'); process.exit(2); }
 const env = { ...process.env, TS_PATH: tsPath, TSC: path.join(tsPath, 'lib/tsc.js') };
 const step = (name, args, extra = {}) => {
   const r = spawnSync('node', args, { cwd: __dirname, env: { ...env, ...extra }, encoding: 'utf8' });

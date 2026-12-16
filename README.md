@@ -13,7 +13,7 @@ The repo name predates the framework: the front end was originally built on Prea
 ## Scripts
 
 - `npm run go` builds the front end and starts the server (the server reads `.env`).
-- `npm test` runs the app's specs in headless Chrome. `npm run test:all` also runs the minified bundle, the boot smoke tests, the server middleware spec, the built-artifact test, the framework's specs, the example app and (`TS_PATH` set) the type checks.
+- `npm test` runs the app's specs in headless Chrome. `npm run test:all` also runs the minified bundle, the boot smoke tests, the server middleware spec, the built-artifact test, the framework's specs, the example app and the type checks.
 
 ## Build notes
 
