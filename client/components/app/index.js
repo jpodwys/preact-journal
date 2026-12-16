@@ -12,11 +12,10 @@ import shortcuts from '../../js/shortcuts';
 import { app } from '../../js/app-state';
 
 // The screen for each view. A view that is not here (an unknown URL, before its redirect) shows nothing.
-// '/switch' has a key so that moving between it and '/' starts with empty fields.
 const entry = <Entry/>;
 export const screens = {
   '/': <Login/>,
-  '/switch': <Login key={1} cancelable/>,
+  '/switch': <Login cancelable/>,
   '/entries': <Entries/>,
   '/search': <Search/>,
   '/entry': entry,

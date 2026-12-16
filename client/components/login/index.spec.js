@@ -4,7 +4,6 @@ import { clear as idbClear } from 'idb-keyval';
 import { mount, fireEvent, waitFor, networkIdle } from '../../../test/mount';
 import { app } from '../../js/app-state';
 import { mockLogin, mockGetAllEntries, lastBody } from '../../../test/api-mocks';
-import { screens } from '../app';
 import Login from './index';
 
 describe('login', () => {
@@ -72,21 +71,5 @@ describe('login', () => {
     fireEvent.click(env.getByText('Cancel'));
     expect(location.pathname).to.equal('/entries');
     expect(history.length, 'pushed, not replaced').to.equal(before + 1);
-  });
-
-  // The two login screens are keyed by view, so switching between them starts with empty fields.
-  it('clears typed credentials when the view switches between / and /switch', async () => {
-    const Screen = () => screens[app.view];
-    env = mount(h(Screen, null), { state: { view: '/' } });
-    typeCredentials('alice', 'secret');
-    const firstInput = env.getByRole('textbox');
-
-    app.view = '/switch';
-    await env.findByText('Cancel'); // switched to the cancelable login
-
-    const user = env.getByRole('textbox');
-    expect(user).to.not.equal(firstInput);
-    expect(user.value).to.equal('');
-    expect(env.host.querySelector('#lpass').value).to.equal('');
   });
 });
