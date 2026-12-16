@@ -1,4 +1,3 @@
-import { store } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
 
 // New pages start at the top; history entries keep their scroll position.
@@ -8,19 +7,15 @@ history.pushState = (a, b, url) => {
   scrollTo(0, 0);
 };
 
-// The Router renders from location.pathname, so the URL is the only routing state.
-// This store exists only so that a navigation re-renders the app.
-const nav = store({ n: 0 });
+// There is no routing state here: a navigation is written to history and handed to the handler, which puts what the
+// screen needs (`view`, `entryId`) in the app store, and that write is what re-renders. Nothing else should read the URL
+// during a render, since a navigation that writes nothing to a store renders nothing.
+let notify = null;
 
-// The mounted Router's props. They are its live object, so onChange is read at call time.
-let router;
-const notify = url => router && router.onChange && router.onChange(url);
-
-// History is written before onChange hears about it, so a redirect onChange makes is the last write and wins.
+// History is written before the handler hears about it, so a redirect the handler makes is the last write and wins.
 const route = (url, replace) => {
   history[replace ? 'replaceState' : 'pushState'](null, null, url);
-  notify(url);
-  nav.n++;
+  notify && notify(url);
 };
 
 // A primary-button click with no modifier key asking for a new tab or window.
@@ -38,22 +33,16 @@ const clickListener = e => {
   }
 };
 
-const matches = (path, url) => {
-  if(path === url) return true;
-  const p = path.split('/'), u = url.split('/');
-  return p.length <= u.length && u.every((s, i) => p[i] === s || (p[i] && p[i][0] === ':'));
+// Call it in the root component's body. `onChange(url)` hears of the URL on mount and of every navigation after it; it
+// is the first render's function.
+const useRouter = (ctx, onChange) => {
+  listen(ctx, document, 'click', clickListener);
+  listen(ctx, window, 'popstate', () => onChange(location.pathname));
+  ctx.effect(() => {
+    notify = onChange;
+    onChange(location.pathname);
+    return () => { notify = null; };
+  });
 };
 
-function Router(props, ctx) {
-  listen(ctx, document, 'click', clickListener);
-  listen(ctx, window, 'popstate', () => { notify(location.pathname); nav.n++; });
-  ctx.effect(() => {
-    router = props;
-    notify(location.pathname);
-    return () => { router = null; };
-  });
-  return props.children.find(c => c && matches(c.props.path, location.pathname));
-}
-
-export { Router, route, plainClick };
-export default Router;
+export { useRouter, route, plainClick };

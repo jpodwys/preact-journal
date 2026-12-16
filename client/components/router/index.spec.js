@@ -1,99 +1,56 @@
-import { h, render } from '../../packages/kyvo/core';
-import { mount, fireEvent, nextRender } from '../../../test/mount';
-import Router, { route } from './index';
+import { h } from '../../packages/kyvo/core';
+import { mount, fireEvent } from '../../../test/mount';
+import { useRouter, route } from './index';
 
-// Black-box: mount a Router with path-tagged children, drive the URL via
-// route() / history / clicks, and assert which child rendered.
-describe('Router', () => {
-  let env, env2;
+// Black-box: mount a component that calls useRouter, drive the URL via route() / history / clicks, and assert what
+// the handler is told. Which screen each view shows is covered by the App spec.
+describe('router', () => {
+  let env;
   const originalPathname = location.pathname;
 
   afterEach(() => {
-    if(env2) env2.cleanup();
     if(env) env.cleanup();
-    env = env2 = null;
+    env = null;
     history.replaceState(null, null, originalPathname);
   });
 
-  const Home = () => h('div', null, 'HOME-ROUTE');
-  const Entries = () => h('div', null, 'ENTRIES-ROUTE');
-  const Entry = () => h('div', null, 'ENTRY-ROUTE');
+  const Routed = ({ onChange }, ctx) => {
+    useRouter(ctx, onChange);
+    return h('div', null);
+  };
 
-  function mountRouter (path, extraProps) {
+  function mountRouter (path, onChange = () => {}) {
     history.replaceState(null, null, path);
-    return mount(h(Router, extraProps || null,
-      h(Home, { path: '/' }),
-      h(Entries, { path: '/entries' }),
-      h(Entry, { path: '/entry/:id' })
-    ));
+    return mount(h(Routed, { onChange }));
   }
 
-  // mount() resets the store, which leaves a frame scheduled; it would render a navigation made straight away even if
-  // the Router asked for no render at all. Tests of "navigating re-renders" let that frame go by first.
-  async function mountSettled (path, extraProps) {
-    env = mountRouter(path, extraProps);
-    await nextRender();
-  }
-
-  it('skips a conditional route that is off', () => {
-    history.replaceState(null, '', '/entries');
-    env = mount(h(Router, null, false && h(Home, { path: '/search' }), h(Entries, { path: '/entries' })));
-    expect(env.host.textContent).to.equal('ENTRIES-ROUTE');
-  });
-
-  describe('path matching', () => {
-    it('renders the child whose path matches location.pathname', () => {
-      env = mountRouter('/entries');
-      expect(env.queryByText('ENTRIES-ROUTE')).to.exist;
-      expect(env.queryByText('HOME-ROUTE')).to.be.null;
-    });
-
-    it('renders the root child for /', () => {
-      env = mountRouter('/');
-      expect(env.queryByText('HOME-ROUTE')).to.exist;
-      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
-    });
-
-    it('matches a :param path against a concrete URL', () => {
-      env = mountRouter('/entry/42');
-      expect(env.queryByText('ENTRY-ROUTE')).to.exist;
-    });
-
-    it('does not match a :param path when the segment is missing or extra segments differ', () => {
-      env = mountRouter('/entry');
-      expect(env.queryByText('ENTRY-ROUTE')).to.be.null;
-      env.cleanup();
-      env = mountRouter('/entries/7');
-      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
-    });
-
-    it('renders nothing when no child path matches', () => {
-      env = mountRouter('/no-such-path');
-      expect(env.queryByText('HOME-ROUTE')).to.be.null;
-      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
-      expect(env.queryByText('ENTRY-ROUTE')).to.be.null;
-    });
+  it('calls onChange on mount with the current pathname', () => {
+    const onChange = sinon.spy();
+    env = mountRouter('/entries', onChange);
+    expect(onChange.calledOnce).to.be.true;
+    expect(onChange.args[0][0]).to.equal('/entries');
   });
 
   describe('route(url, replace)', () => {
-    it('swaps the rendered child (on the next frame) and pushes a history entry', async () => {
-      await mountSettled('/');
+    it('pushes a history entry and calls onChange with the new URL', () => {
+      const onChange = sinon.spy();
+      env = mountRouter('/', onChange);
+      onChange.resetHistory();
       const before = history.length;
 
       route('/entries');
+
       expect(location.pathname).to.equal('/entries');
       expect(history.length).to.equal(before + 1);
-      await env.findByText('ENTRIES-ROUTE');
-      expect(env.queryByText('HOME-ROUTE')).to.be.null;
+      expect(onChange.calledOnceWith('/entries')).to.be.true;
     });
 
-    it('replaces the current history entry when replace is true', async () => {
-      await mountSettled('/');
+    it('replaces the current history entry when replace is true', () => {
+      env = mountRouter('/');
       const before = history.length;
       route('/entry/5', true);
       expect(location.pathname).to.equal('/entry/5');
       expect(history.length).to.equal(before);
-      await env.findByText('ENTRY-ROUTE');
     });
 
     it('scrolls to the top on push', () => {
@@ -105,84 +62,32 @@ describe('Router', () => {
       } finally { scrollSpy.restore(); }
     });
 
-    it('calls onChange with the new URL', () => {
-      const onChange = sinon.spy();
-      env = mountRouter('/', { onChange });
-      onChange.resetHistory();
-
-      route('/entries');
-
-      expect(onChange.calledOnce).to.be.true;
-      expect(onChange.args[0][0]).to.equal('/entries');
-    });
-
-    it('keeps a redirect that onChange makes during a navigation', async () => {
-      const onChange = url => { if(url === '/entries') route('/', true); };
-      await mountSettled('/', { onChange });
+    it('keeps a redirect that onChange makes during a navigation', () => {
+      env = mountRouter('/', url => { if(url === '/entries') route('/', true); });
       const before = history.length;
 
       route('/entries');
 
       expect(location.pathname).to.equal('/');
       expect(history.length).to.equal(before + 1);
-      await env.findByText('HOME-ROUTE');
-      expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
     });
 
-    it('calls the latest onChange prop after a re-render with a new callback', () => {
-      const first = sinon.spy(), second = sinon.spy();
-      env = mountRouter('/', { onChange: first });
-      // Re-render the same root with a different onChange.
-      render(h(Router, { onChange: second },
-        h(Home, { path: '/' }),
-        h(Entries, { path: '/entries' })
-      ), env.host);
-      first.resetHistory();
-      route('/entries');
-      expect(first.called).to.be.false;
-      expect(second.calledWith('/entries')).to.be.true;
-    });
-
-    it('is a harmless history write when no Router is mounted', () => {
+    it('is a harmless history write when no router is mounted', () => {
       history.replaceState(null, null, '/');
       route('/entries', true);
       expect(location.pathname).to.equal('/entries');
     });
   });
 
-  it('calls onChange on mount with the current pathname', () => {
+  it('calls onChange on popstate with the new location', () => {
     const onChange = sinon.spy();
-    env = mountRouter('/entries', { onChange });
-    expect(onChange.calledOnce).to.be.true;
-    expect(onChange.args[0][0]).to.equal('/entries');
-  });
+    env = mountRouter('/', onChange);
+    onChange.resetHistory();
 
-  it('renders from location.pathname, so a remounted Router needs no saved state', async () => {
-    env = mountRouter('/');
-    route('/entries');
-    await env.findByText('ENTRIES-ROUTE');
-    env.cleanup();
-    history.replaceState(null, null, '/entry/1');
-    env = mount(h(Router, null,
-      h(Entries, { path: '/entries' }),
-      h(Entry, { path: '/entry/:id' })
-    ));
-    expect(env.queryByText('ENTRY-ROUTE')).to.exist;
-    expect(env.queryByText('ENTRIES-ROUTE')).to.be.null;
-  });
+    history.pushState(null, null, '/entry/9');
+    window.dispatchEvent(new PopStateEvent('popstate'));
 
-  describe('popstate', () => {
-    it('renders the child for the new location and calls onChange', async () => {
-      const onChange = sinon.spy();
-      await mountSettled('/', { onChange });
-      onChange.resetHistory();
-
-      history.pushState(null, null, '/entry/9');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      expect(onChange.calledOnceWith('/entry/9')).to.be.true;
-      await env.findByText('ENTRY-ROUTE');
-      expect(env.queryByText('HOME-ROUTE')).to.be.null;
-    });
+    expect(onChange.calledOnceWith('/entry/9')).to.be.true;
   });
 
   describe('document click interception', () => {
@@ -207,8 +112,8 @@ describe('Router', () => {
       node.dispatchEvent(new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true, button: 0 }, init)));
     };
 
-    it('routes internal /-prefixed links and walks up to the enclosing <a>', async () => {
-      await mountSettled('/');
+    it('routes internal /-prefixed links and walks up to the enclosing <a>', () => {
+      env = mountRouter('/');
       const inner = document.createElement('span');
       inner.textContent = 'go';
       addLink({ href: '/entries' }, inner);
@@ -217,8 +122,6 @@ describe('Router', () => {
 
       expect(routerPrevented).to.be.true;
       expect(location.pathname).to.equal('/entries');
-      await env.findByText('ENTRIES-ROUTE');
-      expect(env.queryByText('HOME-ROUTE')).to.be.null;
     });
 
     it('routes links with target="_self"', () => {
@@ -264,7 +167,6 @@ describe('Router', () => {
       click(addLink({ href: 'https://example.com' }));
       expect(routerPrevented).to.be.false;
       expect(location.pathname).to.equal('/');
-      expect(env.queryByText('HOME-ROUTE')).to.exist;
     });
 
     it('ignores clicks outside any link', () => {
@@ -293,7 +195,7 @@ describe('Router', () => {
   describe('listener cleanup', () => {
     it('stops intercepting clicks and handling popstate after it unmounts', () => {
       const onChange = sinon.spy();
-      env = mountRouter('/', { onChange });
+      env = mountRouter('/', onChange);
       onChange.resetHistory();
       env.cleanup();
       env = null;
@@ -315,7 +217,7 @@ describe('Router', () => {
 
     it('route() after unmount is just a history write (no onChange, no errors)', () => {
       const onChange = sinon.spy();
-      env = mountRouter('/', { onChange });
+      env = mountRouter('/', onChange);
       onChange.resetHistory();
       env.cleanup();
       env = null;

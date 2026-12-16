@@ -4,7 +4,7 @@ import { clear as idbClear } from 'idb-keyval';
 import { mount, fireEvent, waitFor, networkIdle } from '../../../test/mount';
 import { app } from '../../js/app-state';
 import { mockLogin, mockGetAllEntries, lastBody } from '../../../test/api-mocks';
-import Router from '../router';
+import { screen } from '../app';
 import Login from './index';
 
 describe('login', () => {
@@ -61,31 +61,27 @@ describe('login', () => {
     expect(env.host.firstElementChild.classList.contains('fade-up')).to.be.false;
     env.cleanup();
 
-    env = mount(h(Login, { cancelable: true, path: '/switch' }));
+    env = mount(h(Login, { cancelable: true }));
     expect(env.getByText('Cancel')).to.exist;
     expect(env.host.firstElementChild.classList.contains('fade-up')).to.be.true;
   });
 
   it('clicking Cancel routes to /entries', () => {
-    env = mount(h(Login, { cancelable: true, path: '/switch' }));
+    env = mount(h(Login, { cancelable: true }));
     const before = history.length;
     fireEvent.click(env.getByText('Cancel'));
     expect(location.pathname).to.equal('/entries');
     expect(history.length, 'pushed, not replaced').to.equal(before + 1);
   });
 
-  // New: inputs are keyed by path, so switching between "/" and "/switch"
-  // (the same Login component under the Router) starts with empty fields.
-  it('clears typed credentials when the route switches between / and /switch', async () => {
-    env = mount(h(Router, null,
-      h(Login, { path: '/' }),
-      h(Login, { path: '/switch', cancelable: true })
-    ));
+  // The two login screens are keyed by view, so switching between them starts with empty fields.
+  it('clears typed credentials when the view switches between / and /switch', async () => {
+    const Screen = () => screen(app.view);
+    env = mount(h(Screen, null), { state: { view: '/' } });
     typeCredentials('alice', 'secret');
     const firstInput = env.getByRole('textbox');
 
-    history.pushState(null, null, '/switch');
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    app.view = '/switch';
     await env.findByText('Cancel'); // switched to the cancelable login
 
     const user = env.getByRole('textbox');

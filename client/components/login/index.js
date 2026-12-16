@@ -8,7 +8,7 @@ const onLogin = e => {
   login({ username: form.luser.value, password: form.lpass.value });
 }
 
-export default ({ cancelable, path }) => (
+export default ({ cancelable }) => (
   <div class={`login-page-wrapper${cancelable ? ' fade-up' : ''}`}>
     <h1 class="center-text">Journalize</h1>
     <h4 class="center-text">Private journal entries</h4>
@@ -16,10 +16,8 @@ export default ({ cancelable, path }) => (
         <form onsubmit={onLogin} class="full-width full-width--all">
           <fieldset>
             <legend>Login</legend>
-            {/* Keyed by route: switching between "/" and "/switch" reuses this
-                component, and the inputs must not keep the last typed values. */}
-            <input id="luser" placeholder="username" autocapitalize="off" key={path + 'u'}/>
-            <input id="lpass" type="password" placeholder="password" key={path + 'p'}/>
+            <input id="luser" placeholder="username" autocapitalize="off"/>
+            <input id="lpass" type="password" placeholder="password"/>
             <input type="submit" value="Submit"/>
           </fieldset>
         </form>
