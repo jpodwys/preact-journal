@@ -1,7 +1,7 @@
 import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
-import { plainClick } from '../router';
+import { plainClick } from '../../js/router';
 import { app, viewEntries, selected } from '../../js/app-state';
 import { clearFilters, showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 

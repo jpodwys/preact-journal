@@ -5,7 +5,7 @@ import { mockUpdateEntry, mockCreateEntry, lastBody } from '../../../test/api-mo
 import { app, selected } from '../../js/app-state';
 import { handleRouteChange } from '../../js/actions/global-actions';
 import { createEntry } from '../../js/actions/entry-actions';
-import { useRouter } from '../router';
+import { useRouter } from '../../js/router';
 import Entry from './index';
 
 // The entry screen with navigation hooked up, as under <App>.

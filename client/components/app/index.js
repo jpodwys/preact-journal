@@ -1,6 +1,6 @@
 import { h } from '../../packages/kyvo/core';
 
-import { useRouter } from '../router';
+import { useRouter } from '../../js/router';
 import Header from '../header';
 import Login from '../login';
 import Entries from '../entries';
