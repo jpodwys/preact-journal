@@ -11,7 +11,7 @@ module.exports.annotate = function annotate(dir) {
   const CTX = "@param {import('../../packages/kyvo/core').Ctx} ctx";
   edit('components/virtual-scroll/index.js', 'export default ({ items, renderer, rowHeight }, ctx) => {', `/** @param {{ items: readonly any[], renderer: (rows: any[]) => any, rowHeight: number }} props\n * ${CTX} */\nexport default ({ items, renderer, rowHeight }, ctx) => {`);
   edit('components/entry/index.js', 'export default (props, ctx) => {', `/** @param {any} props\n * ${CTX} */\nexport default (props, ctx) => {`);
-  edit('components/router/index.js', 'function Router(props, ctx) {', `/** @param {any} props\n * ${CTX} */\nfunction Router(props, ctx) {`);
+  edit('components/router/index.js', 'export default (props, ctx) => {', `/** @param {any} props\n * ${CTX} */\nexport default (props, ctx) => {`);
 };
 
 module.exports = Object.assign(function seed(dir) {
@@ -33,7 +33,7 @@ module.exports = Object.assign(function seed(dir) {
   // 6. misspelled local-state field
   edit('components/entry/index.js', "{s.text}\n      </div>", "{s.txt}\n      </div>");
   // 7. ctx.effect whose arrow accidentally returns a timer id instead of a cleanup function
-  edit('components/router/index.js', "ctx.effect(() => {\n    router = props;", "ctx.effect(() => setInterval(() => {}, 1000)); ctx.effect(() => {\n    router = props;");
+  edit('components/virtual-scroll/index.js', "ctx.effect(() => { resized(); scrolled(); });", "ctx.effect(() => setInterval(() => {}, 1000));");
   // 8. wrong value type written to the store
   edit('js/actions/global-actions.js', "set({ dark: !app.dark, dialogMode: '' });", "set({ dark: 'toggle', dialogMode: '' });");
 }, { annotate: module.exports.annotate });
