@@ -8,7 +8,7 @@ import Search from '../search';
 import Entry from '../entry';
 import DialogWrapper from '../dialog-wrapper';
 import { handleRouteChange } from '../../js/actions/global-actions';
-import shortcuts from '../../js/shortcuts';
+import useShortcuts from '../../js/shortcuts';
 import { app } from '../../js/app-state';
 
 // The screen for each view. A view that is not here (an unknown URL, before its redirect) shows nothing.
@@ -24,7 +24,7 @@ const screens = {
 
 export default (props, ctx) => {
   useRouter(ctx, handleRouteChange);
-  shortcuts(ctx);
+  useShortcuts(ctx);
   return (
     <div>
       <Header />

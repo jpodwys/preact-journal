@@ -1,5 +1,5 @@
 import { h } from '../../packages/kyvo/core';
-import shortcuts from './index';
+import useShortcuts from './index';
 import { app, resetState, viewEntries } from '../app-state';
 import { mount } from '../../../test/mount';
 
@@ -35,10 +35,10 @@ describe('shortcuts: swipe', () => {
     document.dispatchEvent(e);
   }
 
-  // Installed the way App does it: a component calls shortcuts(ctx); unmounting removes the listeners.
+  // Installed the way App does it: a component calls useShortcuts(ctx); unmounting removes the listeners.
   let env;
   before(() => {
-    env = mount(h((props, ctx) => { shortcuts(ctx); return h('div'); }));
+    env = mount(h((props, ctx) => { useShortcuts(ctx); return h('div'); }));
   });
   after(() => env.cleanup());
 

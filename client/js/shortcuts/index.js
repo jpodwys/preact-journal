@@ -9,7 +9,7 @@ const typing = () => {
 // Left/right arrow keys and horizontal swipes step between entries, never while typing.
 // Call it unconditionally in a component body; the listeners come off when it unmounts.
 // Swipe adapted from here: http://codepen.io/yzubizarreta/pen/ojJBQp
-export default function shortcuts (ctx) {
+export default function useShortcuts (ctx) {
   let x, y, time;           // where and when the touch started
   const point = e => e.changedTouches ? e.changedTouches[0] : e;
 
