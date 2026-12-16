@@ -4,7 +4,7 @@ import { clear as idbClear } from 'idb-keyval';
 import { mount, fireEvent, waitFor, networkIdle } from '../../../test/mount';
 import { app } from '../../js/app-state';
 import { mockLogin, mockGetAllEntries, lastBody } from '../../../test/api-mocks';
-import { screen } from '../app';
+import { screens } from '../app';
 import Login from './index';
 
 describe('login', () => {
@@ -76,7 +76,7 @@ describe('login', () => {
 
   // The two login screens are keyed by view, so switching between them starts with empty fields.
   it('clears typed credentials when the view switches between / and /switch', async () => {
-    const Screen = () => screen(app.view);
+    const Screen = () => screens[app.view];
     env = mount(h(Screen, null), { state: { view: '/' } });
     typeCredentials('alice', 'secret');
     const firstInput = env.getByRole('textbox');

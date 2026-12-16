@@ -11,17 +11,16 @@ import { handleRouteChange } from '../../js/actions/global-actions';
 import shortcuts from '../../js/shortcuts';
 import { app } from '../../js/app-state';
 
-// A plain function, not a component. A view with no case (an unknown URL, before its redirect) shows nothing.
-export const screen = view => {
-  switch(view) {
-    // Keyed, so switching between these two starts with empty fields.
-    case '/':        return <Login key={view}/>;
-    case '/switch':  return <Login key={view} cancelable/>;
-    case '/entries': return <Entries/>;
-    case '/search':  return <Search/>;
-    case '/entry':   // Fallthrough
-    case '/new':     return <Entry/>;
-  }
+// The screen for each view. A view that is not here (an unknown URL, before its redirect) shows nothing.
+// '/switch' has a key so that moving between it and '/' starts with empty fields.
+const entry = <Entry/>;
+export const screens = {
+  '/': <Login/>,
+  '/switch': <Login key={1} cancelable/>,
+  '/entries': <Entries/>,
+  '/search': <Search/>,
+  '/entry': entry,
+  '/new': entry
 };
 
 export default (props, ctx) => {
@@ -31,7 +30,7 @@ export default (props, ctx) => {
     <div>
       <Header />
       <main>
-        {screen(app.view)}
+        {screens[app.view]}
       </main>
       <DialogWrapper />
     </div>
