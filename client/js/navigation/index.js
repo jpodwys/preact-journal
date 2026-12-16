@@ -33,7 +33,7 @@ const clickListener = e => {
   }
 };
 
-// Call it in the root component's body. `onChange(url)` hears of the URL on mount and of every navigation after it; it
+// Call it in the body of a component that stays mounted. `onChange(url)` hears of the URL on mount and of every navigation after it; it
 // is the first render's function.
 const useNavigation = (ctx, onChange) => {
   listen(ctx, document, 'click', clickListener);
