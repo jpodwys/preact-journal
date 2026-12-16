@@ -102,8 +102,10 @@ describe('App — integration journeys', () => {
     });
 
     it('shows the editor at /entry/new', async () => {
-      mockCreateEntry({ id: 1 });
-      await at('/entry/new');
+      // No loadEntries() here: the app loads the cache before its first render (js/index.js), and loading it after the
+      // render, as bootApp does, can replace the blank entry the route has just made.
+      history.replaceState(null, null, '/entry/new');
+      env = mount(h(App, null));
       await has('#et');
     });
 

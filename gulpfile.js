@@ -127,7 +127,6 @@ function inline() {
     .pipe(htmlmin({
       collapseWhitespace: true,
       removeComments: true,
-      removeOptionalTags: true,
       minifyCSS: true
     }))
     .pipe(inlinesource({

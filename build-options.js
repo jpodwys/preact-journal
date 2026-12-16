@@ -10,8 +10,7 @@ var esbuildOptions = {
   jsxFactory: 'h',
   jsxFragment: 'Fragment',
   loader: { '.js': 'jsx' },
-  // kyvo's internal fields (_dom, _kids, ...) and some app fields that are never saved or sent become short names
-  mangleProps: /^(_.*|filterText|entryId|dialogMode)$/,
+  mangleProps: /^_/, // kyvo's internal fields (_dom, _kids, ...) become short names
   define: { __DEV__: 'false' }, // strips kyvo's dev-only checks from the production bundle
   target: browserslist('last 2 versions, not dead, not ie > 0')
     .filter(b => ['chrome', 'firefox', 'safari', 'edge', 'opera'].some(name => b.startsWith(name)))
