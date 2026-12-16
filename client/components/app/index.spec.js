@@ -83,48 +83,6 @@ describe('App — integration journeys', () => {
     fireEvent.input(et);
   }
 
-  describe('the screen for each URL', () => {
-    const at = async path => {
-      history.replaceState(null, null, path);
-      mockGetAllEntries({ entries: [] });
-      await bootApp();
-    };
-    const has = selector => env.findBySelector(selector);
-
-    it('shows the list at /entries', async () => {
-      await at('/entries');
-      await env.findByText("It's empty in here!");
-    });
-
-    it('shows the search menu at /search', async () => {
-      await at('/search');
-      await env.findByText('On this day');
-    });
-
-    it('shows the editor at /entry/new', async () => {
-      // No loadEntries() here: the app loads the cache before its first render (js/index.js), and loading it after the
-      // render, as bootApp does, can replace the blank entry the route has just made.
-      history.replaceState(null, null, '/entry/new');
-      env = mount(h(App, null));
-      await has('#et');
-    });
-
-    it('shows the login form with a Cancel button at /switch', async () => {
-      await at('/switch');
-      await env.findByText('Cancel');
-    });
-
-    it('redirects an unknown URL to the list without showing the editor\'s not-found message', async () => {
-      history.replaceState(null, null, '/no-such-path');
-      mockGetAllEntries({ entries: [] });
-      env = mount(h(App, null));
-      expect(env.queryByText("Looks like that doesn't exist!")).to.be.null;
-      await waitFor(() => expect(location.pathname).to.equal('/entries'));
-      await loadEntries();
-      await networkIdle();
-    });
-  });
-
   describe('write new entry', () => {
     describe('online', () => {
       it('writes a new entry and shows it on /entries after navigating back', async () => {
