@@ -13,7 +13,7 @@ import { app } from '../../js/app-state';
 
 // The screen for each view. A view that is not here (an unknown URL, before its redirect) shows nothing.
 const entry = <Entry/>;
-export const screens = {
+const screens = {
   '/': <Login/>,
   '/switch': <Login cancelable/>,
   '/entries': <Entries/>,
