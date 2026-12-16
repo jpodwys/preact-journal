@@ -27,7 +27,7 @@ export default () => {
       <ul class={`menu ${dark ? '' : 'dark-fill'}`}>
         <li class="menu-username">{accounts.find(a => a.active)?.username}</li>
         <li onclick={toggleDarkMode}>
-          <Icon icon={dark ? 'sun' : 'moon'}/>
+          <Icon icon="contrast"/>
           <span>{dark ? 'Light' : 'Dark'}</span>
         </li>
         {/* Sort order is switched off to save download size: the list is always newest first. To restore it, search for

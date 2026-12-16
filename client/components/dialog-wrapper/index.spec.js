@@ -207,10 +207,10 @@ describe('dialog-wrapper', () => {
   describe('menu: dark mode toggle', () => {
     afterEach(() => document.body.classList.remove('dark'));
 
-    it('shows "Dark" with the moon icon when dark is false; clicking turns dark mode on', async () => {
+    it('shows "Dark" with the contrast icon when dark is false; clicking turns dark mode on', async () => {
       env = mountDialog({ state: { dark: false } });
       const row = env.getByText('Dark').parentElement;
-      expect(row.querySelector('svg[icon="moon"]')).to.exist;
+      expect(row.querySelector('svg[icon="contrast"]')).to.exist;
       fireEvent.click(env.getByText('Dark'));
       expect(app.dark).to.be.true;
       expect(localStorage.getItem('dark')).to.equal('true');
@@ -218,10 +218,10 @@ describe('dialog-wrapper', () => {
       await waitForElementToBeRemoved(() => env.queryByRole('list'));
     });
 
-    it('shows "Light" with the sun icon when dark is true', () => {
+    it('shows "Light" with the contrast icon when dark is true', () => {
       env = mountDialog({ state: { dark: true } });
       const row = env.getByText('Light').parentElement;
-      expect(row.querySelector('svg[icon="sun"]')).to.exist;
+      expect(row.querySelector('svg[icon="contrast"]')).to.exist;
       expect(env.queryByText('Dark')).to.be.null;
     });
   });

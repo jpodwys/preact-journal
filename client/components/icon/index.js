@@ -13,10 +13,9 @@ const paths = {
   calendar: "M3 5q0-2 2-2h1V2h2v1h8V2h2v1h1q2 0 2 2v15q0 2-2 2H5q-2 0-2-2zm2 3v12h14V8zm2 2h5v5H7z",
   logout: "M3 5q0-2 2-2h9q2 0 2 2v2h-2V5H5v14h9v-2h2v2q0 2-2 2H5q-2 0-2-2zm13 2l5 5-5 5v-3H9v-4h7z",
   // download: "M5 20h14v-2H5m14-9h-4V3H9v6H5l7 7 7-7z",
-  sun: "M12 7a5 5 0 100 10 5 5 0 100-10M11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4 5.5L5.5 4l2 2L6 7.5zM16.5 18l1.5-1.5 2 2-1.5 1.5zM4 18.5l2-2L7.5 18l-2 2zM16.5 6l2-2L20 5.5l-2 2z",
-  moon: "M2 12a10 10 0 0013 9.5 10 10 0 010-19A10 10 0 002 12z",
+  contrast: "M12 3a9 9 0 100 18 9 9 0 100-18m0 2a7 7 0 010 14z",
   people: "M12 1l4 4-4 4V6a6 6 0 00-5 9l-1.5 1.5A8 8 0 0112 4zm0 22l-4-4 4-4v3a6 6 0 005-9l1.5-1.5A8 8 0 0112 20z",
-  "person-add": "M15 4a4 4 0 100 8 4 4 0 100-8M4 7h2v3h3v2H6v3H4v-3H1v-2h3zm3 11c0-3 5-4 8-4s8 1 8 4v2H7z"
+  "person-add": "M15 4a4 4 0 100 8 4 4 0 100-8M7 20c0-8 16-8 16 0zM4 7h2v3h3v2H6v3H4v-3H1v-2h3z"
 };
 
 export default (props) => (
