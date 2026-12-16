@@ -9,12 +9,15 @@
 // The same private symbol also keys a watcher's registration on a store and the default `ctx.state` slot.
 const V = Symbol();
 
+// What renders: an element h() built, a string or a number. Anything else, as a child or as a component's result, becomes ''.
+const child = c => (typeof c == 'object' ? c && c[V] : c != null && c !== !!c) ? c : '';
+
 export function h(type, props, ...children) {
   props = props || {};
   if (typeof __DEV__ === 'undefined' || __DEV__) for (const c of children.flat(Infinity)) checkChild(type, c);
   // Anything that renders nothing becomes '' (an empty text node) rather than being dropped, so that `{cond && <X/>}` keeps
   // its position and the unkeyed siblings after it still match their previous nodes.
-  return { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(c => (typeof c == 'object' ? c && c[V] : c != null && c !== !!c) ? c : '') }, key: props.key };
+  return { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(child) }, key: props.key };
 }
 
 // ---------------------------------------------------------------- scheduling
@@ -206,7 +209,7 @@ function run(i) {
   }
   finally { i._r = 0; }
   if (!i._ok) { i._ok = 1; if (typeof __DEV__ === 'undefined' || __DEV__) i._n0 = i._i; }
-  return (typeof out == 'object' ? out && out[V] : out || out === 0) ? out : '';
+  return child(out);
 }
 
 function unmount(i) {

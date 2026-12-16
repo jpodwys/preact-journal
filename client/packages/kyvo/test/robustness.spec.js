@@ -70,6 +70,16 @@ describe('what a component may return', () => {
     expect(mount(<div><Z /></div>).textContent).to.equal('0');
   });
 
+  prodOnly('true renders nothing (dev throws instead)', () => {
+    const T = () => true;
+    expect(mount(<div><T /></div>).textContent).to.equal('');
+  });
+
+  it('NaN is a number, so it renders "NaN", as a NaN child does', () => {
+    const N = () => NaN;
+    expect(mount(<div><N /></div>).textContent).to.equal('NaN');
+  });
+
   it('swaps between nothing, text and elements without leaking nodes', () => {
     const C = ({ v }) => v;
     const host = mount(<div><C v={null} /></div>);
