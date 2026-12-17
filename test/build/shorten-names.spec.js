@@ -8,7 +8,7 @@ const all = Object.keys(SHORT_NAMES).map(n => JSON.stringify(n)).join(',');
 const rest = js => shortenNames(`[${all}];${js}`, true).split(';').slice(1).join(';');
 
 test('replaces a string that is exactly a name, in any quotes', () => {
-  assert.equal(rest(`x={"star-empty":1};y='person-add';z=\`sharre\``), `x={"se":1};y='pa';z=\`sh\``);
+  assert.equal(rest(`x={"star-empty":1};y='person-add';z=\`header-add\``), `x={"se":1};y='pa';z=\`ha\``);
 });
 
 test('replaces a name quoted inside another string', () => {

@@ -53,8 +53,7 @@ function shortenClasses (js, map) {
 var SHORT_NAMES = {
   'star-empty': 'se', 'star-filled': 'sf', 'person-add': 'pa',
   'header-back': 'hb', 'header-clear': 'hc', 'header-search': 'hs', 'header-delete': 'hd', 'header-share': 'hh',
-  'header-menu': 'hm', 'header-add': 'ha',
-  'sharre': 'sh', 'favorite': 'fv'
+  'header-menu': 'hm', 'header-add': 'ha'
 };
 
 // A string that is exactly `name`: the same quote, escaped or not, on both sides.

@@ -34,19 +34,16 @@ export default ({ entry, filterText, fresh }) => {
       <span class="nav-set dark-fill entry-preview--icons">
         <Icon icon="delete"
           class="hide-icon"
-          key={entry.id + 'delete'}
           role="button"
           aria-label="Delete entry"
           onclick={() => showConfirmDeleteEntryModal(entry)}/>
         {navigator.share && <Icon icon="share"
           class="hide-icon"
-          key={entry.id + 'sharre'}
           role="button"
           aria-label="Share entry"
           onclick={() => shareEntry(entry)}/>}
         <Icon icon={favoriteIcon}
           class={entry.favorited ? '' : 'hide-icon'}
-          key={entry.id + 'favorite'}
           role="button"
           aria-label="Toggle favorite"
           onclick={() => toggleFavorite(entry)}/>
