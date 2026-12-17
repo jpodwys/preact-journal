@@ -3,6 +3,9 @@ import type { Ctx, Component, Child } from './core';
 
 type Opts = boolean | AddEventListenerOptions;
 
+/** Joins the class names that apply, skipping false, null, undefined, 0 and ''. */
+export function classes(...names: Array<string | false | null | undefined | 0>): string;
+
 /** Adds the listener on mount, removes it on unmount. `fn` is the first render's closure: read `props.x`. */
 export function listen<K extends keyof WindowEventMap>(ctx: Ctx, target: Window, event: K, fn: (e: WindowEventMap[K]) => void, opts?: Opts): void;
 export function listen<K extends keyof DocumentEventMap>(ctx: Ctx, target: Document, event: K, fn: (e: DocumentEventMap[K]) => void, opts?: Opts): void;

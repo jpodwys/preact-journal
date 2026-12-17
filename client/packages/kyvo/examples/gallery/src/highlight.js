@@ -5,20 +5,31 @@ import { h } from 'kyvo/core';
 const PATTERNS = [
   ['comment', /\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|\/\/.*/],
   ['string', /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/],
+  // A slash starts a pattern only where a value can begin; elsewhere it divides or closes a tag.
+  ['string', /(?<=(?:[=(,:[?&|!]|=>|return)\s*)\/(?![/*\s>])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/],
   ['tag', /<\/?[A-Za-z][\w.-]*|<\/?>|\/>/],
   ['attr', /(?<=\s)[A-Za-z][\w-]*(?==["{])/],
   ['keyword', /(?<![.\w])(?:import|from|export|default|function|const|let|return|if|else|new|async|await|try|catch)(?![\w:])/],
   ['literal', /(?<![.\w])(?:true|false|null|undefined|\d+(?:\.\d+)?)(?!\w)/],
   ['call', /[A-Za-z_$][\w$]*(?=\()/]
 ];
-const ALL = new RegExp(PATTERNS.map(([, re]) => '(' + re.source + ')').join('|'), 'g');
+const CSS = [
+  ['comment', /\/\*[\s\S]*?\*\//],
+  ['string', /"(?:\\.|[^"\\\n])*"/],
+  ['keyword', /@[\w-]+/],
+  ['attr', /(?<=[{;]\s*)-{0,2}[a-z][\w-]*(?=:\s)/],
+  ['call', /\.[A-Za-z][\w-]*/],
+  ['literal', /(?<![\w-])(?:#[\da-f]{3,8}|\d*\.?\d+(?:px|em|s|%)?)(?![\w-])/]
+];
+const grammar = patterns => [patterns, new RegExp(patterns.map(([, re]) => '(' + re.source + ')').join('|'), 'g')];
+const JS_GRAMMAR = grammar(PATTERNS), CSS_GRAMMAR = grammar(CSS);
 
-function tokenize(source) {
+function tokenize(source, [patterns, all]) {
   const out = [];
   let end = 0;
-  for (const m of source.matchAll(ALL)) {
+  for (const m of source.matchAll(all)) {
     if (m.index > end) out.push(source.slice(end, m.index));
-    const kind = PATTERNS[m.slice(1).findIndex(group => group !== undefined)][0];
+    const kind = patterns[m.slice(1).findIndex(group => group !== undefined)][0];
     out.push(<span class={'tok-' + kind}>{m[0]}</span>);
     end = m.index + m[0].length;
   }
@@ -28,4 +39,5 @@ function tokenize(source) {
 
 // Every store write re-renders the page, so each file is tokenized once.
 const cache = new Map();
-export const highlight = source => cache.get(source) || cache.set(source, tokenize(source)).get(source);
+export const highlight = (source, name = '') => cache.get(source) ||
+  cache.set(source, tokenize(source, name.endsWith('.css') ? CSS_GRAMMAR : JS_GRAMMAR)).get(source);

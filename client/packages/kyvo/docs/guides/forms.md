@@ -86,6 +86,41 @@ function Signup(props, ctx) {
 Validation is a function (`errors()`), called inside the handler too: a value computed during render could be a
 keystroke behind when the submit arrives.
 
+## Editing in place
+
+For a field that appears to edit something and goes away again, save on Enter and on `blur`, and cancel on Escape.
+Browsers disagree about removing a focused input: some fire `blur` as kyvo removes it and others don't. Handle both.
+
+```jsx
+function Title(props, ctx) {
+  const s = ctx.state({ editing: false });
+  // Does nothing the second time, or after Escape.
+  const save = () => {
+    if (!s.editing) return;
+    s.editing = false;
+    props.onSave(ctx.input.value);
+  };
+  // Saves an edit still open when the component is removed, where no blur arrives.
+  ctx.effect(() => save);
+  const edit = el => {
+    if (!el) return;
+    ctx.input = el;
+    el.focus();
+  };
+  const keydown = e => {
+    // Enter and Escape belong to an input method while it is composing text (Japanese, Chinese, Korean).
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') save();
+    else if (e.key === 'Escape') s.editing = false;
+  };
+  return s.editing
+    ? <input value={props.text} ref={edit} onkeydown={keydown} onblur={save} />
+    : <span ondblclick={() => { s.editing = true; }}>{props.text}</span>;
+}
+```
+
+The [TodoMVC example](../../examples/todomvc/src/app.js) does this for each row.
+
 ## Debouncing input
 
 To wait until the user pauses, wrap the handler with [`debounced`](../reference/helpers.md#debounced):

@@ -1,7 +1,7 @@
 // Each line marked @ts-expect-error MUST be a type error. If one compiles, tsc reports "Unused
 // '@ts-expect-error' directive", so this file fails when a type stops catching its mistake.
 import { h, store, watch, Ctx, Component, WithChildren } from '../core';
-import { listen, debounced, lazy, Exit } from '../helpers';
+import { listen, debounced, lazy, Exit, classes } from '../helpers';
 
 interface Entry { id: number; text: string; tags: string[] }
 const app = store({ view: '/entries', dark: false, entries: [] as Entry[], user: null as { name: string } | null });
@@ -145,3 +145,9 @@ lazy(() => Promise.resolve({ default: () => null }), null, ({ nope }: { nope: st
 <Exit tag="nope">{[]}</Exit>;
 // @ts-expect-error other props are the wrapper's attributes, so a typo is caught
 <Exit tag="ul" clas="x">{[]}</Exit>;
+
+// ---- classes: strings and falsy values only ----
+// @ts-expect-error an object form is not supported
+classes({ on: true });
+// @ts-expect-error true is not a class name
+classes(true);

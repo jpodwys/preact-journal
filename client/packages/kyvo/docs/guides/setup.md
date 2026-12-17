@@ -8,7 +8,7 @@ builds them with your code, so one build decides how both are minified.
 ```
 src/kyvo/
   core.js        render, store, watch (and ctx.state, ctx.effect on every component)
-  helpers.js     listen, debounced, lazy, Exit (each costs nothing unless imported)
+  helpers.js     classes, listen, debounced, lazy, Exit (each costs nothing unless imported)
   jsx.js         export { h } from './core.js';   (one line you add, so JSX needs no import)
   core.d.ts      types: optional, never bundled
   helpers.d.ts
@@ -88,12 +88,13 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `ctx.state`, `ctx.effect` | 1,756 B |
-| Core, `_` fields mangled | 1,729 B |
-| Core and every helper, mangled | 2,404 B |
+| Core: `render`, `store`, `watch`, `ctx.state`, `ctx.effect` | 1,744 B |
+| Core, `_` fields mangled | 1,716 B |
+| Core and every helper, mangled | 2,413 B |
 
 | Helper | Adds |
 |---|---:|
+| `classes` | about 30 B |
 | `listen` | about 40 B |
 | `debounced` | about 120 B |
 | `lazy` | about 160 B |

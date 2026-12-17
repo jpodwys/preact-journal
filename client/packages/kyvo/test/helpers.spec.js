@@ -1,10 +1,21 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render } from '../core.js';
-import { listen, debounced, lazy, Exit } from '../helpers.js';
+import { listen, debounced, lazy, Exit, classes } from '../helpers.js';
 import { mount, frame } from './core.spec.js';
 import { store } from '../core.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+
+describe('classes()', () => {
+  it('joins the names that apply with single spaces', () => {
+    expect(classes('row', false, 'on', null, undefined, 0, '', 'last')).to.equal('row on last');
+  });
+
+  it('is an empty string when nothing applies', () => {
+    expect(classes()).to.equal('');
+    expect(classes(false, undefined)).to.equal('');
+  });
+});
 
 describe('listen()', () => {
   it('adds the listener on mount and removes it on unmount', () => {

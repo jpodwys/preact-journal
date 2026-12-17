@@ -60,7 +60,8 @@ We load-tested kyvo to find where it breaks, on an M4 Mac mini and a Pixel 9.
 | [`dashboard`](examples/dashboard/README.md), live data | Heavy live data holds up: a 5,000-symbol dashboard stays at about 60 fps on the phone and a 25,000-symbol one on the computer. The phone took 210,000 store writes a second. |
 | [`spreadsheet`](examples/spreadsheet/README.md) | Demanding interactive UI works: 1,000,000 cells with 40,000 formulas scroll at 60 fps on the phone, and an edit that changes 10,000 cells is on screen in about 20 ms. Plain app code does the memoizing. |
 | [`splitting`](examples/splitting/README.md) | Apps can grow without loading everything up front: routes and their state load on demand, checked in a real browser. |
-| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 30 scenarios, from a first component to small apps, each with its source. |
+| [`gallery`](examples/gallery/README.md) | The small API covers a wide range: 32 scenarios, from a first component to small apps, each with its source. |
+| [`todomvc`](examples/todomvc/README.md) | A familiar yardstick: the standard TodoMVC app with its official stylesheets. |
 | [`tasks`](examples/tasks/README.md) | The fiddly parts behave: row state through reorders, timers, debounced search, dialogs and cancelled fetches. |
 
 The journal app in `client/` is a whole app built on it.
@@ -95,7 +96,7 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 
 `node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
 (`h`, `render`, `store`, `watch`, `ctx.state`, `ctx.effect`) is 1.7 KB when `_`-prefixed internal fields are mangled with esbuild's
-`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`listen`, `debounced`, `lazy`, `Exit`) it is 2.4 KB mangled.
+`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.4 KB mangled.
 `Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it. These are the library's own sizes; an app's build may shave a little more.
 
 ## Mental model
@@ -282,6 +283,10 @@ grows or shrinks shifts the unkeyed siblings after it: key them, or wrap the lis
 
 A changed `key` always replaces: the old instance's cleanups run and a new one starts. That holds for a list item, for a
 component's own result (`return <Detail key={id}/>`) and for the root. A missing, `null` and `undefined` key are the same.
+
+### `classes(...names)` (helpers)
+
+Joins the class names that apply, skipping falsy values: `classes('row', selected && 'selected')`.
 
 ### `listen(ctx, target, event, fn, opts?)` (helpers)
 
@@ -549,7 +554,8 @@ server rendering story.
 - `test/`: the framework's specs (including a seeded keyed-diff fuzz) plus the build, karma config and size script that run them.
 - `types-test/`: the type tests (`positive.tsx`, `negative.tsx`, an editor-behavior check and a seeded-mistakes run over the journal app).
 - `examples/tasks/`: a second, different app on kyvo.
-- `examples/gallery/`: thirty scenarios from a first component to small apps, each with its explanation, live demo and source.
+- `examples/todomvc/`: the standard TodoMVC app with its official stylesheets (vendored, with their licenses).
+- `examples/gallery/`: thirty-two scenarios from a first component to small apps, each with its explanation, live demo and source.
 - `examples/dashboard/`: a live stock dashboard in four sizes and a scrolling app screen, used to measure performance on a computer and a phone (with tests and a measurement script).
 - `examples/spreadsheet/`: a 10,000 by 100 spreadsheet with formulas, virtualized on both axes, used to measure recalculation against rendering (with tests and a measurement script).
 - `examples/splitting/`: route-based code splitting with `lazy()`, lazily loaded store slices, and a real-browser check of which files are fetched (with a break-it-on-purpose check).

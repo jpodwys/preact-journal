@@ -1,6 +1,10 @@
 // Everything here is valid usage and must compile with NO errors.
 import { h, render, store, watch, Ctx, Component, WithChildren, Child, VNode } from '../core';
-import { listen, debounced, lazy, LazyFailure, Exit } from '../helpers';
+import { listen, debounced, lazy, LazyFailure, Exit, classes } from '../helpers';
+
+declare const on: boolean, extra: string | undefined;
+const joined: string = classes('row', on && 'on', on ? 'a' : null, extra);
+void joined;
 
 interface Entry { id: number; text: string; tags: string[]; favorited?: boolean }
 

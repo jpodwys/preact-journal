@@ -1,11 +1,12 @@
 # Helpers API
 
 ```js
-import { listen, debounced, lazy, Exit } from './kyvo/helpers.js';
+import { listen, debounced, lazy, Exit, classes } from './kyvo/helpers.js';
 ```
 
 | | Signature | What it does | Adds |
 |---|---|---|---:|
+| [`classes`](#classes) | `classes(...names)` | Joins the class names that apply. | about 30 B |
 | [`listen`](#listen) | `listen(ctx, target, event, fn, opts?)` | An event listener that exists while the component does. | about 40 B |
 | [`debounced`](#debounced) | `debounced(ctx, fn, ms, key?)` | A stable, debounced trigger whose pending call is never lost. | about 120 B |
 | [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 160 B |
@@ -14,6 +15,19 @@ import { listen, debounced, lazy, Exit } from './kyvo/helpers.js';
 Each is plain code built on the core, and costs nothing in a bundle that doesn't import it (sizes are brotli; see
 [Setup and builds](../guides/setup.md#size)). `listen`, `debounced` and `lazy` are built on
 [`ctx.effect`](core.md#ctxeffect), so they count as effects: call them unconditionally, at the top of the body.
+
+## `classes`
+
+```js
+classes(...names) → string
+```
+
+```jsx
+<li class={classes('row', props.selected && 'selected', s.editing && 'editing')} />
+```
+
+Joins the names with spaces, skipping anything falsy, so a condition can be written inline with `&&`. It takes strings
+only: there are no array or object forms.
 
 ## `listen`
 

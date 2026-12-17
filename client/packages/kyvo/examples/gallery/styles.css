@@ -1,3 +1,5 @@
+/* In a layer, so that a scenario's own CSS (a CSS Module, unlayered) wins over these element rules. */
+@layer gallery {
 :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --soft: color-mix(in srgb, currentColor 6%, transparent); }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
@@ -72,6 +74,12 @@ th:first-child, td:first-child { width: 1%; }
 .pixels { display: grid; grid-template-columns: repeat(6, 32px); gap: 3px; margin-bottom: 10px; }
 .pixels button { width: 32px; height: 32px; margin: 0; padding: 0; }
 .pixels button[aria-pressed=true] { background: currentColor; }
+.markdown textarea { min-height: 220px; resize: vertical; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.rendered { border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; margin-top: 8px; overflow-wrap: anywhere; }
+.rendered h1 { font-size: 22px; margin-top: 12px; } .rendered h2 { font-size: 19px; } .rendered h3 { font-size: 16px; }
+.rendered code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--soft); border-radius: 4px; padding: 1px 4px; }
+.rendered pre { background: var(--soft); border-radius: 6px; padding: 8px 12px; }
+.rendered pre code { background: none; padding: 0; }
 .reorder { list-style: none; padding: 0; max-width: 460px; }
 .reorder li { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; cursor: grab; }
 .reorder .title { width: 70px; } .reorder button { margin: 0; }
@@ -103,3 +111,4 @@ th:first-child, td:first-child { width: 1%; }
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -150%); } }
 @keyframes drop-out { to { opacity: 0; transform: translate(-50%, 60vh) rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .exit-dialog, [data-exit] { animation: none !important; } }
+}

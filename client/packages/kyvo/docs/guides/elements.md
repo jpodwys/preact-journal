@@ -74,6 +74,8 @@ For `window`, `document` or anything outside the component, use [`listen`](../re
   attribute.
 - Names are the DOM's camelCase ones; custom properties (`--accent`) work.
 
+For classes, stylesheets and CSS Modules, see [Styling](styling.md).
+
 ## Refs
 
 A `ref` is a function that receives the element:

@@ -14,11 +14,12 @@ function measure(label, code, extra = {}) {
 const keep = 'globalThis.__x = ';
 const CORE = `import { h, render, store, watch } from './core.js'; ${keep} [h, render, store, watch];`;
 const ALL = `import { h, render, store, watch } from './core.js'; import { listen, debounced } from './helpers.js'; ${keep} [h, render, store, watch, listen, debounced];`;
-const EVERY = `import { h, render, store, watch } from './core.js'; import { listen, debounced, lazy, Exit } from './helpers.js'; ${keep} [h, render, store, watch, listen, debounced, lazy, Exit];`;
+const EVERY = `import { h, render, store, watch } from './core.js'; import { classes, listen, debounced, lazy, Exit } from './helpers.js'; ${keep} [h, render, store, watch, classes, listen, debounced, lazy, Exit];`;
 measure('kyvo core (h, render, store, watch)', CORE);
 measure('kyvo core + helpers', ALL);
 measure('kyvo core, mangled _', CORE, { mangleProps: /^_/ });
 measure('kyvo core + helpers, mangled _', ALL, { mangleProps: /^_/ });
 measure('kyvo core + every helper, mangled _', EVERY, { mangleProps: /^_/ });
+measure('kyvo core + classes()', `import { h, render, store, watch } from './core.js'; import { classes } from './helpers.js'; ${keep} [h, render, store, watch, classes];`);
 measure('kyvo core + lazy()', `import { h, render, store, watch } from './core.js'; import { lazy } from './helpers.js'; ${keep} [h, render, store, watch, lazy];`);
 measure('kyvo core + Exit()', `import { h, render, store, watch } from './core.js'; import { Exit } from './helpers.js'; ${keep} [h, render, store, watch, Exit];`);

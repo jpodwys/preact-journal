@@ -56,6 +56,17 @@ You don't have to remember this alone: development builds freeze assigned values
 line that made it, and with the [type declarations](../guides/typescript.md) `app.items.push(x)` is an error in your
 editor.
 
+When several actions change one item of a list, a small helper keeps them short:
+
+```js
+const patch = (id, fields) => { app.items = app.items.map(i => i.id === id ? { ...i, ...fields } : i); };
+
+patch(item.id, { done: true });
+```
+
+Giving each item its own `store()` doesn't get around this: a store put inside another store's value is frozen like any
+other object in development.
+
 ### Several fields
 
 ```js

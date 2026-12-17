@@ -20,6 +20,7 @@ The site's sidebar, in order. A bold line starts a group; each link under it is 
 - [Elements](guides/elements.md)
 - [Lists and keys](guides/lists-and-keys.md)
 - [Forms and editable text](guides/forms.md)
+- [Styling](guides/styling.md)
 - [Animations](guides/animations.md)
 - [Other libraries' widgets](guides/other-libraries.md)
 

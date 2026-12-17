@@ -1,5 +1,5 @@
 import { h } from 'kyvo/core';
-import { debounced, lazy } from 'kyvo/helpers';
+import { classes, debounced, lazy } from 'kyvo/helpers';
 import { board, prefs, COLUMNS, add } from './store.js';
 import Column from './column.js';
 import Editor from './editor.js';
@@ -23,7 +23,7 @@ export default function Kanban(props, ctx) {
   const shown = board.cards.filter(card => card.title.toLowerCase().includes(s.query));
 
   return (
-    <div class={'kanban' + (prefs.compact ? ' compact' : '')}>
+    <div class={classes('kanban', prefs.compact && 'compact')}>
       <form onsubmit={create}>
         <input aria-label="New card" placeholder="New card" value={s.title} oninput={e => { s.title = e.target.value; }} />
         <button>Add card</button>

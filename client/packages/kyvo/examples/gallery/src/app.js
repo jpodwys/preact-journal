@@ -25,7 +25,7 @@ const Code = ({ files }) => {
           {files.map((f, i) => <button aria-pressed={String(f === shown)} onclick={() => { nav.file = i; }}>{f.name}</button>)}
         </div>
       )}
-      <pre aria-label={shown.name}><code>{highlight(shown.source)}</code></pre>
+      <pre aria-label={shown.name}><code>{highlight(shown.source, shown.name)}</code></pre>
     </div>
   );
 };

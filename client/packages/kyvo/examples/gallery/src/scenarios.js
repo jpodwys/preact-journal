@@ -45,6 +45,14 @@ import Signup from './scenarios/signup.js';
 import signupSource from './scenarios/signup.js?source';
 import Table from './scenarios/table.js';
 import tableSource from './scenarios/table.js?source';
+import Markdown from './scenarios/markdown/index.js';
+import markdownIndexSource from './scenarios/markdown/index.js?source';
+import markdownParseSource from './scenarios/markdown/parse.js?source';
+import Uploads from './scenarios/uploads/index.js';
+import uploadsIndexSource from './scenarios/uploads/index.js?source';
+import uploadsRowSource from './scenarios/uploads/row.js?source';
+import uploadsButtonSource from './scenarios/uploads/button.js?source';
+import uploadsCssSource from './scenarios/uploads/uploads.module.css?source';
 import Undo from './scenarios/undo.js';
 import undoSource from './scenarios/undo.js?source';
 import Reorder from './scenarios/reorder.js';
@@ -179,6 +187,19 @@ export const scenarios = [
     stage: 'Building blocks', id: 'table', title: 'Data table', teaches: 'derived data', Demo: Table, files: [file('table.js', tableSource)],
     about: 'Only the search text, sort, page and selection are stored. The visible rows are worked out from those on every render.',
     tip: 'Clamp the stored page to the number of pages. Otherwise, filtering while on a later page can leave you on an empty one.'
+  },
+  {
+    stage: 'Building blocks', id: 'markdown', title: 'Markdown editor', teaches: 'text to elements', Demo: Markdown, files: [file('index.js', markdownIndexSource), file('parse.js', markdownParseSource)],
+    about: 'The preview follows every keystroke. parse.js turns the text into elements, not an HTML string, and they are rendered like any other children.',
+    tip: 'kyvo ignores innerHTML. Build elements from text you do not trust, and typed tags show up as text.',
+    footgun: 'Elements do not make a link safe: a javascript: address runs script when clicked. Allow the schemes you want, as safe() does, rather than listing ones to block.'
+  },
+  {
+    stage: 'Building blocks', id: 'uploads', title: 'Styled upload queue', teaches: 'CSS Modules', Demo: Uploads,
+    files: [file('index.js', uploadsIndexSource), file('row.js', uploadsRowSource), file('button.js', uploadsButtonSource), file('uploads.module.css', uploadsCssSource)],
+    about: 'Styling as an app needs it: variants, states, a progress bar, enter and exit animations, and a layout that adapts to its own width. The CSS is an ordinary file whose class names the build makes unique. kyvo has no part in it.',
+    tip: 'Import class names one by one. A misspelt name is then a build error, where styles.typo is silently undefined.',
+    footgun: 'The build must know the file is a module: with esbuild, set the .module.css loader to local-css and link the .css file it writes beside the script.'
   },
   {
     stage: 'Interaction and time', id: 'undo', title: 'Undo and redo', teaches: 'history, listen', Demo: Undo, files: [file('undo.js', undoSource)],

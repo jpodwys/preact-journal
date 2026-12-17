@@ -13,6 +13,9 @@ export const listen = (ctx, target, event, fn, opts) => {
   });
 };
 
+// Joins the class names that apply: classes('row', false, 'on') is 'row on'.
+export const classes = (...names) => names.filter(Boolean).join(' ');
+
 const K = /* @__PURE__ */ Symbol();
 
 // Returns a stable trigger that debounces calls to the LATEST fn, passing it the

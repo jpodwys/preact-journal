@@ -4,6 +4,8 @@ import { h, render } from 'kyvo/core';
 import { App, nav, sync } from '../src/app.js';
 import { scenarios } from '../src/scenarios.js';
 import { slidersRunning } from '../src/scenarios/widget/slider.js';
+import { selected, compact, reveal } from '../src/scenarios/uploads/uploads.module.css';
+import { parse } from '../src/scenarios/markdown/parse.js';
 
 const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -48,7 +50,7 @@ describe('gallery', () => {
       expect(host.querySelector('.footgun')?.textContent, s.id).to.equal(s.footgun && 'Watch out: ' + s.footgun);
       expect(host.querySelector('.tip')?.textContent, s.id).to.equal(s.tip && 'Tip: ' + s.tip);
       expect(demo().children.length, s.id).to.be.above(0);
-      expect(host.querySelector('pre').textContent).to.equal(s.files[0].source);
+      expect(host.querySelector('.code pre').textContent).to.equal(s.files[0].source);
       expect(s.files[0].source).to.include("from 'kyvo/core'");
       expect(s.files[0].source).to.include('export default');
       expect(host.querySelectorAll('.files button').length, s.id).to.equal(s.files.length > 1 ? s.files.length : 0);
@@ -58,7 +60,7 @@ describe('gallery', () => {
 
   it('colours comments, strings, keywords and tags without changing the text', async () => {
     await go('stopwatch');
-    const code = host.querySelector('pre code');
+    const code = host.querySelector('.code code');
     const kinds = kind => Array.from(code.querySelectorAll('.tok-' + kind), el => el.textContent);
     expect(kinds('comment')).to.include('// Read props.step here. A destructured `step` would keep its first value forever.');
     expect(kinds('comment')).to.include('{/* The timer exists exactly as long as the component does. */}');
@@ -134,6 +136,38 @@ describe('gallery', () => {
     await type($('input'), 'al');
     await until(() => expect($('.count').textContent).to.equal('2 of 6'));
     expect($$('li').map(li => li.textContent)).to.deep.equal(['Alan Turing', 'Donald Knuth']);
+  });
+
+  it('uploads: files progress two at a time, one fails and can be retried', async () => {
+    clock = sinon.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await go('uploads');
+    const statuses = () => $$('li').map(li => li.dataset.status);
+    const run = async ms => { clock.tick(ms); await frame(); };
+    await run(200);
+    expect(statuses()).to.deep.equal(['uploading', 'uploading', 'queued']);
+    expect($('[role=progressbar]').style.getPropertyValue('--progress')).to.equal('5%');
+    await run(20000);
+    expect(statuses()).to.deep.equal(['done', 'done', 'failed']);
+    await click('Retry');
+    await run(10000);
+    expect(statuses()).to.deep.equal(['done', 'done', 'done']);
+  });
+
+  it('uploads: conditional classes follow selection and density, and the stylesheet applies', async () => {
+    await go('uploads');
+    const row = () => $('li');
+    expect(button('Remove selected').disabled).to.equal(true);
+    expect(getComputedStyle(row()).paddingTop).to.equal('10px');
+    expect(getComputedStyle($('li button.' + reveal)).opacity).to.be.oneOf(['0', '1']);
+    $('li input').click();
+    await frame();
+    expect(row().classList.contains(selected)).to.equal(true);
+    await click('Compact');
+    expect($('.' + compact)).not.to.equal(null);
+    expect(getComputedStyle(row()).paddingTop).to.equal('3px');
+    expect(getComputedStyle(button('Compact')).fontWeight).to.equal('600');
+    await click('Remove selected');
+    await until(() => expect($$('li').length).to.equal(2));
   });
 
   it('preferences: saved on every change', async () => {
@@ -239,7 +273,7 @@ describe('gallery', () => {
       await click('Code', host);
       for (const [i, f] of s.files.entries()) {
         if (i) await click(f.name, host.querySelector('.files'));
-        const code = host.querySelector('pre code');
+        const code = host.querySelector('.code code');
         expect(code.textContent, s.id + '/' + f.name).to.equal(f.source);
         // A stray apostrophe or slash would make a string or comment swallow markup or code.
         for (const el of code.querySelectorAll('.tok-string')) expect(el.textContent, s.id + '/' + f.name).to.not.match(/<\/|=>|\n.*\n/);
@@ -356,6 +390,73 @@ describe('gallery', () => {
     expect(scores()).to.deep.equal(scores().slice().sort((a, b) => a - b));
     await click('Score ↑');
     expect(scores()).to.deep.equal(scores().slice().sort((a, b) => b - a));
+  });
+
+  const markdown = async source => { await type(labelled('Markdown'), source); return $('.rendered'); };
+  const shape = el => Array.from(el.children, child => child.tagName.toLowerCase());
+
+  it('markdown: the preview follows the text, for every kind of block and mark', async () => {
+    await go('markdown');
+    expect($('.rendered h1').textContent).to.equal('Markdown');
+    let out = await markdown('## Two\n###### Six\nOne line\nand the next\n\n- a\n* b\n3. c\n4) d\n```js\n<i> **x**\n\n- y\n```\nafter');
+    expect(shape(out)).to.deep.equal(['h2', 'h6', 'p', 'ul', 'ol', 'pre', 'p']);
+    expect(out.querySelector('p').textContent).to.equal('One line\nand the next');
+    expect(texts('.rendered li')).to.deep.equal(['a', 'b', 'c', 'd']);
+    expect(out.querySelector('ol').start).to.equal(3);
+    expect(out.querySelector('pre code').textContent).to.equal('<i> **x**\n\n- y');
+    out = await markdown('*em* **strong** `a*b [c]` [**bold** link](https://example.com/a_(b)) 2 * 3 * 4 #no');
+    expect(shape(out.firstElementChild)).to.deep.equal(['em', 'strong', 'code', 'a']);
+    expect(out.querySelector('code').textContent).to.equal('a*b [c]');
+    expect(out.querySelector('a strong').textContent).to.equal('bold');
+    expect(out.querySelector('a').getAttribute('href')).to.equal('https://example.com/a_(b)');
+    expect(out.textContent).to.equal('em strong a*b [c] bold link 2 * 3 * 4 #no');
+    out = await markdown('');
+    expect(out.children.length).to.equal(0);
+  });
+
+  it('markdown: typed HTML stays text', async () => {
+    await go('markdown');
+    const html = '<img src=x onerror="window.pwned = 1"><script>window.pwned = 1</script>';
+    for (const source of [html, '# ' + html, '- ' + html, '**' + html + '**', '`' + html + '`', '```\n' + html, '[' + html + '](https://a.b)']) {
+      const out = await markdown(source);
+      expect(out.querySelector('img, script'), source).to.equal(null);
+      expect(out.textContent, source).to.include('<img src=x');
+    }
+    expect(window.pwned).to.equal(undefined);
+  });
+
+  it('markdown: only web and mail addresses become links', async () => {
+    await go('markdown');
+    for (const url of ['https://a.b', 'HTTP://a.b', 'mailto:a@b.c']) {
+      const out = await markdown(`[x](${url})`);
+      expect(out.querySelector('a').getAttribute('href'), url).to.equal(url);
+    }
+    const unsafe = ['javascript:alert(1)', 'JavaScript:alert`1`', 'JAVASCRIPT:x', ' javascript:x', 'java\tscript:x', 'java\nscript:x',
+      'java\rscript:x', '\u0001javascript:x', '\u0000javascript:x', 'java\u0000script:x', '\u00a0javascript:x', '\ufeffjavascript:x',
+      'javascript&#58;x', 'javascript%3Ax', 'data:text/html,<b>', 'vbscript:x', 'file:///etc/passwd', 'blob:x', '//a.b', '/path', '', 'httpſ://a.b'];
+    for (const url of unsafe) {
+      for (const source of [`[x](${url})`, `**[x](${url})**`]) {
+        const out = await markdown(source);
+        expect(out.querySelector('a'), JSON.stringify(source)).to.equal(null);
+      }
+    }
+    expect((await markdown('[x](javascript:alert(1))')).textContent).to.equal('[x](javascript:alert(1))');
+  });
+
+  it('markdown: partial and malformed input is parsed, and quickly', async function () {
+    this.timeout(20000);
+    await go('markdown');
+    const sample = labelled('Markdown').value;
+    for (let i = 0; i <= sample.length; i++) parse(sample.slice(0, i));
+    const awkward = ['`', '*', '**a ', '**a*b', '*a ', '[', '](', '[a](', '[a](b', '((', '#', '# ', '- ', '1', '1. ', '```\n', '\n', ' '];
+    for (const piece of awkward) {
+      const source = piece.repeat(Math.ceil(20000 / piece.length));
+      for (const text of [source, '[a](' + source, ' '.repeat(5000) + source]) {
+        const start = performance.now();
+        parse(text);
+        expect(performance.now() - start, JSON.stringify(piece)).to.be.below(1000);
+      }
+    }
   });
 
   it('undo: buttons and keys walk the history', async () => {
