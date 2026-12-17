@@ -18,6 +18,8 @@ const entry = mode === 'test'
   : { entryPoints: [path.join(__dirname, 'src/main.js')], outfile: path.join(__dirname, 'dist/app.js') };
 
 esbuild.build({
+  // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
+  ...(prod ? {} : { banner: { js: '"use strict";' } }),
   ...entry, bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', plugins: [source],
   // `kyvo/core` and `kyvo/helpers` are this package's own files, so the shown code reads like an app's.
   alias: { kyvo: path.join(__dirname, '../..') },

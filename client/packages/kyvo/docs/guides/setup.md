@@ -23,7 +23,7 @@ kyvo needs three things from a bundler: JSX that calls kyvo's `h`, `import { h }
 `__DEV__` constant. With esbuild, during development:
 
 ```sh
-npx esbuild src/main.js --bundle --outfile=dist/app.js --loader:.js=jsx --jsx-factory=h --inject:src/kyvo/jsx.js
+npx esbuild src/main.js --bundle --outfile=dist/app.js --loader:.js=jsx --jsx-factory=h --inject:src/kyvo/jsx.js --banner:js='"use strict";'
 ```
 
 For production, add `--minify --define:__DEV__=false`, and optionally `--mangle-props=^_` (about 30 B smaller). As a
@@ -40,6 +40,7 @@ require('esbuild').build({
   loader: { '.js': 'jsx' },
   jsxFactory: 'h',
   inject: ['src/kyvo/jsx.js'],
+  ...(!prod && { banner: { js: '"use strict";' } }),
   define: { __DEV__: prod ? 'false' : 'true' },
   minify: prod,
   ...(prod && { mangleProps: /^_/ }),
@@ -49,6 +50,13 @@ require('esbuild').build({
 Other bundlers work the same way: set the JSX factory to `h`, have the build add `import { h }` (Vite:
 `esbuild: { jsxInject: "import { h } from '/src/kyvo/core.js'" }`), and define `__DEV__`. Without the injection, import
 `h` yourself in each file that uses JSX.
+
+## Strict mode
+
+Make development builds strict. Development builds catch in-place changes by freezing what you assign, and outside strict mode the
+browser ignores a write to a frozen object instead of throwing: `app.items[0].done = true` would do nothing at all.
+ES modules are always strict, so ESM output (and Vite) needs nothing. esbuild's `iife` output, the default when it
+bundles for a `<script>` tag, is not: add the `"use strict"` banner shown above. Production has no freeze, so it doesn't need it.
 
 ## How JSX works
 

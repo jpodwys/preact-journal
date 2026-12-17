@@ -87,7 +87,8 @@ esbuild.build({
 });
 ```
 
-Leave `__DEV__` undefined while developing and tests run with all dev checks on. Every dev check is guarded by
+Leave `__DEV__` undefined while developing and tests run with all dev checks on. Build those in strict mode
+(`banner: { js: '"use strict";' }` for `iife` output), or an in-place change to a stored value is ignored instead of throwing. Every dev check is guarded by
 `typeof __DEV__ === 'undefined' || __DEV__`.
 
 ### Size

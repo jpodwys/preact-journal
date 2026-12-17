@@ -9,7 +9,9 @@ const kyvo = { name: 'kyvo', setup(b) {
   b.onResolve({ filter: /\/kyvo\/(core|helpers)\.js$/ }, a => ({ path: path.join(__dirname, '../..', path.basename(a.path)) }));
   b.onResolve({ filter: /^\.\/(core|helpers)\.js$/ }, a => a.importer.endsWith(path.join('kyvo', 'jsx.js')) ? { path: path.join(__dirname, '../..', path.basename(a.path)) } : undefined);
 } };
-const common = { bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
+// Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
+const common = { ...(prod ? {} : { banner: { js: '"use strict";' } }),
+  bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
   inject: [path.join(__dirname, 'src/kyvo/jsx.js')], plugins: [kyvo],
   define: { __DEV__: prod ? 'false' : 'true' }, ...(prod ? { minify: true, mangleProps: /^_/ } : {}) };
 const job = mode === 'app'

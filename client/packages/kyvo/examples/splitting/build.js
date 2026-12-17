@@ -4,6 +4,7 @@
 //        node build.js test         the specs as ONE bundle (no splitting) -> test/bundle.spec.js, for karma
 const esbuild = require('esbuild'), path = require('path');
 const root = __dirname;
+// Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing. (The split build is ESM already.)
 const common = prod => ({ bundle: true, loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
   define: { __DEV__: prod ? 'false' : 'true' }, ...(prod ? { minify: true } : {}) });
 
@@ -29,7 +30,7 @@ module.exports = { buildApp, buildOneFile };
 if (require.main === module) {
   const [mode] = process.argv.slice(2), prod = process.env.PROD === '1';
   const job = mode === 'test'
-    ? esbuild.build({ ...common(prod), format: 'iife', entryPoints: [path.join(root, 'test/app.spec.js')], outfile: path.join(root, 'test/bundle.spec.js') })
+    ? esbuild.build({ ...common(prod), ...(prod ? {} : { banner: { js: '"use strict";' } }), format: 'iife', entryPoints: [path.join(root, 'test/app.spec.js')], outfile: path.join(root, 'test/bundle.spec.js') })
     : buildApp({ prod, mangle: process.env.MANGLE === '1' });
   job.catch(() => process.exit(1));
 }

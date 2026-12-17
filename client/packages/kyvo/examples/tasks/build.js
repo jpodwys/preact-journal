@@ -3,7 +3,9 @@
 //        node build.js app         dev app bundle -> dist/app.js (open index.html)
 const esbuild = require('esbuild'), path = require('path');
 const [mode] = process.argv.slice(2), prod = process.env.PROD === '1';
-const common = { bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
+// Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
+const common = { ...(prod ? {} : { banner: { js: '"use strict";' } }),
+  bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
   define: { __DEV__: prod ? 'false' : 'true' }, ...(prod ? { minify: true } : {}) };
 const job = mode === 'app'
   ? { entryPoints: [path.join(__dirname, 'src/main.js')], outfile: path.join(__dirname, 'dist/app.js') }

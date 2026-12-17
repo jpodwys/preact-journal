@@ -11,7 +11,7 @@ lines. The finished, tested app is in [`examples/reading-list`](../examples/read
 2. Build with esbuild:
 
    ```sh
-   npx esbuild src/main.js --bundle --outfile=dist/app.js --loader:.js=jsx --jsx-factory=h --inject:src/kyvo/jsx.js
+   npx esbuild src/main.js --bundle --outfile=dist/app.js --loader:.js=jsx --jsx-factory=h --inject:src/kyvo/jsx.js --banner:js='"use strict";'
    ```
 
 3. Load it from a page: `<body><script src="dist/app.js"></script></body>`.

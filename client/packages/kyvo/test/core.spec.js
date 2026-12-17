@@ -414,6 +414,14 @@ describe('dev: deep freeze on assignment', () => {
     expect(() => s.user.tags.push('y')).to.throw(TypeError);
   });
 
+  // No 'use strict' here on purpose: this is how app code is written. The build has to make it strict (see build.js),
+  // or the browser ignores the write instead of throwing.
+  devOnly('a plain assignment to a stored object throws too', () => {
+    const s = store({});
+    s.items = [{ done: false }];
+    expect(() => { s.items[0].done = true; }).to.throw(TypeError);
+  });
+
   it('allows replacing values', () => {
     const s = store({ items: [1] });
     s.items = [...s.items, 2];
