@@ -91,6 +91,17 @@ describe('Tasks example app', () => {
       expect(titles(host)[0]).to.equal('ALPHA');
     });
 
+    // Chromium fires blur on a focused input as it is removed, and blur saves: without a guard, Escape saves too.
+    it('Escape still cancels after the render that removes the field', async () => {
+      const host = boot();
+      fire.click(get(host, 'button', 'Edit beta'));
+      fire.input(get(host, 'textbox', 'Edit title'), 'nope');
+      fire.key(get(host, 'textbox', 'Edit title'), 'Escape');
+      await settle();
+      expect(tasks.items[1].title).to.equal('beta');
+      expect(titles(host)[1]).to.equal('beta');
+    });
+
     it('focuses the edit field when it appears (create-only ref)', () => {
       const host = boot();
       fire.click(get(host, 'button', 'Edit alpha'));
@@ -321,6 +332,23 @@ describe('Tasks example app', () => {
       await settle();
       expect(Object.keys(clock.timers || {}).length).to.equal(0);
       expect(() => clock.tick(5000)).to.not.throw();
+    });
+
+    // The row stays on screen while it fades, with its interval still running until it is gone.
+    it('a tick while a deleted row is fading out does nothing', async () => {
+      const css = document.head.appendChild(document.createElement('style'));
+      css.textContent = '@keyframes out { to { opacity: 0 } } li[data-exit] { animation: out 5s }';
+      fake();
+      const host = boot();
+      try {
+        await toggle(get(host, 'button', 'Start alpha'));
+        await settle();
+        fire.click(get(host, 'button', 'Delete alpha'));
+        fire.click(get(host, 'button', 'Confirm'));
+        await settle();
+        expect(host.querySelector('li[data-exit]')).to.exist;
+        expect(() => clock.tick(1000)).to.not.throw();
+      } finally { css.remove(); }
     });
 
     it('two rows can run at once, independently', async () => {

@@ -7,7 +7,11 @@ const patch = (id, fields) => set(tasks.items.map(t => (t.id === id ? { ...t, ..
 export const addTask = title => set([...tasks.items, { id: Date.now() * 1000 + (seq++ % 1000), title, done: false, secs: 1500 }]);
 export const toggleTask = id => patch(id, { done: !tasks.items.find(t => t.id === id).done });
 export const renameTask = (id, title) => patch(id, { title });
-export const tickTask = id => patch(id, { secs: Math.max(0, tasks.items.find(t => t.id === id).secs - 1) });
+// A deleted row's interval can still fire while the row fades out.
+export const tickTask = id => {
+  const task = tasks.items.find(t => t.id === id);
+  if (task) patch(id, { secs: Math.max(0, task.secs - 1) });
+};
 
 export const removeTask = id => {
   set(tasks.items.filter(t => t.id !== id));

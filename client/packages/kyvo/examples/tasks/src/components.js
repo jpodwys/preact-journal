@@ -22,7 +22,9 @@ function TaskRow({ task, index, last, ids }, ctx) {
     const t = setInterval(() => tickTask(task.id), 1000);
     return () => clearInterval(t);
   }, [running]);
+  // Removing the focused field fires blur, which calls this again: by then Escape or Enter has ended the edit.
   const save = () => {
+    if (!s.editing) return;
     const title = s.draft.trim();
     if (title) renameTask(task.id, title);
     s.editing = false;
