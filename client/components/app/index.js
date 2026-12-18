@@ -1,4 +1,3 @@
-
 import Router from '../router';
 import Header from '../header';
 import Menu from '../menu';
