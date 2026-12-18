@@ -1,3 +1,4 @@
+import { effect } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
 
 // New pages start at the top; history entries keep their scroll position.
@@ -35,10 +36,10 @@ const clickListener = e => {
 
 // Call it in the body of a component that stays mounted. `onChange(url)` hears of the URL on mount and of every
 // navigation after it; it is the first render's function.
-const useNavigation = (ctx, onChange) => {
-  listen(ctx, document, 'click', clickListener);
-  listen(ctx, window, 'popstate', () => onChange(location.pathname));
-  ctx.effect(() => {
+const useNavigation = onChange => {
+  listen(document, 'click', clickListener);
+  listen(window, 'popstate', () => onChange(location.pathname));
+  effect(() => {
     notify = onChange;
     onChange(location.pathname);
     return () => { notify = null; };

@@ -9,8 +9,8 @@ import { useNavigation } from '../../js/navigation';
 import Entry from './index';
 
 // The entry screen with navigation hooked up, as under <App>.
-const Navigating = (props, ctx) => {
-  useNavigation(ctx, handleRouteChange);
+const Navigating = () => {
+  useNavigation(handleRouteChange);
   return h(Entry, null);
 };
 

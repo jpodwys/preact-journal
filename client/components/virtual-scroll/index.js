@@ -3,6 +3,7 @@
  * Renders only the rows near the viewport.
  */
 
+import { state, effect, ref } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
 
 const EVENT_OPTS = {
@@ -15,21 +16,21 @@ const EVENT_OPTS = {
 // scroll tick. Tuned for the entries list; not configurable.
 const OVERSCAN = 20;
 
-export default ({ items, renderer, rowHeight }, ctx) => {
-	const s = ctx.state({ offset: 0, height: 0 });
+export default ({ items, renderer, rowHeight }) => {
+	const s = state({ offset: 0, height: 0 }), me = ref(() => /** @type {{ el?: HTMLElement }} */ ({}));
 
 	const resized = () => {
 		if (innerHeight !== s.height) s.height = innerHeight;
 	};
 
 	const scrolled = () => {
-		s.offset = Math.max(0, ctx.el && -ctx.el.getBoundingClientRect().top || 0);
+		s.offset = Math.max(0, me.el && -me.el.getBoundingClientRect().top || 0);
 	};
 
-	listen(ctx, window, 'resize', resized, EVENT_OPTS);
-	listen(ctx, window, 'scroll', scrolled, EVENT_OPTS);
-	// Refs run before effects, so ctx.el is set by the time this measures.
-	ctx.effect(() => { resized(); scrolled(); });
+	listen(window, 'resize', resized, EVENT_OPTS);
+	listen(window, 'scroll', scrolled, EVENT_OPTS);
+	// Refs run before effects, so me.el is set by the time this measures.
+	effect(() => { resized(); scrolled(); });
 
 	let start = (s.offset / rowHeight)|0;
 	let visibleRowCount = (s.height / rowHeight)|0;
@@ -40,7 +41,7 @@ export default ({ items, renderer, rowHeight }, ctx) => {
 	const visible = items.slice(start, start + 1 + visibleRowCount);
 
 	return (
-		<div style={{ height: rowHeight * items.length + 'px' }} ref={el => { ctx.el = el; }}>
+		<div style={{ height: rowHeight * items.length + 'px' }} ref={el => { me.el = el; }}>
 			<div class="fade-down" style={{ position: 'relative', top: start*rowHeight + 'px' }}>
 				{renderer(visible)}
 			</div>

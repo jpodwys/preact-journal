@@ -17,7 +17,7 @@ const screens = {
   '/new': entry
 };
 
-export default (props, ctx) => {
-  useNavigation(ctx, handleRouteChange);
+export default () => {
+  useNavigation(handleRouteChange);
   return screens[app.view];
 };
