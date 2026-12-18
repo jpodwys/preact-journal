@@ -11,6 +11,7 @@ apply to today's `core.js`. Several refer to the journal app, the first app buil
 | [The memo recipe](memo.md) | How to add `memo` back: three framework edits, the app edit, the tests, and how to tell whether you need it |
 | [Ideas from Preact 11](preact11-ideas.md) | Which techniques from Preact 11's diff were adopted (handler table, per-key style diff, `moveBefore`, `value` after children, `list` and `form`), which were not, and their measurements |
 | [Opt-in features](opt-in-features.md) | A design, not built, for core features that cost nothing unless an app turns them on |
+| [Blur on removal](blur-on-removal.md) | A handler that still runs as its element is removed, and the few bytes that would stop it |
 | [Spread safety](spread-safety.md) | What spreading untrusted data into props can do, how other frameworks compare, and a proposal |
 
 ## Principles
