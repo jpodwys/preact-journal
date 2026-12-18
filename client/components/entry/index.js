@@ -22,13 +22,13 @@ const slowUpsert = ({ pending, id, entry, property, date, text }) => {
 
 const read = id => document.getElementById(id).innerText;
 
-export default props => {
+export default () => {
   const { view } = app, [entry, index] = selected();
   // Local copy of the text: seeded when the entry changes and otherwise left
   // alone, so re-renders never touch what the user is typing.
   const s = state({ id: 0, date: '', text: '' });
   // What is typed but not yet saved, by editor id. Coming back to an entry before its save runs, this is newer than the store.
-  const pending = ref(() => ({}));
+  const pending = ref(() => /** @type {Record<string, any>} */ ({}));
   // `s.id` is the id the editor was built for. A new entry getting its server id is not a change of entry: the id
   // stays, so the editor (caret, typing) is not rebuilt.
   if(entry && s.id !== entry.id && s.id !== entry.clientId) {

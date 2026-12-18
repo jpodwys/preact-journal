@@ -17,7 +17,7 @@ const EVENT_OPTS = {
 const OVERSCAN = 20;
 
 export default ({ items, renderer, rowHeight }) => {
-	const s = state({ offset: 0, height: 0 }), me = ref(() => /** @type {{ el?: HTMLElement }} */ ({}));
+	const s = state({ offset: 0, height: 0 }), me = ref(() => /** @type {{ el?: HTMLElement | null }} */ ({}));
 
 	const resized = () => {
 		if (innerHeight !== s.height) s.height = innerHeight;
