@@ -47,6 +47,9 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/esbuild/node_modules" PROD=1 node $gallery/build.js app
           mkdir _site/gallery
           cp -r $gallery/index.html $gallery/styles.css $gallery/dist _site/gallery/
+          # Pages caches every file for ten minutes, so stamp the asset links with the commit to show a deploy at once.
+          sed -i -E "s#(href|src)=\"(styles\.css|dist/app\.(css|js))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#" _site/gallery/index.html
+          grep -c "?v=${GITHUB_SHA::8}" _site/gallery/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
