@@ -78,20 +78,24 @@ For classes, stylesheets and CSS Modules, see [Styling](styling.md).
 
 ## Refs
 
-A `ref` is a function that receives the element:
+A `ref` prop is a function that receives the element. Keep the element in a [`ref(init)`](../reference/core.md#refinit-key)
+object, per-instance storage that never renders:
 
 ```jsx
-function Search(props, ctx) {
-  // refs run before effects, so ctx.input is set
-  ctx.effect(() => ctx.input.focus());
-  return <input ref={el => { ctx.input = el; }} type="search" />;
+import { effect, ref } from './kyvo/core.js';
+
+function Search(props) {
+  const r = ref(() => ({}));
+  // refs run before effects, so r.input is set
+  effect(() => r.input.focus());
+  return <input ref={el => { r.input = el; }} type="search" />;
 }
 ```
 
 - It's called **after the render is on the page**, before any effect, once when the element is created and with
   `null` when it's removed.
 - It's **not** called again on later renders, so an inline arrow is fine. To start over, give the element a new `key`.
-- There are no ref objects: keep the element on `ctx`.
+- There are no ref objects like React's `{ current }`: keep the element on the object `ref(init)` returns.
 - On a component, `ref` is an ordinary prop kyvo never calls.
 
 ## SVG

@@ -1,5 +1,7 @@
 # Spreading data into props
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 **Status: a design note. The proposal below is not built or measured.**
 
 `<div {...obj} />` should work for any object a developer wrote. The risk is an object that someone else controls (parsed

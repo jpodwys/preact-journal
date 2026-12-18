@@ -1,8 +1,9 @@
+import { state } from '../../../../core.js';
 import { Link } from '../router.js';
 import { notes, addNote } from '../slices/notes.js';
 
-export default function Notes(props, ctx) {
-  const s = ctx.state({ draft: '' });
+export default function Notes() {
+  const s = state({ draft: '' });
   const submit = e => {
     e.preventDefault();
     if (s.draft.trim()) { addNote(s.draft.trim()); s.draft = ''; }

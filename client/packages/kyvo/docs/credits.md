@@ -12,4 +12,4 @@ kyvo owes the most to [Preact](https://github.com/preactjs/preact), by Jason Mil
   [Ideas from Preact 11](design/preact11-ideas.md).
 
 From [React](https://react.dev), which Preact itself follows: function components and `props`, JSX, keys, callback
-refs, a setup function that returns its cleanup, dependency lists in `ctx.effect`, and `lazy()`.
+refs, a setup function that returns its cleanup, dependency lists in `effect`, and `lazy()`.

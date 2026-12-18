@@ -6,7 +6,7 @@ apply to today's `core.js`. Several refer to the journal app, the first app buil
 
 | Note | What it covers |
 |---|---|
-| [History](history.md) | Render optimizations tried and not adopted, how `ctx.effect` came to replace `ctx.mount`, and the port of the journal app from Preact 8, with the bugs it found |
+| [History](history.md) | Render optimizations tried and not adopted, how one `effect` came to replace `ctx.mount`, and the port of the journal app from Preact 8, with the bugs it found |
 | [Render ideas](render-ideas.md) | Every idea for rendering less: hand-written memo, automatic memo by read recording, component-level re-render, subscriptions, a signals rewrite. Data, patches, and how to put each back |
 | [The memo recipe](memo.md) | How to add `memo` back: three framework edits, the app edit, the tests, and how to tell whether you need it |
 | [Ideas from Preact 11](preact11-ideas.md) | Which techniques from Preact 11's diff were adopted (handler table, per-key style diff, `moveBefore`, `value` after children, `list` and `form`), which were not, and their measurements |
@@ -24,7 +24,7 @@ The decisions above follow a few rules:
   check, removed by `__DEV__`.
 - **Measure, and keep the measurement.** Sizes are brotli q11 of a minified production build; performance claims name the
   device. Ideas that were not adopted keep their data here so nobody has to redo the work.
-- **Helpers before core.** Anything that can be a tree-shakeable helper taking `ctx` lives in `helpers.js`.
+- **Helpers before core.** Anything that can be a tree-shakeable helper built on `state`, `effect` and `ref` lives in `helpers.js`.
 
 ## Open questions
 

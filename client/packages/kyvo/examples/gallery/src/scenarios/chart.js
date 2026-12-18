@@ -1,3 +1,5 @@
+import { state, effect } from 'kyvo/core';
+
 // Two made-up data sources. Each returns the next value.
 const FEEDS = {
   wave: n => 50 + 40 * Math.sin(n / 4),
@@ -6,11 +8,11 @@ const FEEDS = {
 
 const points = values => values.map((v, i) => (i * 10) + ',' + (100 - v).toFixed(1)).join(' ');
 
-export default function Chart(props, ctx) {
-  const s = ctx.state({ feed: 'wave', paused: false, n: 0, values: [] });
+export default function Chart() {
+  const s = state({ feed: 'wave', paused: false, n: 0, values: [] });
 
   // Restarts when the feed changes or pausing is toggled. The values already drawn are kept.
-  ctx.effect(() => {
+  effect(() => {
     if (s.paused) return;
     const feed = FEEDS[s.feed];
     const timer = setInterval(() => {

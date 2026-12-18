@@ -4,6 +4,7 @@
 // Two things stay mounted whatever is scrolled into view: the scroller, which has the keyboard while moving around,
 // and one editor placed over the active cell (it doubles as the selection outline). Neither belongs to a cell, so
 // scrolling the active cell away destroys nothing that holds focus or unsaved text.
+import { effect } from '../../../core.js';
 import { colName, isError } from './formula.js';
 import { app, sheet, els, select, startEdit, commit, cancel, write, reveal, focusGrid, activeId, ROW_H, COL_W, HEAD_H, GUTTER_W } from './state.js';
 
@@ -99,8 +100,8 @@ const range = (from, to, fn) => {
   return out;
 };
 
-export const Grid = ({ components }, ctx) => {
-  ctx.effect(() => {
+export const Grid = ({ components }) => {
+  effect(() => {
     const el = els.grid, measure = () => { app.width = el.clientWidth; app.height = el.clientHeight; };
     const watcher = new ResizeObserver(measure);
     watcher.observe(el);

@@ -1,12 +1,14 @@
+import { state, effect } from 'kyvo/core';
+
 // A fake server. User 3 always fails.
 const fetchUser = id => new Promise((resolve, reject) => setTimeout(
   () => (id === 3 ? reject(new Error('No such user')) : resolve({ name: ['Ada', 'Grace'][id - 1] })), 300));
 
-function Card(props, ctx) {
-  const s = ctx.state({ name: 'Loading…', error: '', message: '' });
+function Card(props) {
+  const s = state({ name: 'Loading…', error: '', message: '' });
 
   // Runs once for each Card instance, so it only ever fetches the id it started with.
-  ctx.effect(() => {
+  effect(() => {
     let live = true;
     fetchUser(props.id).then(
       user => { if (live) s.name = user.name; },
@@ -25,8 +27,8 @@ function Card(props, ctx) {
   );
 }
 
-export default function Profiles(props, ctx) {
-  const s = ctx.state({ id: 1 });
+export default function Profiles() {
+  const s = state({ id: 1 });
   return (
     <div>
       {[1, 2, 3].map(id => <button aria-pressed={String(s.id === id)} onclick={() => { s.id = id; }}>User {id}</button>)}

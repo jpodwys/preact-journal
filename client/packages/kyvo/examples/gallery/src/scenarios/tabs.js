@@ -1,8 +1,10 @@
+import { state } from 'kyvo/core';
+
 // Panel only holds content. Tabs reads its title.
 const Panel = ({ children }) => <div>{children}</div>;
 
-function Tabs(props, ctx) {
-  const s = ctx.state({ active: 0 });
+function Tabs(props) {
+  const s = state({ active: 0 });
   // A child written as {cond && <Panel />} is '' while cond is false. Skip it with `panel &&`, rather than filtering
   // it out: the empty slot is what keeps the later panels, and what is typed in them, in place.
 
@@ -20,8 +22,8 @@ function Tabs(props, ctx) {
 }
 
 // Each section keeps its own open flag. The parent does not need to know about it.
-function Section(props, ctx) {
-  const s = ctx.state({ open: false });
+function Section(props) {
+  const s = state({ open: false });
   return (
     <div class="section">
       <button aria-expanded={String(s.open)} onclick={() => { s.open = !s.open; }}>{props.title}</button>
@@ -30,8 +32,8 @@ function Section(props, ctx) {
   );
 }
 
-export default function TabsDemo(props, ctx) {
-  const s = ctx.state({ admin: false });
+export default function TabsDemo() {
+  const s = state({ admin: false });
   return (
     <div>
       <label>

@@ -1,5 +1,5 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render } from '../core.js';
+import { h, render, state, effect } from '../core.js';
 import { mount, frame, devOnly } from './core.spec.js';
 
 // Behaviours adopted from reading Preact 11's renderer (see PREACT11-IDEAS.md): handler table, per-key style diff, moveBefore,
@@ -192,7 +192,7 @@ describe('matching children by position and key', () => {
 
 describe('a conditional child holds its position', () => {
   let mounts;
-  const Field = (props, ctx) => { ctx.effect(() => { mounts++; }); return <input />; };
+  const Field = (props) => { effect(() => { mounts++; }); return <input />; };
   beforeEach(() => { mounts = 0; });
 
   for (const off of [false, null, undefined, true]) {
@@ -235,9 +235,9 @@ describe('a conditional child holds its position', () => {
 
 describe('a changed key replaces what is there, with or without an element around it', () => {
   let log;
-  const Item = (props, ctx) => {
-    const s = ctx.state({ n: 0 });
-    ctx.effect(() => { log.push('+' + props.id); const id = props.id; return () => log.push('-' + id); });
+  const Item = (props) => {
+    const s = state({ n: 0 });
+    effect(() => { log.push('+' + props.id); const id = props.id; return () => log.push('-' + id); });
     return <button onclick={() => s.n++}>{props.id}:{s.n}</button>;
   };
   const Direct = ({ id }) => <Item key={id} id={id} />;
@@ -305,7 +305,7 @@ describe('a changed key replaces what is there, with or without an element aroun
 
 describe('removing children', () => {
   const log = [];
-  const Row = (props, ctx) => { ctx.effect(() => () => log.push('unmount ' + props.id)); if (props.boom) throw new Error('boom'); return <li>{props.id}</li>; };
+  const Row = (props) => { effect(() => () => log.push('unmount ' + props.id)); if (props.boom) throw new Error('boom'); return <li>{props.id}</li>; };
   const view = (ids, boom) => <ul>{ids.map(id => <Row key={id} id={id} boom={id === boom} />)}</ul>;
 
   for (const [name, after] of [['the first', 'bcd'], ['a middle', 'abd'], ['several', 'bd'], ['all but a new one', 'z']]) {

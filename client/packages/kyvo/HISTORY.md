@@ -1,5 +1,7 @@
 # History: experiments and the original port
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 Background kept for the record. The performance ideas here were built or considered and **not adopted**; the
 [Performance](README.md#performance) section of the README says why. Figures are from when each was measured, on older
 versions of kyvo.

@@ -1,6 +1,7 @@
 # Coming from React
 
-kyvo looks like React and mostly reads like it. This page lists what behaves differently, so you can learn it once. The
+kyvo looks like React and mostly reads like it, down to `state`, `effect` and `ref` being called inside the component
+body. They look like hooks but behave differently, and this page lists how, so you can learn it once. The
 ones marked **silent** produce no error when you get them wrong.
 
 ## State: assign to it
@@ -8,8 +9,10 @@ ones marked **silent** produce no error when you get them wrong.
 There's no setter. Local state is an object, and you assign to its fields:
 
 ```jsx
-function Counter(props, ctx) {
-  const s = ctx.state({ count: 0 });
+import { state } from './kyvo/core.js';
+
+function Counter() {
+  const s = state({ count: 0 });
   return <button onclick={() => s.count++}>{s.count}</button>;
 }
 ```
@@ -18,8 +21,11 @@ function Counter(props, ctx) {
   frame.
 - As in React, **replace** arrays and objects (`s.items = [...s.items, item]`). `push` isn't noticed; development
   builds throw on it.
-- `ctx.state` is found by name, not call order, so it may be called conditionally. Put all fields in one object; a
-  second slot needs a key.
+- `state` returns a live object, not `[value, setValue]`, so there's no stale-closure problem: a callback that outlives
+  the render reads the current value. It's matched by key, not call order, so it may be called conditionally. Put all
+  fields in one object; a second slot needs a key.
+- The calls must happen during a component's render (development builds throw otherwise). There's no `use` prefix and
+  no lint rule, and you can call them from a function of your own.
 - Shared state is a `store()` any component imports. There's no context or provider.
 - Any write re-renders the whole app. There's no `memo`, `useMemo` or `useCallback`, and nothing to keep stable
   ([How kyvo works](concepts/how-kyvo-works.md)).
@@ -32,8 +38,10 @@ a listener), `props.x` is the current value. A destructured name stays what it w
 [Stale props](concepts/effects.md#stale-props).
 
 ```jsx
-function Ticker(props, ctx) {
-  ctx.effect(() => {
+import { effect } from './kyvo/core.js';
+
+function Ticker(props) {
+  effect(() => {
     // not a destructured `step`
     const t = setInterval(() => props.onTick(props.step), 1000);
     return () => clearInterval(t);
@@ -49,19 +57,19 @@ A value computed during render can be a keystroke behind by the time a handler r
 
 | React | kyvo |
 |---|---|
-| `useEffect(fn, [])` | `ctx.effect(fn)` |
-| `useEffect(fn, [a, b])` | `ctx.effect(fn, [a, b])` |
+| `useEffect(fn, [])` | `effect(fn)` |
+| `useEffect(fn, [a, b])` | `effect(fn, [a, b])` |
 | `useEffect(fn)` (after every render) | no equivalent: do the work in the component body |
-| `useLayoutEffect` | `ctx.effect`, which already runs before paint |
+| `useLayoutEffect` | `effect`, which already runs before paint |
 | remount with `key` | the same |
 
-- **`ctx.effect(fn)` with no list runs once**, like React's `[]`, not after every render like React's no-array form.
+- **`effect(fn)` with no list runs once**, like React's `[]`, not after every render like React's no-array form.
   Leaving the list off "to run every time" does nothing here. (**Silent.**)
 - **The list says only when to restart.** Because `props` is live and store reads are current, `props.x` inside an
   effect is the latest value, not the render's. React needs an exhaustive-dependencies lint because its closures see
   the render's props; kyvo doesn't. But a value that *should* restart the work and is missing from the list fails
   silently. (**Silent.**)
-- **Effects are matched by call order, like hooks:** never inside an `if` or after an early return. `listen` and
+- **Effects are matched by call order, as with hooks:** never inside an `if` or after an early return. `listen` and
   `debounced` count too. Development builds throw if you get it wrong.
 - **Timing and order differ.** Effects run right after the commit, before paint (React's `useEffect` runs after paint),
   and parent before child (React runs a child's effects first). An effect that resets state shows the old value for one
@@ -71,8 +79,9 @@ A value computed during render can be a keystroke behind by the time a handler r
 ## Refs
 
 `ref={el => ...}` runs when the element is created and, with `null`, when it's removed. An inline function does
-**not** run again on later renders. There are no ref objects: keep what you need on `ctx` (`ctx.input = el`), which
-persists and never re-renders. On a component, `ref` is an ordinary prop, so forwarding needs no `forwardRef`.
+**not** run again on later renders. The `ref` *function* is different from React's `useRef`: it returns the object
+itself, not `{ current }`, and any `ref` holds fields. Keep what you need on it (`r.input = el`); it persists and never
+re-renders. On a component, `ref` is an ordinary prop, so forwarding needs no `forwardRef`.
 
 ## Elements and events
 

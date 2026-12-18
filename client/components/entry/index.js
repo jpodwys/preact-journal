@@ -1,3 +1,4 @@
+import { state, ref } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
 import { app, viewEntries, selected } from '../../js/app-state';
@@ -21,13 +22,13 @@ const slowUpsert = ({ pending, id, entry, property, date, text }) => {
 
 const read = id => document.getElementById(id).innerText;
 
-export default (props, ctx) => {
+export default () => {
   const { view } = app, [entry, index] = selected();
   // Local copy of the text: seeded when the entry changes and otherwise left
   // alone, so re-renders never touch what the user is typing.
-  const s = ctx.state({ id: 0, date: '', text: '' });
+  const s = state({ id: 0, date: '', text: '' });
   // What is typed but not yet saved, by editor id. Coming back to an entry before its save runs, this is newer than the store.
-  const pending = ctx.pending ||= {};
+  const pending = ref(() => /** @type {Record<string, any>} */ ({}));
   // `s.id` is the id the editor was built for. A new entry getting its server id is not a change of entry: the id
   // stays, so the editor (caret, typing) is not rebuilt.
   if(entry && s.id !== entry.id && s.id !== entry.clientId) {
@@ -37,7 +38,7 @@ export default (props, ctx) => {
   }
   // One debounce per entry: switching entries never replaces another entry's pending save,
   // and leaving the screen runs whatever is pending (debounced never drops a call).
-  const upsert = debounced(ctx, slowUpsert, 500, String(s.id));
+  const upsert = debounced(slowUpsert, 500, String(s.id));
   const onInput = e => upsert(pending[s.id] = { pending, id: s.id, entry, property: e.target.id === 'ed' ? 'date' : 'text', date: read('ed'), text: read('et') });
   if(!entry) return <h2 class="center-text fade-up">Looks like that doesn't exist!</h2>
   return (

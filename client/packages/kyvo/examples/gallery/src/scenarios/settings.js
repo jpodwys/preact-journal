@@ -1,5 +1,7 @@
-export default function Settings(props, ctx) {
-  const s = ctx.state({ color: 'turquoise', density: 'cosy', size: 16, bold: false });
+import { state } from 'kyvo/core';
+
+export default function Settings() {
+  const s = state({ color: 'turquoise', density: 'cosy', size: 16, bold: false });
 
   return (
     <div>

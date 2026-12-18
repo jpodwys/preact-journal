@@ -73,7 +73,7 @@ const Toast = ({ toast }) => <li>{toast.text}</li>;
 Pass the data a leaving child needs as props.
 
 Each child must render one element, and nothing else may add nodes to the wrapper. The [`Exit` reference](../reference/helpers.md#exit)
-has the exact rules. `Exit` adds about 420 B (brotli) to a bundle that imports it.
+has the exact rules. `Exit` adds about 400 B (brotli) to a bundle that imports it.
 
 ## Animating values
 
@@ -88,7 +88,7 @@ For animation driven frame by frame from JavaScript (a game loop, a physics simu
 `requestAnimationFrame` from an effect, and stop in the cleanup. Every write in a frame shares one render.
 
 ```jsx
-ctx.effect(() => {
+effect(() => {
   let id;
   const tick = t => { s.angle = (t / 10) % 360; id = requestAnimationFrame(tick); };
   id = requestAnimationFrame(tick);

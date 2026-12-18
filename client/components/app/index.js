@@ -4,8 +4,8 @@ import Menu from '../menu';
 import Confirm from '../confirm';
 import useShortcuts from '../../js/shortcuts';
 
-export default (props, ctx) => {
-  useShortcuts(ctx);
+export default () => {
+  useShortcuts();
   return (
     <div>
       <Header />

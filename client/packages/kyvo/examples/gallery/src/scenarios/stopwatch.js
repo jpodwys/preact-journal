@@ -1,8 +1,10 @@
-function Ticker(props, ctx) {
-  const s = ctx.state({ total: 0 });
+import { state, effect } from 'kyvo/core';
+
+function Ticker(props) {
+  const s = state({ total: 0 });
 
   // Runs once, after the first render. The returned function runs when the component is removed.
-  ctx.effect(() => {
+  effect(() => {
     // Read props.step here. A destructured `step` would keep its first value forever.
     const timer = setInterval(() => { s.total += props.step; }, 1000);
     return () => clearInterval(timer);
@@ -11,8 +13,8 @@ function Ticker(props, ctx) {
   return <p class="total">Total: {s.total}</p>;
 }
 
-export default function Stopwatch(props, ctx) {
-  const s = ctx.state({ running: false, step: 1 });
+export default function Stopwatch() {
+  const s = state({ running: false, step: 1 });
   return (
     <div>
       <button onclick={() => { s.running = !s.running; }}>{s.running ? 'Stop' : 'Start'}</button>

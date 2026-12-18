@@ -5,7 +5,7 @@ export type Key = string | number;
 
 /** What `h()` produces (and what JSX evaluates to). */
 export interface VNode {
-  type: string | ((props: any, ctx: Ctx) => Result);
+  type: string | ((props: any) => Result);
   props: { children: Child[]; [prop: string]: any };
   key: Key | undefined;
 }
@@ -23,7 +23,7 @@ export type Result = VNode | string | number | null | undefined | false;
  * A component. Props are one live object per instance; declare `children: Child[]` (or
  * `WithChildren<P>`) only on components that take children.
  */
-export type Component<P = {}> = (props: P, ctx: Ctx) => Result;
+export type Component<P = {}> = (props: P) => Result;
 export type WithChildren<P = {}> = P & { children: Child[] };
 
 /**
@@ -46,23 +46,30 @@ export type Change2<S> = { [K in keyof S]-?: [key: K, next: S[K]] }[keyof S];
 export type Change<S> = { [K in keyof S]-?: [key: K, next: S[K], prev: S[K]] }[keyof S];
 
 /**
- * The per-instance object passed to every component. It is open on purpose at runtime (you may hang
- * non-reactive fields on it); in types, declare yours by augmenting this interface:
- * `declare module '<path>/ui/core' { interface Ctx { el?: HTMLElement } }`.
+ * Persistent per-instance store. Call it in a component's body (or in a helper called from one). One unkeyed slot per
+ * component; extra slots need a key. Reads are live, so a long-lived callback always sees the latest value.
  */
-export interface Ctx {
-  /** Persistent per-instance store. One unkeyed slot per component; extra slots need a key. */
-  state<T extends object>(init: () => T, key?: string | symbol): Store<T>;
-  state<T extends object>(init: T, key?: string | symbol): Store<T>;
-  /**
-   * Runs `fn` after the commit, once, or again whenever a value in `deps` changes. A returned function runs before the
-   * next run and on unmount. Identified by call position: call it unconditionally and in the same order every render.
-   */
-  effect(fn: () => void | (() => void), deps?: readonly unknown[]): void;
-}
+export function state<T extends object>(init: () => T, key?: string | symbol): Store<T>;
+export function state<T extends object>(init: T, key?: string | symbol): Store<T>;
+
+/**
+ * Runs `fn` after the commit, once, or again whenever a value in `deps` changes. A returned function runs before the
+ * next run and on unmount. Identified by call position: call it unconditionally and in the same order every render.
+ */
+export function effect(fn: () => void | (() => void), deps?: readonly unknown[]): void;
+
+/**
+ * Per-instance storage that never renders: the same object on every render, made by `init` the first time. It must be an
+ * object. Give it a type argument: `ref<{ el?: HTMLElement }>(() => ({}))`. One unkeyed slot per component; extra slots need a key.
+ */
+export function ref<T extends object>(init: () => T, key?: string | symbol): T;
+export function ref<T extends object>(init: T, key?: string | symbol): T;
+
+/** @internal The component being rendered, for helpers' dev checks. Not for app code. */
+export const _current: any;
 
 export function h(
-  type: string | ((props: any, ctx: Ctx) => Result),
+  type: string | ((props: any) => Result),
   props?: Record<string, any> | null,
   ...children: Children[]
 ): VNode;
@@ -135,7 +142,7 @@ type SVGTags = { [K in keyof SVGOnly]: SVGAttrs<SVGOnly[K]> };
 declare global {
   namespace JSX {
     type Element = VNode;
-    type ElementType = string | ((props: any, ctx: Ctx) => Result);
+    type ElementType = string | ((props: any) => Result);
     interface ElementChildrenAttribute { children: {} }
     interface IntrinsicAttributes { key?: Key }
     /**

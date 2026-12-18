@@ -1,12 +1,14 @@
 # Opt-in features that need core code
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 **Status: a design note. Nothing here is built.** It records what we could add to kyvo without making anyone download it unless they ask,
 what that would take, and where it stops being a good idea. Sizes marked *measured* come from [the memo recipe](memo.md) and
 [Render ideas](render-ideas.md); everything else is an estimate or unknown and says so.
 
 ## Two different things
 
-kyvo's helpers (`listen`, `debounced`, `lazy`) are **tree-shakeable exports**. They live in `helpers.js`, take `ctx`, and need nothing from the
+kyvo's helpers (`listen`, `debounced`, `lazy`) are **tree-shakeable exports**. They live in `helpers.js`, are plain functions built on `state`, `effect` and `ref`, and need nothing beyond them from the
 core. An app that never imports one does not ship it. That is automatic, and it is how `lazy()` costs about 150 B in a bundle that uses it and nothing
 in one that does not.
 
@@ -52,12 +54,12 @@ The line that matters is whether the feature is **additive** or changes the **mo
 |---|---|---|---|---|
 | `memo(C)` (hand-written) | one diff line: skip an unchanged memoized vnode | additive | about +6 to 17 B core, about 84 B helper | *measured* |
 | Fragments and array returns | accept an array as a component's result | additive | not measured | not built |
-| Error boundaries | try/catch around the component call, plus a `ctx` hook to catch | additive | not measured | not built |
+| Error boundaries | try/catch around the component call, plus a hook to catch | additive | not measured | not built |
 | Exit transitions | keep a removed node in the DOM until its animation ends | additive, but invasive in the diff | not measured, likely the largest | not built |
 | Dev-only tools (inspector, render counts, a profiler) | nothing beyond `__DEV__` | additive | zero in production already | not built |
 | Portals | possibly multiple roots (the core appears to keep one) | unknown | not measured | **not checked** |
 | Automatic memo by read recording | read hooks in the store | mode | **+232 B** | *measured*, [Render ideas](render-ideas.md) |
-| `ctx.state` writes re-render only that component | scheduler change | mode | **+110 B** | *measured*, [Render ideas](render-ideas.md) |
+| `state` writes re-render only that component | scheduler change | mode | **+110 B** | *measured*, [Render ideas](render-ideas.md) |
 | Subscription tracking (a write re-renders only its readers) | read tracking, unsubscribe, ordering | mode | estimated **+300 to 450 B** | design only |
 | Selector memo `memo(C, select)` | as memo, plus dependency selection | additive on top of memo | estimated +130 to 170 B | design only |
 | Batched store writes (`patch(store, delta)`) | defer watcher calls until every key is applied | a correctness fix | small, not measured | not built |
@@ -65,7 +67,7 @@ The line that matters is whether the feature is **additive** or changes the **mo
 ### Recommendations
 
 - **Flag the additive rows.** `memo` first (it is the cleanest and already measured), then fragments and error boundaries.
-- **Do not flag the mode rows.** If automatic memo or component-level `ctx.state` re-rendering is ever adopted, adopt it as the default. A switch that changes behaviour is a fork.
+- **Do not flag the mode rows.** If automatic memo or component-level `state` re-rendering is ever adopted, adopt it as the default. A switch that changes behaviour is a fork.
 - **Batched writes should be default-on, not a flag.** It fixes a footgun, not a preference: `Object.assign(app, { entries, userId })` runs watchers key by key, mid-update, so a watcher can see
   half-applied state. This bit the journal app twice (a persistence watcher saw the new `entries` while `userId` was still the old account's, and overwrote that account's cache).
 - **Portals need a look before deciding.** If they can be built as a helper that renders into a second host, they are a tree-shakeable export and not a core feature.

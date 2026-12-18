@@ -6,7 +6,7 @@
 
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
 // was expected cannot carry this symbol, so it cannot become markup. h() checks children; run() checks what a component returns.
-// The same private symbol also keys a watcher's registration on a store and the default `ctx.state` slot.
+// The same private symbol also keys a watcher's registration on a store and the default `state` slot.
 const V = Symbol();
 
 // What renders: an element h() built, a string or a number. Anything else, as a child or as a component's result, becomes ''.
@@ -21,7 +21,7 @@ export function h(type, props, ...children) {
 }
 
 // ---------------------------------------------------------------- scheduling
-let root, rendering, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
+let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
 
 // An error from a component or a cleanup is thrown after the render has finished (drain throws the first), not from the middle
 // of it: a render cut short would leave kyvo's records out of step with the page.
@@ -79,8 +79,8 @@ function freeze(v) {
   }
 }
 
-// ---------------------------------------------------------------- ctx
-// Queues one run of an effect after the commit (see `effect`). Kept out of the method so that calls that return early do not
+// ---------------------------------------------------------------- hooks
+// Queues one run of an effect after the commit (see `effect`). Kept out of `effect` so that calls that return early do not
 // pay for creating its closure.
 const queue = (s, fn, deps) => mountQueue.push(() => {
   s.d = deps;
@@ -93,49 +93,73 @@ const queue = (s, fn, deps) => mountQueue.push(() => {
     s.u = typeof r == 'function' && r;
   }
 });
-// A component's internal record IS its ctx (created from `proto`): one object per
-// instance, so `this` in the methods below is the instance. `_`-fields are internal.
-const proto = {
-  state(init, key = V) {
-    if (typeof __DEV__ === 'undefined' || __DEV__) {
-      const u = this._u || (this._u = new Set());
-      if (u.has(key)) throw new Error('ctx.state: slot already used this render (a second unkeyed ctx.state(), or the same key twice); pass a key');
-      u.add(key);
-    }
-    const s = this._s ||= {};
-    if ((typeof __DEV__ === 'undefined' || __DEV__) && !s[key] && typeof init == 'function') {
-      // An initializer runs once, so watch() is fine inside it: it does not count as being called during a render.
-      const make = init, was = rendering;
-      init = () => { rendering = 0; try { return make(); } finally { rendering = was; } };
-    }
-    return s[key] ||= store(typeof init == 'function' ? init() : init, () => this._r || schedule());
-  },
-  // Runs `fn` after the commit of the render that first called it, and again after a render where a value in `deps`
-  // changed (Object.is; a different length counts as changed). Without `deps` it runs once. A function `fn` returns runs
-  // before the next run and on unmount. An effect is identified by its position among the component's calls, so call
-  // them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
-  effect(fn, deps) {
-    const p = this._i++;
-    if (typeof __DEV__ === 'undefined' || __DEV__) {
-      this._l = this._w; this._w = 0;   // `listen`'s handler, if `listen` made this effect: the stale-prop check reads it
-      if (this._ok && p >= this._n0) throw new Error('ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally');
-      // A same-count swap: the effect at this position has different code than the one the first render put there.
-      const f = String(fn), was = (this._f ||= [])[p];
-      if (was === undefined) this._f[p] = f;
-      else if (was !== f) throw new Error('ctx.effect: the effect at this position is not the one the first render registered (a conditional ctx.effect, or two swapped); call them unconditionally and in the same order');
-    }
-    // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
-    // this method: one created in here is paid for on every call, even one that returns early.)
-    if (this._ok && !deps) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(this, p); return; }
-    const s = (this._e ||= [])[p] ||= { d: 0 }, o = s.d;
-    deps ||= [];
-    if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
-      queue(s, fn, deps);
-      if (typeof __DEV__ === 'undefined' || __DEV__) s.w = captured(this, this._l || fn, !!this._l);
-    }
-    else if (typeof __DEV__ === 'undefined' || __DEV__) stale(this, p);
+// Dev: the hooks need a component to belong to.
+const needInstance = name => { if (!cur) throw new Error(name + ': called outside a component render'); };
+// Hooks. `cur` is the component being rendered (run() sets it), so `state`, `effect` and `ref` are plain functions: imported,
+// destructured, or called from a helper. Outside a render they have no instance (dev builds throw). `_`-fields on the
+// instance record are internal.
+export function state(init, key = V) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('state');
+  const i = cur;
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    const u = i._u || (i._u = new Set());
+    if (u.has(key)) throw new Error('state: slot already used this render (a second unkeyed state(), or the same key twice); pass a key');
+    u.add(key);
   }
-};
+  const s = i._s ||= {};
+  if ((typeof __DEV__ === 'undefined' || __DEV__) && !s[key] && typeof init == 'function') {
+    // An initializer runs once, so watch() is fine inside it: it does not count as being called during a render.
+    const make = init, was = rendering;
+    init = () => { rendering = 0; try { return make(); } finally { rendering = was; } };
+  }
+  return s[key] ||= store(typeof init == 'function' ? init() : init, () => cur == i || schedule());
+}
+// Runs `fn` after the commit of the render that first called it, and again after a render where a value in `deps`
+// changed (Object.is; a different length counts as changed). Without `deps` it runs once. A function `fn` returns runs
+// before the next run and on unmount. An effect is identified by its position among the component's calls, so call
+// them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
+export function effect(fn, deps) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('effect');
+  const p = cur._i++;
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    cur._l = cur._w; cur._w = 0;   // `listen`'s handler, if `listen` made this effect: the stale-prop check reads it
+    if (cur._ok && p >= cur._n0) throw new Error('effect: registered after the first render (a conditional effect or listen); register unconditionally');
+    // A same-count swap: the effect at this position has different code than the one the first render put there.
+    const f = String(fn), was = (cur._f ||= [])[p];
+    if (was === undefined) cur._f[p] = f;
+    else if (was !== f) throw new Error('effect: the effect at this position is not the one the first render registered (a conditional effect, or two swapped); call them unconditionally and in the same order');
+  }
+  // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
+  // this function: one created in here is paid for on every call, even one that returns early.)
+  if (cur._ok && !deps) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p); return; }
+  const s = (cur._e ||= [])[p] ||= { d: 0 }, o = s.d;
+  deps ||= [];
+  if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
+    queue(s, fn, deps);
+    if (typeof __DEV__ === 'undefined' || __DEV__) s.w = captured(cur, cur._l || fn, !!cur._l);
+  }
+  else if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p);
+}
+// Non-reactive per-instance storage: the object `init` makes (or is) the first time, the same one on every render after. It must
+// be an object: a falsy value would not be remembered, so dev builds throw. Two unkeyed calls in one render would share one
+// object, which dev builds also catch (a helper passes its own key, so it never trips this).
+export function ref(init, key = V) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    needInstance('ref');
+    if (key === V) {
+      if (cur._v) throw new Error('ref: a second unkeyed ref() in one render would share the first one\'s object; pass a key');
+      cur._v = 1;
+    }
+  }
+  const v = (cur._m ||= {})[key] ||= typeof init == 'function' ? init() : init;
+  if ((typeof __DEV__ === 'undefined' || __DEV__) && (!v || typeof v != 'object' && typeof v != 'function')) {
+    delete cur._m[key];
+    throw new Error('ref: init must be, or make, an object (a primitive or null would not be remembered between renders)');
+  }
+  return v;
+}
+// Internal (marked @internal in core.d.ts): helpers' dev checks read the component being rendered (`listen` sets `_current._w`).
+export { cur as _current };
 
 // ---------------------------------------------------------------- renderer
 // setStyle and the style diff in setAttr are adapted from Preact (MIT, Copyright (c) 2015-present Jason Miller):
@@ -191,23 +215,24 @@ function run(i) {
   const p = i._props, next = i._vnode.props;
   for (const k in p) if (!(k in next)) delete p[k];
   Object.assign(p, next);
-  if (typeof __DEV__ === 'undefined' || __DEV__) i._u = 0;
+  if (typeof __DEV__ === 'undefined' || __DEV__) i._u = i._v = 0;
   i._i = 0;
   const queued = mountQueue.length;
   let out;
-  i._r = 1;
+  const prev = cur;
+  cur = i;
   try {
-    out = i._vnode.type(p, i);
+    out = i._vnode.type(p);
     if (typeof __DEV__ === 'undefined' || __DEV__) checkResult(i._vnode.type, out);
     // Effects are matched by position, so a render that calls fewer than the first did would hand the later ones the wrong records.
-    if ((typeof __DEV__ === 'undefined' || __DEV__) && i._ok && i._i < i._n0) throw new Error('ctx.effect: this render called fewer effects than the first (a conditional ctx.effect, or an early return before one); call them unconditionally and in the same order');
+    if ((typeof __DEV__ === 'undefined' || __DEV__) && i._ok && i._i < i._n0) throw new Error('effect: this render called fewer effects than the first (a conditional effect, or an early return before one); call them unconditionally and in the same order');
   }
   catch (e) {
     mountQueue.length = queued;   // the effects it queued before throwing do not run; its records still say they have not
     later(e);
     return;
   }
-  finally { i._r = 0; }
+  finally { cur = prev; }
   if (!i._ok) { i._ok = 1; if (typeof __DEV__ === 'undefined' || __DEV__) i._n0 = i._i; }
   return child(out);
 }
@@ -239,7 +264,7 @@ function diff(i, vnode, svg) {
     if (i) { unmount(i); dead = rootDom(i); }
     old = { props: {} };
     if (text) i = { _dom: document.createTextNode(vnode) }, old = vnode;
-    else if (typeof vnode.type == 'function') i = Object.create(proto), i._props = {};
+    else if (typeof vnode.type == 'function') i = { _props: {} };
     else i = { _dom: svg || vnode.type == 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type), _kids: [] };
   }
   i._vnode = vnode;
@@ -275,15 +300,22 @@ function checkResult(type, out) {
   throw new Error(`${type.name || 'A component'} returned ${Array.isArray(out) ? 'an array' : out === true ? 'true' : typeof out == 'object' ? 'an object that h() did not build' : 'a ' + typeof out}; return one element, a string, a number or null. kyvo has no fragments or array returns.`);
 }
 
-// Dev only: stale destructured props in effects. A component written `({ roomId, onMessage }, ctx) => ...` copies each
+// Dev only: stale destructured props in effects. A component written `({ roomId, onMessage }) => ...` copies each
 // prop into a local name, and an effect that does not re-run keeps the copy from the render that ran it. When an effect
 // is queued, `captured` records which destructured names its source mentions and the prop values they held; on each later
 // render in which it does not re-run, `stale` warns (once per prop) if one of those props has changed. It sees only names
 // written in the effect's own source, and only effects written in the component's own source (not the ones inside
 // `listen` or `debounced`, whose own names mean nothing to the component). For `listen` it checks the handler instead,
-// which `listen` hands over in `ctx._w`. It stays off for a component whose props are
+// which `listen` hands over in `_current._w`. It stays off for a component whose props are
 // renamed to one- or two-letter names (`{ roomId: e }`), which is what a minifier makes of them: there the short name
 // would match unrelated variables.
+//
+// The same check covers a destructured `state`: `const { count } = s` (or `= state({...})`) copies the value out of the live
+// object, so an effect that does not re-run keeps the copy. It only fires when it can prove the name is that copy: the
+// destructure is a `const` in the component's own source, the effect's source reads the name, and nothing in the component
+// binds the name a second time (a parameter, a declaration, a pattern, a method). Anything it cannot read with certainty
+// (an unusual key, a pattern with defaults it cannot split, a name bound elsewhere) it leaves alone: it prefers to miss a
+// stale copy than to warn about one that is not.
 const params = new WeakMap();
 function destructured(type) {
   let names = params.get(type);
@@ -318,20 +350,146 @@ function captured(i, fn, listener) {
     const fields = uses.every(u => u[2]) && [...new Set(uses.map(u => u[2]))];
     w.push({ local, prop, fields, listener, was: seen(i._props[prop], fields) });
   }
+  for (const e of stateNames(i._vnode.type)) {
+    const uses = reads(src, e.local);
+    if (!uses) continue;
+    const fields = uses.every(Boolean) && [...new Set(uses)];
+    w.push({ local: e.local, prop: e.prop, fields, listener, st: e, was: seen(i._s?.[e.key]?.[e.prop], fields) });
+  }
   return w.length ? w : 0;
 }
 function stale(i, p) {
   const s = i._e && i._e[p];
   if (s && s.w) for (const x of s.w) {
-    const now = seen(i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
-    if (j < 0 || (s.k ||= new Set()).has(x.prop)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
-    s.k.add(x.prop);
-    const used = x.fields ? x.local + '.' + x.fields[j] : x.local, cur = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
+    const now = seen(x.st ? i._s?.[x.st.key]?.[x.prop] : i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
+    const id = (x.st ? 'state.' : '') + x.prop;
+    if (j < 0 || (s.k ||= new Set()).has(id)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
+    s.k.add(id);
+    const used = x.fields ? x.local + '.' + x.fields[j] : x.local, latest = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
+    if (x.st) {
+      const obj = x.st.handle || 'the state object';
+      console.warn(`${i._vnode.type.name || 'A component'}: ${x.listener ? 'a listen handler' : 'an effect'} uses "${used}", a copy of ${obj}.${latest} taken in an earlier render, and ${obj}.${latest} has changed since. Read ${obj}.${latest} inside the ${x.listener ? 'handler' : 'effect'}${x.listener ? '.' : ', or add it to the effect\'s deps.'}`);
+      continue;
+    }
     console.warn(x.listener
-      ? `${i._vnode.type.name || 'A component'}: a listen handler uses "${used}" from the first render, but props.${cur} has changed since. Read props.${cur} inside the handler.`
-      : `${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${cur} has changed since. Read props.${cur} inside the effect, or add it to the effect's deps.`);
+      ? `${i._vnode.type.name || 'A component'}: a listen handler uses "${used}" from the first render, but props.${latest} has changed since. Read props.${latest} inside the handler.`
+      : `${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${latest} has changed since. Read props.${latest} inside the effect, or add it to the effect's deps.`);
   }
 }
+
+// ---- Dev only: reading source text for the destructured-state check above. ----
+// Comments are blanked, string contents are blanked (keeping their quotes), and a template literal keeps only its
+// `${...}` code. Lengths are preserved, so an index in the result is an index in the original.
+const bare = src => src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, t => {
+  const q = t[0];
+  if (q == '/') return t.replace(/[^\n]/g, ' ');
+  if (q == '`') return t.replace(/\$\{[^}]*\}|[\s\S]/g, m => m.length > 1 || m == '\n' ? m : ' ');
+  return q + ' '.repeat(t.length - 2) + q;
+});
+const PAIR = { '}': '{', ']': '[', ')': '(' };
+const closeAt = (t, i) => { for (let d = 0, k = i; k < t.length; k++) { if ('{[('.includes(t[k])) d++; else if (PAIR[t[k]] && !--d) return k; } return -1; };
+const openAt = (t, i) => { for (let d = 0, k = i; k >= 0; k--) { if (PAIR[t[k]]) d++; else if ('{[('.includes(t[k]) && !--d) return k; } return -1; };
+const word = n => new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])');
+const KEYWORDS = /^(?:if|for|while|switch|catch|with|return|typeof|void|await|yield|new|delete|in|of|else|do|throw|case|instanceof)$/;
+// True when `t` (bare source) may bind `local` anywhere: a declaration, a parameter list, a destructuring pattern, a
+// catch clause, a method. Deliberately wider than necessary: a false "yes" only costs a missed warning.
+function binds(t, local) {
+  const has = word(local), id = local.replace(/\$/g, '\\$');
+  if (new RegExp('\\b(?:const|let|var|function\\*?|class)\\s+' + id + '(?![\\w$])').test(t)) return true;
+  if (new RegExp('(?<![\\w$.])' + id + '\\s*=>').test(t) || new RegExp('\\bcatch\\s*\\(\\s*' + id + '(?![\\w$])').test(t)) return true;
+  // `const a = 1, local = 2`, `let a, local`: a later declarator. `local =` also covers any assignment to the name, which a
+  // destructured const never has, so a hit means the name is some other variable. (A name inside an initializer of the same
+  // statement counts too: a missed warning, never a false one.)
+  if (new RegExp('(?<![\\w$.])' + id + '\\s*=(?![=>])').test(t) || new RegExp('\\b(?:const|let|var)\\s[^;]*?,\\s*' + id + '(?![\\w$])').test(t)) return true;
+  for (const m of t.matchAll(/=>/g)) {                                            // `(a, b) =>`
+    let k = m.index - 1;
+    while (k >= 0 && /\s/.test(t[k])) k--;
+    if (t[k] == ')') { const o = openAt(t, k); if (o < 0 || has.test(t.slice(o, k))) return true; }
+  }
+  for (const m of t.matchAll(/\bfunction\b\s*\*?\s*[\w$]*\s*\(/g)) {             // `function f(a, b)`
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || has.test(t.slice(o, c))) return true;
+  }
+  for (const m of t.matchAll(/(?<![\w$.])([\w$]+)\s*\(/g)) {                      // a method: `name(a, b) {`
+    if (KEYWORDS.test(m[1])) continue;
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || (/^\s*\{/.test(t.slice(c + 1)) && has.test(t.slice(o, c)))) return true;
+  }
+  for (const m of t.matchAll(/\b(?:const|let|var)\s*[{[]/g)) {                    // `const { a, b: local } = ...`
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || has.test(t.slice(o, c))) return true;
+  }
+  return false;
+}
+// The reads of `local` in an effect's source: one entry per read, the field read (`local.id`) or undefined. null when
+// there are none, or when the name may be bound inside the effect (so it is not the outer copy at all).
+function reads(src, local) {
+  const t = bare(src), id = local.replace(/\$/g, '\\$');
+  if (!word(local).test(t) || binds(t, local)) return null;
+  const out = [];
+  for (const m of t.matchAll(new RegExp('(?<![\\w$.])' + id + '(?![\\w$])(\\??\\.([\\w$]+))?', 'g'))) {
+    const before = t.slice(0, m.index).match(/(\S)\s*$/)?.[1], after = t.slice(m.index + local.length).match(/^\s*(\S)/)?.[1];
+    if ((before == '{' || before == ',') && after == ':') continue;               // an object key, not a read
+    out.push(m[2]);
+  }
+  return out.length ? out : null;
+}
+// Splits `a, b: c, d = 1` (the inside of a pattern or an argument list) on its top-level commas.
+function split(t, from, to) {
+  const parts = [];
+  let d = 0, at = from;
+  for (let k = from; k < to; k++) {
+    if ('{[('.includes(t[k])) d++; else if (PAIR[t[k]]) d--;
+    else if (t[k] == ',' && !d) { parts.push([at, k]); at = k + 1; }
+  }
+  parts.push([at, to]);
+  return parts;
+}
+// `state(init, key?)`'s slot key, read from the call that starts at `open` (its parenthesis): the default key, a string
+// literal, or undefined when it is anything else (a Symbol, a variable), which the check then leaves alone.
+function slotKey(src, t, open) {
+  const c = closeAt(t, open);
+  if (c < 0) return;
+  const parts = split(t, open + 1, c);
+  if (parts.length < 2) return V;
+  const k = src.slice(...parts[1]).trim().match(/^(['"])([^'"\\]*)\1$/);
+  return k ? k[2] : undefined;
+}
+const stateParsed = new WeakMap();
+// The names a component copies out of its `state`, as { local, prop, key, handle }: `const { a, b: c } = s` where `s` was
+// made by `const s = state(...)`, or `const { a } = state(...)`. Only `const`, only simple names; a name the component binds
+// anywhere else is dropped, and so is a minified rename.
+function stateNames(type) {
+  let out = stateParsed.get(type);
+  if (out) return out;
+  stateParsed.set(type, out = []);
+  const src = String(type), t = bare(src), handles = {};
+  for (const m of t.matchAll(/\b(?:const|let|var)\s+([\w$]+)\s*=\s*state\s*\(/g)) {
+    const key = slotKey(src, t, m.index + m[0].length - 1);
+    if (key !== undefined) handles[m[1]] = key;
+  }
+  for (const m of t.matchAll(/\bconst\s*\{/g)) {
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0) continue;
+    const rhs = t.slice(c + 1).match(/^\s*=\s*(?:([\w$]+)(?![\w$(.[])|state\s*\()/);
+    if (!rhs) continue;
+    let key, handle, end = c + 1 + rhs[0].length;
+    if (rhs[1]) { if (!(rhs[1] in handles)) continue; key = handles[rhs[1]]; handle = rhs[1]; }
+    else { key = slotKey(src, t, end - 1); end = closeAt(t, end - 1) + 1; }
+    if (key === undefined || end <= c + 1) continue;
+    const blank = t.slice(0, m.index) + ' '.repeat(end - m.index) + t.slice(end);   // the component without this statement
+    for (const [a, b] of split(t, o + 1, c)) {
+      const n = t.slice(a, b).trim().match(/^([\w$]+)\s*(?::\s*([\w$]+))?\s*(?:=[^]*)?$/);   // `a`, `a: b`, `a = 1`, `a: b = 1`
+      if (!n) continue;
+      const prop = n[1], local = n[2] || n[1];
+      if (local != prop && local.length < 3) continue;                              // minified
+      if (!word(local).test(blank) || binds(blank, local)) continue;
+      out.push({ local, prop, key, handle });
+    }
+  }
+  return out;
+}
+export { reads as _reads, stateNames as _stateNames, binds as _binds, bare as _bare };
 
 // Dev only: two children with one key cannot both be matched to a previous node, so the second would be created fresh every render.
 function checkKeys(kids) {

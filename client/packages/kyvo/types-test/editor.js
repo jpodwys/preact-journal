@@ -19,8 +19,7 @@ const host = {
 };
 const ls = ts.createLanguageService(host, ts.createDocumentRegistry());
 
-const PRE = `import { h, store, watch, Ctx } from '${ui}/core';\nimport { listen, debounced } from '${ui}/helpers';\n`
-  + `declare module '${ui}/core' { interface Ctx { el?: HTMLElement | null } }\n`
+const PRE = `import { h, store, watch, state, effect, ref } from '${ui}/core';\nimport { listen, debounced } from '${ui}/helpers';\n`
   + `const app = store({ view: '/entries', dark: false, entries: [] as { id: number; text: string }[] });\n`;
 
 function at(code) {              // code contains one `|` marking the cursor
@@ -46,9 +45,9 @@ const has = (list, ...want) => want.every(w => list.includes(w));
 const lacks = (list, ...bad) => bad.every(b => !list.includes(b));
 
 console.log('completions');
-let c = names(`const C = (p: {}, ctx: Ctx) => { ctx.| };`, '.');
-ok('ctx. offers state, effect and the app-declared field; nothing invented', has(c, 'state', 'effect', 'el') && lacks(c, 'statee', 'setState', 'useState'), c.slice(0, 12).join());
-c = names(`const C = (p: {}, ctx: Ctx) => { const s = ctx.state({ editing: false, draft: '' }); s.| };`, '.');
+let c = names(`const C = (p: {}) => { const m = ref<{ el?: Element }>(() => ({})); m.| };`, '.');
+ok('a ref offers the fields of its type argument', has(c, 'el'), c.slice(0, 12).join());
+c = names(`const C = (p: {}) => { const s = state({ editing: false, draft: '' }); s.| };`, '.');
 ok('local state fields autocomplete from the initial object', has(c, 'editing', 'draft'), c.slice(0, 12).join());
 c = names(`app.|`, '.');
 ok('store fields autocomplete from the initial state', has(c, 'view', 'dark', 'entries'), c.slice(0, 12).join());
@@ -65,9 +64,9 @@ c = names(`const x = <input oninput={e => e.currentTarget.| } />;`, '.');
 ok('inside oninput, currentTarget is the input (value, select, setSelectionRange)', has(c, 'value', 'select', 'setSelectionRange'), c.slice(0, 8).join());
 c = names(`const x = <div style={{ | }} />;`);
 ok('style objects offer CSS properties', has(c, 'top', 'position', 'marginTop', 'color'), c.slice(0, 8).join());
-c = names(`const C = (p: {}, ctx: Ctx) => { listen(ctx, window, '|'); };`, "'");
-ok("listen(ctx, window, '…') offers window event names", has(c, 'resize', 'scroll', 'keydown'), c.slice(0, 8).join());
-c = names(`const C = (p: {}, ctx: Ctx) => { listen(ctx, document, 'keydown', e => e.| ); };`, '.');
+c = names(`const C = (p: {}) => { listen(window, '|'); };`, "'");
+ok("listen(window, '…') offers window event names", has(c, 'resize', 'scroll', 'keydown'), c.slice(0, 8).join());
+c = names(`const C = (p: {}) => { listen(document, 'keydown', e => e.| ); };`, '.');
 ok('listen on document types the event (key available)', has(c, 'key'), c.slice(0, 8).join());
 c = names(`const x = <svg | />;`);
 ok('SVG elements accept arbitrary attributes plus class/style/key/ref', has(c, 'class', 'style', 'key', 'ref'), c.slice(0, 8).join());
@@ -75,8 +74,8 @@ ok('SVG elements accept arbitrary attributes plus class/style/key/ref', has(c, '
 console.log('hover');
 let h1 = hover(`const e = app.ent|ries;`);
 ok('hovering a store field shows it as readonly', /readonly/.test(h1), h1);
-h1 = hover(`const C = (p: {}, ctx: Ctx) => { ctx.sta|te({ a: 1 }); };`);
-ok('hovering ctx.state shows its signature', /state/.test(h1) && /Store/.test(h1), h1);
+h1 = hover(`const C = (p: {}) => { sta|te({ a: 1 }); };`);
+ok('hovering state shows its signature', /state/.test(h1) && /Store/.test(h1), h1);
 h1 = hover(`watch(app, (key, next) => { if (key === 'dark') { const n = ne|xt; } });`);
 ok("after `if (key === 'dark')`, next is narrowed to boolean", /boolean/.test(h1) && !/string/.test(h1), h1);
 
@@ -87,7 +86,7 @@ d = diagnostics(`const x = <div style={{ top: 40 }} />;`);
 ok('a unitless number in a style is flagged', d.length === 1, d.join(' | '));
 d = diagnostics(`const C = (p: { n: number }) => <p>{p.n}</p>; const x = <C n="1" />;`);
 ok('a wrong prop type on your own component is flagged', d.length === 1 && /string/.test(d[0]) && /number/.test(d[0]), d.join(' | '));
-d = diagnostics(`const C = (p: {}, ctx: Ctx) => { const s = ctx.state({ n: 0 }); s.n = 'x'; return null; };`);
+d = diagnostics(`const C = (p: {}) => { const s = state({ n: 0 }); s.n = 'x'; return null; };`);
 ok('a wrong value for a local state field is flagged', d.length === 1, d.join(' | '));
 d = diagnostics(`const x = <ul>{app.entries.map(e => <li key={e.id}>{e.text}</li>)}{app.dark && <b />}{null}</ul>;`);
 ok('idiomatic JSX (map, &&, null children) produces no diagnostics', d.length === 0, d.join(' | '));

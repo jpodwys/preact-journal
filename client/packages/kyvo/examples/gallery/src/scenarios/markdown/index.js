@@ -1,3 +1,4 @@
+import { state } from 'kyvo/core';
 import { parse } from './parse.js';
 
 const SAMPLE = [
@@ -16,8 +17,8 @@ const SAMPLE = [
   '```'
 ].join('\n');
 
-export default function Markdown(props, ctx) {
-  const s = ctx.state({ text: SAMPLE });
+export default function Markdown() {
+  const s = state({ text: SAMPLE });
 
   return (
     <div class="markdown">

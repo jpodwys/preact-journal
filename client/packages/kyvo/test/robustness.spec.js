@@ -1,5 +1,5 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render, store, watch } from '../core.js';
+import { h, render, store, watch, state, effect, ref } from '../core.js';
 import { mount, frame, captureErrors, devOnly, prodOnly } from './core.spec.js';
 
 // Seeded PRNG so a failing fuzz run is reproducible.
@@ -37,7 +37,7 @@ describe('keys and identity', () => {
 
   it('the same component type at the same position is reused (state survives)', async () => {
     let s;
-    const C = ({ label }, ctx) => { s = ctx.state({ n: 0 }); return <p>{label}{s.n}</p>; };
+    const C = ({ label }) => { s = state({ n: 0 }); return <p>{label}{s.n}</p>; };
     const host = mount(<div><C label="a" /></div>);
     s.n = 5;
     await frame();
@@ -47,9 +47,9 @@ describe('keys and identity', () => {
 
   it('changing the key remounts: state resets and the old instance cleans up', () => {
     const log = [];
-    const C = ({ label }, ctx) => {
-      const s = ctx.state({ n: label });
-      ctx.effect(() => () => log.push('cleanup ' + label));
+    const C = ({ label }) => {
+      const s = state({ n: label });
+      effect(() => () => log.push('cleanup ' + label));
       return <p>{s.n}</p>;
     };
     const host = mount(<div><C key="a" label="a" /></div>);
@@ -111,8 +111,8 @@ describe('a render that throws', () => {
 
   it('does not leave own-render suppression stuck: a state write right after a failed render still renders', async () => {
     let s, bad = false;
-    const C = (p, ctx) => {
-      s = ctx.state({ n: 0 });
+    const C = (p) => {
+      s = state({ n: 0 });
       if (bad) throw new Error('boom');
       return <p>{s.n}</p>;
     };
@@ -145,9 +145,9 @@ describe('a render that throws', () => {
 describe('mount and cleanup ordering', () => {
   it('effects run parent-first, only after the whole tree is attached', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.effect(() => { log.push('child'); }); return <i id="rc" />; };
-    const Parent = (p, ctx) => {
-      ctx.effect(() => { log.push('parent sees child: ' + !!document.getElementById('rc')); });
+    const Child = (p) => { effect(() => { log.push('child'); }); return <i id="rc" />; };
+    const Parent = (p) => {
+      effect(() => { log.push('parent sees child: ' + !!document.getElementById('rc')); });
       return <div><Child /></div>;
     };
     mount(<Parent />);
@@ -156,8 +156,8 @@ describe('mount and cleanup ordering', () => {
 
   it('cleanups run parent-first on unmount', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.effect(() => () => log.push('child')); return <i />; };
-    const Parent = (p, ctx) => { ctx.effect(() => () => log.push('parent')); return <div><Child /></div>; };
+    const Child = (p) => { effect(() => () => log.push('child')); return <i />; };
+    const Parent = (p) => { effect(() => () => log.push('parent')); return <div><Child /></div>; };
     const host = mount(<Parent />);
     render(null, host);
     expect(log).to.deep.equal(['parent', 'child']);
@@ -165,9 +165,10 @@ describe('mount and cleanup ordering', () => {
 
   it('a component\'s mount sees the element its own ref captured', () => {
     let seen;
-    const C = (p, ctx) => {
-      ctx.effect(() => { seen = ctx.el && ctx.el.tagName; });
-      return <div ref={el => { ctx.el = el; }} />;
+    const C = (p) => {
+      const me = ref(() => ({}));
+      effect(() => { seen = me.el && me.el.tagName; });
+      return <div ref={el => { me.el = el; }} />;
     };
     mount(<C />);
     expect(seen).to.equal('DIV');
@@ -175,16 +176,16 @@ describe('mount and cleanup ordering', () => {
 
   it('every ref runs before any effect (refs in tree order, then effects in tree order)', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.effect(() => log.push('child mount')); return <i ref={() => log.push('child ref')} />; };
-    const Parent = (p, ctx) => { ctx.effect(() => log.push('parent mount')); return <div ref={() => log.push('parent ref')}><Child /></div>; };
+    const Child = (p) => { effect(() => log.push('child mount')); return <i ref={() => log.push('child ref')} />; };
+    const Parent = (p) => { effect(() => log.push('parent mount')); return <div ref={() => log.push('parent ref')}><Child /></div>; };
     mount(<Parent />);
     expect(log).to.deep.equal(['parent ref', 'child ref', 'parent mount', 'child mount']);
   });
 
   it('a throwing ref does not stop the other refs or the effects; the first error is rethrown', () => {
     const log = [];
-    const C = (p, ctx) => {
-      ctx.effect(() => log.push('mount'));
+    const C = (p) => {
+      effect(() => log.push('mount'));
       return <div ref={() => { log.push('ref 1'); throw new Error('ref boom'); }}><i ref={() => log.push('ref 2')} /></div>;
     };
     expect(() => mount(<C />)).to.throw('ref boom');
@@ -209,7 +210,7 @@ describe('mount and cleanup ordering', () => {
   it('a write from an effect schedules exactly one more render', async () => {
     const g = store({ n: 0 });
     let calls = 0;
-    const C = (p, ctx) => { calls++; ctx.effect(() => { g.n = 1; g.n = 2; }); return <p>{g.n}</p>; };
+    const C = (p) => { calls++; effect(() => { g.n = 1; g.n = 2; }); return <p>{g.n}</p>; };
     const host = mount(<C />);
     await frame();
     expect(calls).to.equal(2);
@@ -218,10 +219,10 @@ describe('mount and cleanup ordering', () => {
 });
 
 describe('store details', () => {
-  it('watch works on ctx.state stores', () => {
+  it('watch works on state stores', () => {
     const log = [];
     let s;
-    const C = (p, ctx) => { s = ctx.state({ a: 1 }); return <p />; };
+    const C = (p) => { s = state({ a: 1 }); return <p />; };
     mount(<C />);
     watch(s, (k, n, p) => log.push([k, n, p]));
     s.a = 2;
@@ -329,8 +330,8 @@ describe('randomized keyed diff (seeded fuzz)', () => {
   it('matches the expected DOM and keeps per-key state through 300 random edits', async function () {
     this.timeout(20000);
     const rand = rng(12345);
-    const Item = ({ id }, ctx) => {
-      const s = ctx.state({ seen: id });
+    const Item = ({ id }) => {
+      const s = state({ seen: id });
       return <li data-id={id}>{id}:{s.seen}</li>;
     };
     let items = [];
@@ -459,8 +460,8 @@ describe('markup props', () => {
 describe('after a component or cleanup throws', () => {
   let log;
   beforeEach(() => { log = []; });
-  const part = name => (p, ctx) => {
-    ctx.effect(() => { log.push('+' + name); return () => log.push('-' + name); });
+  const part = name => (p) => {
+    effect(() => { log.push('+' + name); return () => log.push('-' + name); });
     return <i>{name}</i>;
   };
   const A = part('A'), B = part('B'), C = part('C');
@@ -500,8 +501,8 @@ describe('after a component or cleanup throws', () => {
 
   it('a component that was on the page keeps what it showed, and its state', () => {
     let s, bad = false;
-    const F = (p, ctx) => {
-      s = ctx.state({ n: 1 });
+    const F = (p) => {
+      s = state({ n: 1 });
       if (bad) throw new Error('boom');
       return <input value={s.n} />;
     };
@@ -518,8 +519,8 @@ describe('after a component or cleanup throws', () => {
 
   it('a component whose first render threw mounts normally once it succeeds', () => {
     let bad = true;
-    const F = (p, ctx) => {
-      ctx.effect(() => { log.push('mount'); return () => log.push('cleanup'); });
+    const F = (p) => {
+      effect(() => { log.push('mount'); return () => log.push('cleanup'); });
       if (bad) throw new Error('boom');
       return <p>ok</p>;
     };
@@ -533,7 +534,7 @@ describe('after a component or cleanup throws', () => {
   });
 
   it('a cleanup that throws does not stop the render or the other cleanups', () => {
-    const Bad = (p, ctx) => { ctx.effect(() => () => { log.push('bad cleanup'); throw new Error('cleanup boom'); }); return <i>x</i>; };
+    const Bad = (p) => { effect(() => () => { log.push('bad cleanup'); throw new Error('cleanup boom'); }); return <i>x</i>; };
     const view = on => <div>{on ? <Bad /> : <B />}{on ? <A /> : <C />}</div>;
     const host = mount(view(true));
     expect(() => render(view(false), host)).to.throw('cleanup boom');
@@ -632,15 +633,16 @@ describe('DOM another library owns', () => {
 
   it('a component wrapping a library creates it once, updates it from props, and destroys it on removal or a new key', async () => {
     const log = [];
-    const Map = (props, ctx) => {
-      ctx.effect(() => {
-        const w = widget(ctx.el);
-        ctx.w = w;
+    const Map = (props) => {
+      const me = ref(() => ({}));
+      effect(() => {
+        const w = widget(me.el);
+        me.w = w;
         log.push('create');
         return () => { w.destroy(); log.push('destroy'); };
       });
-      ctx.effect(() => { ctx.w.box.title = props.place; log.push('set ' + props.place); }, [props.place]);
-      return <div class="map" ref={el => { ctx.el = el; }} />;
+      effect(() => { me.w.box.title = props.place; log.push('set ' + props.place); }, [props.place]);
+      return <div class="map" ref={el => { me.el = el; }} />;
     };
     const app = store({ place: 'Oslo', id: 1, show: true });
     const App = () => <div>{app.show && <Map key={app.id} place={app.place} />}<p>{app.place}</p></div>;

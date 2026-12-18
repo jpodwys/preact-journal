@@ -1,10 +1,11 @@
+import { state } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 
 const focus = el => { if (el) el.focus(); };
 
-function Modal(props, ctx) {
+function Modal(props) {
   // Added when the modal appears and removed with it.
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
+  listen(document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
 
   return (
     <div class="modal" role="dialog" aria-label="Confirm">
@@ -14,8 +15,8 @@ function Modal(props, ctx) {
   );
 }
 
-export default function ModalDemo(props, ctx) {
-  const s = ctx.state({ open: false });
+export default function ModalDemo() {
+  const s = state({ open: false });
   return (
     <div>
       <button onclick={() => { s.open = true; }}>Open modal</button>

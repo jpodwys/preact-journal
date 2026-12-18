@@ -1,3 +1,4 @@
+import { state } from 'kyvo/core';
 import { classes, debounced, lazy } from 'kyvo/helpers';
 import { board, prefs, COLUMNS, add } from './store.js';
 import Column from './column.js';
@@ -8,9 +9,9 @@ import Editor from './editor.js';
 const Loading = () => <p>Loading settings…</p>;
 const Settings = lazy(() => import('./settings.js'), Loading);
 
-export default function Kanban(props, ctx) {
-  const s = ctx.state({ title: '', query: '', editing: 0, settings: false });
-  const search = debounced(ctx, value => { s.query = value.toLowerCase(); }, 150);
+export default function Kanban() {
+  const s = state({ title: '', query: '', editing: 0, settings: false });
+  const search = debounced(value => { s.query = value.toLowerCase(); }, 150);
 
   const create = e => {
     e.preventDefault();

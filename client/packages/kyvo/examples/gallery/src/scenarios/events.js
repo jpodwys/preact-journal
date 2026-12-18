@@ -1,5 +1,7 @@
-export default function Events(props, ctx) {
-  const s = ctx.state({ last: 'Nothing yet' });
+import { state } from 'kyvo/core';
+
+export default function Events() {
+  const s = state({ last: 'Nothing yet' });
 
   // A handler receives the browser's own event.
   const say = text => { s.last = text; };

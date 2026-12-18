@@ -7,8 +7,8 @@ import { Row } from './row.js';
 
 const COLS = [['sym', 'Symbol'], ['name', 'Name'], ['sector', 'Sector'], ['last', 'Last'], ['chg', 'Chg'], ['pct', 'Chg %'], ['vol', 'Volume']];
 
-const Toolbar = (props, ctx) => {
-  const filter = debounced(ctx, setFilter, 150);
+const Toolbar = () => {
+  const filter = debounced(setFilter, 150);
   return (
     <div class="toolbar">
       <input class="search" placeholder="Filter symbols" onInput={e => filter(e.target.value)} />

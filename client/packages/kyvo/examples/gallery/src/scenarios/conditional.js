@@ -1,5 +1,7 @@
-export default function Conditional(props, ctx) {
-  const s = ctx.state({ signedIn: false, unread: 0 });
+import { state } from 'kyvo/core';
+
+export default function Conditional() {
+  const s = state({ signedIn: false, unread: 0 });
 
   return (
     <div>

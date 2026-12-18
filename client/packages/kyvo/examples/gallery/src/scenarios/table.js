@@ -1,3 +1,5 @@
+import { state } from 'kyvo/core';
+
 const FIRST = ['Ada', 'Alan', 'Barbara', 'Donald', 'Grace', 'Margaret'];
 const TEAMS = ['Core', 'Design', 'Docs', 'Web'];
 const PEOPLE = Array.from({ length: 24 }, (_, i) => ({
@@ -5,9 +7,9 @@ const PEOPLE = Array.from({ length: 24 }, (_, i) => ({
 }));
 const SIZE = 8;
 
-export default function Table(props, ctx) {
+export default function Table() {
   // Only the choices are stored. Everything shown is worked out from them.
-  const s = ctx.state({ query: '', sort: 'name', down: false, page: 0, picked: [] });
+  const s = state({ query: '', sort: 'name', down: false, page: 0, picked: [] });
 
   const matches = PEOPLE.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(s.query.toLowerCase()));
   const sorted = matches.slice().sort((a, b) =>

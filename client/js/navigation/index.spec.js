@@ -14,8 +14,8 @@ describe('navigation', () => {
     history.replaceState(null, null, originalPathname);
   });
 
-  const Navigating = ({ onChange }, ctx) => {
-    useNavigation(ctx, onChange);
+  const Navigating = ({ onChange }) => {
+    useNavigation(onChange);
     return h('div', null);
   };
 

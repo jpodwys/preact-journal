@@ -2,22 +2,22 @@
 
 **All of the UI, none of the ceremony.**
 
-Five functions, 1.7 KB, zero bookkeeping.
+Six functions, 1.7 KB, zero bookkeeping.
 
 [Tutorial](tutorial.md) · [Gallery](https://jpodwys.github.io/preact-journal/gallery/) · [Coming from React](coming-from-react.md)
 
 ```jsx live=84
-import { render } from './kyvo/core.js';
+import { render, state } from './kyvo/core.js';
 
-function Counter(props, ctx) {
-  const s = ctx.state({ count: 0 });
+function Counter() {
+  const s = state({ count: 0 });
   return <button onclick={() => s.count++}>Clicked {s.count} times</button>;
 }
 
 render(<Counter />, document.body);
 ```
 
-No setter and no hooks: assign to state and the screen follows. Share state between components with a `store`:
+No setter and no `[value, setValue]` pair: assign to state and the screen follows. Share state between components with a `store`:
 
 ```jsx live=84
 import { render, store } from './kyvo/core.js';
@@ -32,7 +32,7 @@ render(<div><Add /><Badge /></div>, document.body);
 
 [How kyvo works](concepts/how-kyvo-works.md) explains why that's enough.
 
-- **Small enough to read.** The whole core is [341 lines](../core.js) and 1.7 KB.
+- **Small enough to read.** The whole core is [432 lines](../core.js) and 1.7 KB.
 - **Fast where it counts.** A [10,000-item list](../examples/dashboard/README.md#an-app-screen) and a
   [million-cell spreadsheet](../examples/spreadsheet/README.md) scroll at 60 fps on mobile.
 - **Never in your way.** Re-renders maintain typing, focus and selection, and other libraries can
@@ -40,4 +40,4 @@ render(<div><Add /><Badge /></div>, document.body);
 - **Loud in development.** Mistakes [throw with a clear message](reference/errors.md), and
   production builds strip every check.
 
-The whole API is [five functions](reference/core.md): `render`, `store`, `watch`, `ctx.state` and `ctx.effect`.
+The whole API is [six functions](reference/core.md): `render`, `store`, `watch`, `state`, `effect` and `ref`.

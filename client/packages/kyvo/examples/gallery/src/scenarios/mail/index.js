@@ -1,3 +1,4 @@
+import { effect } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 import { mail, visible, openFromAddress, open, step } from './store.js';
 import List from './list.js';
@@ -5,13 +6,13 @@ import Message from './message.js';
 
 const typing = e => e.target.matches('input, textarea');
 
-export default function Mail(props, ctx) {
+export default function Mail() {
   // The open message is part of the address, so Back and reload work.
-  listen(ctx, window, 'hashchange', openFromAddress);
-  ctx.effect(openFromAddress);
+  listen(window, 'hashchange', openFromAddress);
+  effect(openFromAddress);
 
   // j and k step through the list, except while typing.
-  listen(ctx, document, 'keydown', e => {
+  listen(document, 'keydown', e => {
     if (typing(e) || e.metaKey || e.ctrlKey) return;
     if (e.key === 'j') step(1);
     if (e.key === 'k') step(-1);

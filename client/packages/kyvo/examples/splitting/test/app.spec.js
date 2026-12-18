@@ -1,4 +1,5 @@
 const { expect } = window.chai;
+import { state, effect } from '../../../core.js';
 import { App, routes } from '../src/components.js';
 import { nav, match, Routes } from '../src/router.js';
 import { slice, resetAll, shell } from '../src/session.js';
@@ -29,9 +30,9 @@ describe('Routes', () => {
 
   it('remounts the page when a param changes, and not while it stays the same', async () => {
     const log = [];
-    const Page = ({ params }, ctx) => {
-      const s = ctx.state({ first: params.id });
-      ctx.effect(() => { log.push('mount ' + s.first); return () => log.push('unmount ' + s.first); });
+    const Page = ({ params }) => {
+      const s = state({ first: params.id });
+      effect(() => { log.push('mount ' + s.first); return () => log.push('unmount ' + s.first); });
       return <p>{s.first}</p>;
     };
     await go('/x/1');

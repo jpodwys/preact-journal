@@ -99,8 +99,8 @@ export const scenarios = [
     about: 'There is no loop syntax: build the elements with map.'
   },
   {
-    stage: 'State', id: 'counter', title: 'Counter', teaches: 'ctx.state', Demo: Counter, files: [file('counter.js', counterSource)],
-    about: 'ctx.state gives a component an object that survives renders. Assign to a field and the app re-renders. There is no setter to call.',
+    stage: 'State', id: 'counter', title: 'Counter', teaches: 'state', Demo: Counter, files: [file('counter.js', counterSource)],
+    about: 'state() gives a component an object that survives renders. Assign to a field and the app re-renders. There is no setter to call.',
     tip: 'The initial object is used on the first render only. Passing a different one later changes nothing.'
   },
   {
@@ -136,7 +136,7 @@ export const scenarios = [
   {
     stage: 'Forms and data', id: 'search', title: 'Search a list', teaches: 'derived data, debounced', Demo: Search, files: [file('search.js', searchSource)],
     about: 'The matching names are computed during render. debounced delays the update until typing pauses.',
-    tip: 'A second debounced in the same component needs its own key as the fourth argument. A development build throws without one.'
+    tip: 'A second debounced in the same component needs its own key as the third argument. A development build throws without one.'
   },
   {
     stage: 'Forms and data', id: 'preferences', title: 'Saved preferences', teaches: 'watch', Demo: Preferences, files: [file('preferences.js', preferencesSource)],
@@ -144,8 +144,8 @@ export const scenarios = [
     tip: 'Call watch once, outside components. It cannot be removed, and a development build throws if it is called during a render.'
   },
   {
-    stage: 'Lifecycle', id: 'stopwatch', title: 'Stopwatch', teaches: 'ctx.effect, live props', Demo: Stopwatch, files: [file('stopwatch.js', stopwatchSource)],
-    about: 'ctx.effect starts work once and cleans it up on removal. Change the step while it runs: the timer picks it up without restarting.',
+    stage: 'Lifecycle', id: 'stopwatch', title: 'Stopwatch', teaches: 'effect, live props', Demo: Stopwatch, files: [file('stopwatch.js', stopwatchSource)],
+    about: 'effect() starts work once and cleans it up on removal. Change the step while it runs: the timer picks it up without restarting.',
     footgun: 'If the timer used a destructured step, it would keep adding the first value after you change it, with no error. Read props.step.'
   },
   {

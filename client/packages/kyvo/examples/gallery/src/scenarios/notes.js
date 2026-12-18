@@ -8,9 +8,9 @@ const notes = store({
   saved: { 1: 'Buy milk', 2: 'Call Sam' }
 });
 
-function Editor({ id }, ctx) {
+function Editor({ id }) {
   // One pending save per note id. It still runs if you leave before the delay ends.
-  const save = debounced(ctx, text => { notes.saved = { ...notes.saved, [id]: text }; }, 600, String(id));
+  const save = debounced(text => { notes.saved = { ...notes.saved, [id]: text }; }, 600, String(id));
 
   const input = e => {
     // The draft is stored at once, so switching away and back never shows old text.

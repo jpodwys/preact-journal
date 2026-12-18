@@ -106,10 +106,11 @@ export function App() {
 The text being typed belongs to one component, so it goes in that component's **local state**:
 
 ```jsx
+import { state } from './kyvo/core.js';
 import { addBook } from './actions.js';
 
-function AddBook(props, ctx) {
-  const s = ctx.state({ title: '' });
+function AddBook() {
+  const s = state({ title: '' });
 
   const submit = e => {
     e.preventDefault();
@@ -131,8 +132,8 @@ function AddBook(props, ctx) {
 Add `<AddBook />` under the heading in `App`. From here on, each step's `import` lists only the names it adds to
 `app.js`.
 
-- A component is `(props, ctx) => element`. `ctx.state({ title: '' })` returns the same state on every render; the
-  object you pass is used only the first time.
+- A component is `props => element`. `state({ title: '' })` is called while the component renders and returns the same
+  state on every render; the object you pass is used only the first time.
 - A write is readable at once (`s.title` is the new value on the next line); the screen follows on the next frame, and
   several writes share one render.
 
@@ -163,10 +164,11 @@ Call `watch` once, at module level, next to the store. The same goes for any oth
 Whether a row is being renamed belongs to that row:
 
 ```jsx
+import { state } from './kyvo/core.js';
 import { renameBook } from './actions.js';
 
-function Book({ book }, ctx) {
-  const s = ctx.state({ editing: false, draft: '' });
+function Book({ book }) {
+  const s = state({ editing: false, draft: '' });
   const edit = () => Object.assign(s, { editing: true, draft: book.title });
   const save = e => {
     e.preventDefault();
@@ -221,8 +223,8 @@ export function visibleBooks() {
 import { visibleBooks } from './store.js';
 import { debounced } from './kyvo/helpers.js';
 
-function Search(props, ctx) {
-  const setQuery = debounced(ctx, e => { app.query = e.target.value; }, 150);
+function Search() {
+  const setQuery = debounced(e => { app.query = e.target.value; }, 150);
   return <input type="search" placeholder="Filter" oninput={setQuery} />;
 }
 ```
@@ -257,13 +259,14 @@ export function undoRemove() {
 ```
 
 Add `<button onclick={() => removeBook(book.id)}>Remove</button>` to the row. The toast hides itself after five
-seconds: a timer that starts with a component and must stop with it, which is what **`ctx.effect`** is for.
+seconds: a timer that starts with a component and must stop with it, which is what **`effect`** is for.
 
 ```jsx
+import { effect } from './kyvo/core.js';
 import { removeBook, undoRemove } from './actions.js';
 
-function UndoToast({ removed }, ctx) {
-  ctx.effect(() => {
+function UndoToast({ removed }) {
+  effect(() => {
     const t = setTimeout(() => { app.removed = null; }, 5000);
     return () => clearTimeout(t);
   }, [removed]);
@@ -319,11 +322,11 @@ run it in development and production builds.
 | You used | For | Read more |
 |---|---|---|
 | `store`, actions | state several components read, and the functions that change it | [State](concepts/state.md) |
-| `ctx.state` | state one component owns | [State](concepts/state.md#local-state) |
+| `state` | state one component owns | [State](concepts/state.md#local-state) |
 | `watch` | work that follows every write (saving) | [State](concepts/state.md#watching-writes) |
 | derived data | values computed during render | [State](concepts/state.md#derived-data) |
 | keys | rows and their state following their data | [Lists and keys](guides/lists-and-keys.md) |
-| `ref` | reaching the real element | [Elements](guides/elements.md#refs) |
+| `ref` attribute | reaching the real element | [Elements](guides/elements.md#refs) |
 | `debounced` | waiting for typing to pause | [Helpers](reference/helpers.md#debounced) |
-| `ctx.effect` | work that starts, stops and restarts with a component | [Effects](concepts/effects.md) |
+| `effect` | work that starts, stops and restarts with a component | [Effects](concepts/effects.md) |
 | `Exit` | animating children out | [Animations](guides/animations.md) |

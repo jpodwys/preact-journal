@@ -1,3 +1,4 @@
+import { state, effect } from 'kyvo/core';
 import { classes, Exit } from 'kyvo/helpers';
 import { Button } from './button.js';
 import { Row } from './row.js';
@@ -19,13 +20,13 @@ function step(files) {
   });
 }
 
-export default function Uploads(props, ctx) {
-  const s = ctx.state({ files: [make(1), make(2), make(3)], next: 4, compact: false });
+export default function Uploads() {
+  const s = state({ files: [make(1), make(2), make(3)], next: 4, compact: false });
   const patch = (id, fields) => { s.files = s.files.map(f => (f.id === id ? { ...f, ...fields } : f)); };
   const busy = s.files.some(f => f.status === 'queued' || f.status === 'uploading');
   const selected = s.files.filter(f => f.selected).length;
 
-  ctx.effect(() => {
+  effect(() => {
     if (!busy) return;
     const timer = setInterval(() => { s.files = step(s.files); }, 200);
     return () => clearInterval(timer);

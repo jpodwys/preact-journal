@@ -1,6 +1,7 @@
 // Each line marked @ts-expect-error MUST be a type error. If one compiles, tsc reports "Unused
 // '@ts-expect-error' directive", so this file fails when a type stops catching its mistake.
-import { h, store, watch, Ctx, Component, WithChildren } from '../core';
+import { h, store, watch, state, effect, ref, Component, WithChildren } from '../core';
+import { renderHook } from '../testing';
 import { listen, debounced, lazy, Exit, classes } from '../helpers';
 
 interface Entry { id: number; text: string; tags: string[] }
@@ -33,41 +34,44 @@ watch(app, (key, next) => {
 // @ts-expect-error listener must be a function
 watch(app, 42);
 
-// ---- ctx ----
-const C = (props: {}, ctx: Ctx) => {
-  // @ts-expect-error typo in a ctx method
-  ctx.statee({ a: 1 });
-  const s = ctx.state({ editing: false, draft: '' });
+// ---- hooks ----
+const C = (props: {}) => {
+  // @ts-expect-error typo in a hook name
+  statee({ a: 1 });
+  const s = state({ editing: false, draft: '' });
   // @ts-expect-error unknown field on local state
   s.edting = true;
   // @ts-expect-error wrong type for a local field
   s.editing = 'yes';
   // @ts-expect-error state must be an object
-  ctx.state(5);
+  state(5);
   // @ts-expect-error slot keys are string or symbol
-  ctx.state({}, 5);
-  // @ts-expect-error a field nobody declared on ctx (declare yours by augmenting Ctx)
-  ctx.timerr = 1;
+  state({}, 5);
+  const me = ref<{ timer?: number }>(() => ({}));
+  // @ts-expect-error a field nobody declared in this ref's type
+  me.timerr = 1;
+  // @ts-expect-error a ref holds an object
+  ref(5);
   // @ts-expect-error effect returning a non-function value (e.g. an arrow returning setInterval's id)
-  ctx.effect(() => setInterval(() => {}, 1000));
+  effect(() => setInterval(() => {}, 1000));
   // @ts-expect-error effect takes a function
-  ctx.effect('x');
+  effect('x');
   // @ts-expect-error mutating a stored array held in local state
   s.draft.length = 0;
   // @ts-expect-error unknown event name for window
-  listen(ctx, window, 'resizee', () => {});
+  listen(window, 'resizee', () => {});
   // @ts-expect-error `key` does not exist on a click event
-  listen(ctx, document.body, 'click', e => e.key);
+  listen(document.body, 'click', e => e.key);
   // @ts-expect-error effect deps must be an array
-  ctx.effect(() => {}, 5);
+  effect(() => {}, 5);
   // @ts-expect-error debounced wants a function
-  debounced(ctx, 5, 100);
+  debounced(5, 100);
   // @ts-expect-error debounced's trigger takes the arguments of fn
-  debounced(ctx, (q: string) => {}, 100)(5);
+  debounced((q: string) => {}, 100)(5);
   // @ts-expect-error the trigger is a plain function: there is no flush or cancel
-  debounced(ctx, () => {}, 100).flush();
+  debounced(() => {}, 100).flush();
   // @ts-expect-error ms must be a number
-  debounced(ctx, () => {}, '100');
+  debounced(() => {}, '100');
   return null;
 };
 void C;
@@ -151,3 +155,11 @@ lazy(() => Promise.resolve({ default: () => null }), null, ({ nope }: { nope: st
 classes({ on: true });
 // @ts-expect-error true is not a class name
 classes(true);
+
+// ---- testing ----
+// @ts-expect-error renderHook takes a function
+renderHook(5);
+// @ts-expect-error props must match the function's parameter
+renderHook((p: { id: number }) => p.id, { id: 'x' });
+// @ts-expect-error result is read-only
+renderHook(() => 1).result = 2;

@@ -1,12 +1,13 @@
+import { state } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 import { find, rename, remove } from './store.js';
 
 const focus = el => { if (el) el.focus(); };
 
-export default function Editor(props, ctx) {
+export default function Editor(props) {
   // A copy to type into. Cancelling just throws it away.
-  const s = ctx.state(() => ({ title: find(props.id)?.title || '' }));
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
+  const s = state(() => ({ title: find(props.id)?.title || '' }));
+  listen(document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
 
   const save = e => {
     e.preventDefault();

@@ -14,8 +14,7 @@ const step = (name, args, extra = {}) => {
 const ok = [
   step('declarations compile; positive.tsx has no errors and every @ts-expect-error in negative.tsx is a real error', [env.TSC, '-p', '.']),
   step('editor behavior: completions, hovers and diagnostics (language service)', ['editor.js']),
-  step('real journal app, plain JS: store/style/event mistakes caught (>= 4 of 8)', ['real-app.js'], { SEED: '1', EXPECT_CAUGHT: '4' }),
-  step('real journal app, one JSDoc line per ctx component: >= 7 of 8 caught', ['real-app.js'], { SEED: '1', ANNOTATE: '1', EXPECT_CAUGHT: '7' })
+  step('real journal app, plain JS, no annotations: >= 7 of 8 seeded mistakes caught', ['real-app.js'], { SEED: '1', EXPECT_CAUGHT: '7' })
 ];
 console.log(ok.every(Boolean) ? '\nall type checks passed' : '\nTYPE CHECKS FAILED');
 process.exit(ok.every(Boolean) ? 0 : 1);

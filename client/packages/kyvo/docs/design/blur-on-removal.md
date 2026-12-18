@@ -1,5 +1,7 @@
 # `blur` as an element is removed (if you ever want it gone)
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 **Status: not adopted.** The fix below was tried on a copy of `core.js`, then left out. Measured in December 2026.
 
 ## The gap

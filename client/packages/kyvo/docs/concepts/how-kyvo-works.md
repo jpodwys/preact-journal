@@ -22,7 +22,7 @@ value. That removes:
 - **Update ordering.** There's one render at a time, always from the root, so two components can never disagree about
   the same state.
 
-What remains is [five functions](../reference/core.md), and the whole core is [341 lines](../../core.js).
+What remains is [six functions](../reference/core.md), and the whole core is [432 lines](../../core.js).
 
 ## The life of a write
 
@@ -43,12 +43,13 @@ if components keep writing to a store while rendering, 25 renders in a row ([ren
 ## Three objects
 
 Every component instance has three things that last between renders. Knowing which is which explains most of kyvo's
-rules.
+rules. A component is just `props => element`; `state` and `ref` are plain functions that find the instance being
+rendered, which is why they work only during a render.
 
 - **`props`** is one object, refilled in place on every render. `props.x` read inside a timer or listener is always
   current; a destructured name (`({ x }) => ...`) is a copy from one render.
-- **`ctx`** is one plain object, the same on every render. Fields you put on it persist and never cause a render.
-- **`ctx.state(...)`** is a store owned by the instance. It persists like `ctx`, and a write to it schedules a render.
+- **`ref(...)`** is one plain object, the same on every render. Fields you put on it persist and never cause a render.
+- **`state(...)`** is a store owned by the instance. It persists like a `ref`, and a write to it schedules a render.
 
 All three are created when the component first appears and discarded when it's removed. Changing a component's `key`
 starts it over ([Lists and keys](../guides/lists-and-keys.md#resetting-state)).

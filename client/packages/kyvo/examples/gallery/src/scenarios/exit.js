@@ -1,3 +1,4 @@
+import { state } from 'kyvo/core';
 import { Exit } from 'kyvo/helpers';
 
 // A dialog is drawn from its props, so it can still be drawn while it leaves, after the state says it is closed.
@@ -9,8 +10,8 @@ const Dialog = ({ name, title, onClose }) => (
   </div>
 );
 
-export default function ExitDemo(props, ctx) {
-  const s = ctx.state({ zoom: false, drop: false });
+export default function ExitDemo() {
+  const s = state({ zoom: false, drop: false });
 
   return (
     <div>

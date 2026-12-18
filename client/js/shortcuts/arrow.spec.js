@@ -44,10 +44,10 @@ describe('shortcuts: arrow', () => {
     app.entryId = id;
   }
 
-  // Installed the way App does it: a component calls useShortcuts(ctx); unmounting removes the listeners.
+  // Installed the way App does it: a component calls useShortcuts(); unmounting removes the listeners.
   let env;
   before(() => {
-    env = mount(h((props, ctx) => { useShortcuts(ctx); return h('div'); }));
+    env = mount(h(() => { useShortcuts(); return h('div'); }));
   });
   after(() => env.cleanup());
 

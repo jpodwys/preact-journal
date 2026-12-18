@@ -1,7 +1,7 @@
 # Core API
 
 ```js
-import { render, store, watch } from './kyvo/core.js';
+import { render, store, watch, state, effect, ref } from './kyvo/core.js';
 ```
 
 | | Signature | What it does |
@@ -9,8 +9,13 @@ import { render, store, watch } from './kyvo/core.js';
 | [`render`](#render) | `render(vnode, host)` | Mounts or updates a tree, and makes it the root that state changes re-render. |
 | [`store`](#store) | `store(obj)` | A proxy over `obj`: a changed assignment schedules a render. |
 | [`watch`](#watch) | `watch(store, (key, next, prev) => {})` | Calls a function after every changed write to a store. |
-| [`ctx.state`](#ctxstate) | `ctx.state(init, key?)` | A store owned by one component instance. |
-| [`ctx.effect`](#ctxeffect) | `ctx.effect(fn, deps?)` | Work that starts after the commit, restarts when `deps` change, and is cleaned up on removal. |
+| [`state`](#stateinit-key) | `state(init, key?)` | A store owned by one component instance. |
+| [`effect`](#effectfn-deps) | `effect(fn, deps?)` | Work that starts after the commit, restarts when `deps` change, and is cleaned up on removal. |
+| [`ref`](#refinit-key) | `ref(init, key?)` | Per-instance storage that never renders: the same object on every render. |
+
+`state`, `effect` and `ref` are separate imports and tree-shake individually: an app that only uses stores leaves them
+out. They are plain functions that act on the component being rendered, so they work only [during a render](errors.md#called-outside-a-component-render),
+whether you call them in a component body, in a helper, or in your own custom hook.
 
 Every behavior below is a contract that kyvo's tests check. The guides explain how to use each part; this page is the
 exact behavior, edge cases included.
@@ -88,15 +93,15 @@ watch(app, (key, next) => {
   value inside it. Several watchers run in the order they were added.
 - A watcher may write to the store; that write calls the watchers again, until a write changes nothing.
 - **There's no unsubscribe.** Call it once, at module level. A development build throws if it's called during a
-  render (inside a `ctx.state` initializer function is allowed: that runs once).
+  render (inside a `state` initializer function is allowed: that runs once).
 - With `Object.assign(store, {...})`, watchers run after each changed key, while the later keys still hold their old
   values.
 - **Types:** narrows by key: inside `if (key === 'dark')`, `next` has the type of `dark`.
 
-## Components and `ctx`
+## Components
 
 ```js
-function Component(props, ctx) { return vnode; }
+function Component(props) { return vnode; }
 ```
 
 A component returns one vnode, a string or number (rendered as text), or `null`, `undefined` or `false` (nothing: an
@@ -106,14 +111,14 @@ nothing in production and throws in a development build, naming the component.
 - **`props`** is one object per instance. On every render kyvo copies the new props into it and deletes keys that were
   not passed, so `props.x` read in a callback that outlives a render is current; a destructured name is a snapshot. It
   includes `children` (always a flat array) and `key`. `ref` on a component is an ordinary prop kyvo never calls.
-- **`ctx`** is one plain object per instance, the same on every render. It has `state` and `effect`. Fields you add
-  persist and never render; avoid `state`, `effect` and names starting with `_` (kyvo's, which production builds may
-  rename). Helpers keep their data on `ctx` under their own `Symbol`s.
+- **Per-instance data** lives in the hooks you call in the body: [`state`](#stateinit-key) (reactive),
+  [`effect`](#effectfn-deps) (work after the commit) and [`ref`](#refinit-key) (non-reactive). Helpers such as `listen`
+  and `debounced` are built from them. There is no second argument: a component is called with `props` only.
 - **Lifetime.** An instance is created when a vnode of its type first appears at a position (or key) where none
   matched, and removed when that position or key has no match, or the type or key changes. On removal its cleanups
   run, then everything it rendered is unmounted the same way, top down, then its DOM is removed. Writes to a removed
   instance's state have no visible effect.
-- **Types:** `Component<P> = (props: P, ctx: Ctx) => Result`; `WithChildren<P>` adds `children`.
+- **Types:** `Component<P> = (props: P) => Result`; `WithChildren<P>` adds `children`.
 
 ### Component errors
 
@@ -122,18 +127,18 @@ already on the page keeps what it showed, and its state; a new one shows nothing
 dropped and run after its next successful render. The first error is then thrown: from `render`, or for a scheduled
 render as an uncaught error. A throwing cleanup or ref is treated the same way. There are no error boundaries.
 
-## `ctx.state`
+## `state(init, key?)`
 
 ```js
-ctx.state(init, key?) → store
+state(init, key?) → store
 ```
 
 ```jsx
-const s = ctx.state({ editing: false, draft: '' });
+const s = state({ editing: false, draft: '' });
 // a second slot needs a key
-const stats = ctx.state({ added: 0 }, 'stats');
+const stats = state({ added: 0 }, 'stats');
 // built once
-const big = ctx.state(() => ({ rows: parse(props.csv) }), 'rows');
+const big = state(() => ({ rows: parse(props.csv) }), 'rows');
 ```
 
 A store owned by the instance: created on the first call and returned on every later render.
@@ -141,29 +146,33 @@ A store owned by the instance: created on the first call and returned on every l
 - **`init`**: an object, or a function returning one, used on the first call only. A function is called once, so use
   one when building the value costs something.
 - **`key`**: a string or `Symbol` naming the slot; without one, the default slot. **Slots are found by key, not call
-  order**, so a conditional `ctx.state` is fine.
+  order**, so a conditional `state` is fine.
 - **Same rules as [`store`](#store)**, with one exception: a write made by the component **during its own render** is
   applied at once and schedules nothing. That's what makes
-  [deriving state from props](../concepts/state.md#state-from-props) free. Writes to `ctx.state` never
+  [deriving state from props](../concepts/state.md#state-from-props) free. Writes to `state` never
   count toward the [render-loop check](errors.md#render-loop).
 - It lives as long as the instance; [`watch`](#watch) works on it.
+- **It is a live object, not a `[value, setValue]` pair:** assign to a field to change it, and read it whenever you
+  like. Reads are always current, so a callback that outlives a render sees the latest value.
+- **Only during a render.** Called anywhere else (a handler, a timer, module level) a development build throws
+  ([message](errors.md#called-outside-a-component-render)).
 - **Development builds** throw when one render claims a slot twice (a second unkeyed call, or a key used twice).
 
-## `ctx.effect`
+## `effect(fn, deps?)`
 
 ```js
-ctx.effect(fn, deps?) → undefined
+effect(fn, deps?) → undefined
 ```
 
 ```jsx
 // once
-ctx.effect(() => {
+effect(() => {
   const t = setInterval(() => props.onTick(), 1000);
   return () => clearInterval(t);
 });
 
 // again when the room or the user changes
-ctx.effect(() => {
+effect(() => {
   const socket = open(props.roomId);
   // current without being listed
   socket.on('message', m => props.onMessage(m));
@@ -183,10 +192,54 @@ ctx.effect(() => {
   fails silently.
 - **Identity is position.** Effects, including those made by `listen` and `debounced`, are matched by call order. Call
   them unconditionally, at the top of the body, in the same order every render. Development builds throw on more, fewer
-  or swapped effects than the first render ([messages](errors.md#ctxeffect-registered-after-the-first-render)).
+  or swapped effects than the first render ([messages](errors.md#effect-registered-after-the-first-render)).
   Production ignores a late effect without `deps`.
 - **Errors.** One effect or cleanup throwing doesn't stop the others; the first error is rethrown after all have run.
   A run that threw counts as run, so it's not retried until `deps` change.
 - **Known limits.** An effect that synchronously unmounts its own tree can leave a sibling's already-queued effect to
   run after that sibling was unmounted. A `render()` called from a ref while effects run can run an older effect after
   a newer one; the next render corrects it.
+
+## `ref(init, key?)`
+
+```js
+ref(init, key?) → object
+```
+
+```jsx
+// no render when these change
+const r = ref(() => ({ timer: 0 }));
+effect(() => {
+  r.timer = setTimeout(save, 500);
+  return () => clearTimeout(r.timer);
+});
+// a second ref needs a key
+const seen = ref({ ids: new Set() }, 'seen');
+```
+
+Per-instance storage that **never renders**: created by `init` on the first call, and the same object on every later
+render. Use it for what a component needs to remember that the screen doesn't show: a timer id, a DOM element, a
+pending request, a cache.
+
+- **`init`**: an object, or a function returning one, used on the first call only. A function is called once, so use
+  one when building the value costs something, or when each instance needs its own object (a plain object would be
+  built again, then discarded, on every render).
+- **`init` must be, or make, an object.** A primitive, `null` or `undefined` would not be remembered between renders, so
+  a development build throws ([message](errors.md#ref-init-must-be-or-make-an-object)).
+- **Writing to it never renders.** Fields can hold anything and be assigned freely. If the screen should follow a
+  change, it belongs in [`state`](#stateinit-key).
+- **`key`**: a string or `Symbol` naming the slot; without one, the default slot. One unkeyed `ref` per component; a
+  second needs a key, and a development build throws on a second unkeyed call in one render
+  ([message](errors.md#ref-a-second-unkeyed-ref-in-one-render)). Slots are found by key, not call order.
+- **Not React's `useRef`.** It returns the object itself, not `{ current }`, and any `ref` can hold several fields.
+- **Only during a render**, like `state` and `effect`.
+- **Lifetime.** It lives as long as the instance; nothing is cleaned up for you (clear timers in an
+  [`effect`](#effectfn-deps) cleanup).
+- **Types:** pass the shape as a type argument: `ref<{ el?: HTMLElement | null }>(() => ({}))`
+  ([Typing refs](../guides/typescript.md#typing-refs)).
+
+## Testing hooks
+
+`renderHook(fn, props?)` from `kyvo/testing` runs `fn(props)` as the body of a throwaway component, so `state`,
+`effect`, `ref` and the helpers built on them can be tested without writing a component around them. See
+[Testing](../guides/testing.md#testing-hooks-and-helpers).
