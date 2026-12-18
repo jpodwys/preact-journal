@@ -15,7 +15,7 @@ const focusEl = el => { if (el) el.focus(); };
 const Badge = ({ done }) => <span class="badge">{done ? 'done' : 'open'}</span>;
 
 function TaskRow({ task, index, last, ids }, ctx) {
-  const s = ctx.state({ editing: false, draft: '', running: false });
+  const s = ctx.state({ draft: null, running: false });   // draft is null unless the title is being edited
   const running = s.running && task.secs > 0;
   ctx.effect(() => {
     if (!running) return;
@@ -24,24 +24,24 @@ function TaskRow({ task, index, last, ids }, ctx) {
   }, [running]);
   // Removing the focused field fires blur, which calls this again: by then Escape or Enter has ended the edit.
   const save = () => {
-    if (!s.editing) return;
+    if (s.draft === null) return;
     const title = s.draft.trim();
     if (title) renameTask(task.id, title);
-    s.editing = false;
+    s.draft = null;
   };
   const keys = e => {
     if (e.key === 'Enter') save();
-    else if (e.key === 'Escape') s.editing = false;
+    else if (e.key === 'Escape') s.draft = null;
   };
   return (
     <li class={task.done ? 'done' : ''}>
       <input type="checkbox" checked={task.done} aria-label={'Toggle ' + task.title} onchange={() => toggleTask(task.id)} />
-      {s.editing
+      {s.draft !== null
         ? <input aria-label="Edit title" value={s.draft} ref={focusEl}
             oninput={e => { s.draft = e.target.value; }} onkeydown={keys} onblur={save} />
         : <button class="title" onclick={() => select(task.id)}>{task.title}</button>}
       <Badge done={task.done} />
-      {!s.editing && <button onclick={() => Object.assign(s, { editing: true, draft: task.title })}>Edit {task.title}</button>}
+      {s.draft === null && <button onclick={() => { s.draft = task.title; }}>Edit {task.title}</button>}
       <span class="clock">{fmt(task.secs)}</span>
       <button onclick={() => { s.running = !running; }}>{running ? 'Pause' : 'Start'} {task.title}</button>
       <button disabled={index === 0} onclick={() => moveTask(task.id, -1, ids)}>Up {task.title}</button>
