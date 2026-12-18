@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import { app } from '../../js/app-state';
 import Entries from '../entries';
 import Icon from '../icon';

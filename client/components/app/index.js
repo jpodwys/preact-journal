@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 
 import Router from '../router';
 import Header from '../header';

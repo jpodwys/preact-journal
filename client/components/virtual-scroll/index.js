@@ -3,7 +3,6 @@
  * Renders only the rows near the viewport.
  */
 
-import { h } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
 
 const EVENT_OPTS = {

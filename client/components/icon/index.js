@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 
 const paths = {
   back: "M20 11H8l5.5-5.5L12 4l-8 8 8 8 1.5-1.5L8 13h12z",

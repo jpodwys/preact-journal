@@ -9,6 +9,7 @@ var esbuildOptions = {
   jsx: 'transform',
   jsxFactory: 'h',
   jsxFragment: 'Fragment',
+  inject: [require('path').join(__dirname, 'client/js/jsx.js')], // every JSX file gets `h` without importing it
   loader: { '.js': 'jsx' },
   mangleProps: /^_/, // kyvo's internal fields (_dom, _kids, ...) become short names
   define: { __DEV__: 'false' }, // strips kyvo's dev-only checks from the production bundle

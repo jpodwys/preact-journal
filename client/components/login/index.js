@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import { login } from '../../js/actions/user-actions';
 import { route } from '../../js/navigation';
 

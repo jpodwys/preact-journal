@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import Icon from '../icon';
 import { showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 

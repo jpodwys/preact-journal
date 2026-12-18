@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import Icon from '../icon';
 import { app, selected, loadAccounts } from '../../js/app-state';
 import { route } from '../../js/navigation';

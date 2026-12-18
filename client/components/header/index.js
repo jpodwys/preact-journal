@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';

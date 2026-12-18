@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import { app, viewEntries } from '../../js/app-state';
 import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';

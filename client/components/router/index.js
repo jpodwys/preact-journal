@@ -1,4 +1,3 @@
-import { h } from '../../packages/kyvo/core';
 import Login from '../login';
 import Entries from '../entries';
 import Search from '../search';
