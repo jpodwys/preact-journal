@@ -1,7 +1,8 @@
+import { state } from 'kyvo/core';
 import { find } from './store.js';
 
-export default function Message(props, ctx) {
-  const s = ctx.state({ reply: '', sent: false });
+export default function Message(props) {
+  const s = state({ reply: '', sent: false });
   const message = find(props.id);
 
   const send = e => {

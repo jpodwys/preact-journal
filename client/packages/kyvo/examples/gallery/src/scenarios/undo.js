@@ -22,9 +22,9 @@ const redo = () => {
   Object.assign(art, { past: [...art.past, art.cells], cells: art.future[0], future: art.future.slice(1) });
 };
 
-export default function Pixels(props, ctx) {
+export default function Pixels() {
   // Ctrl+Z or Cmd+Z undoes. Add Shift to redo.
-  listen(ctx, document, 'keydown', e => {
+  listen(document, 'keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       if (e.shiftKey) redo(); else undo();

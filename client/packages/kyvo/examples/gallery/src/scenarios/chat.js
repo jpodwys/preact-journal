@@ -1,4 +1,4 @@
-import { store } from 'kyvo/core';
+import { effect, ref, store } from 'kyvo/core';
 
 // A fake socket. It greets you shortly after connecting and echoes what you send.
 function connect(room, receive) {
@@ -15,30 +15,31 @@ const ROOMS = ['general', 'random'];
 const chat = store({ room: 'general', messages: { general: [], random: [] }, drafts: { general: '', random: '' } });
 const add = (room, text) => { chat.messages = { ...chat.messages, [room]: [...chat.messages[room], text] }; };
 
-function Room(props, ctx) {
+function Room(props) {
+  const me = ref(() => ({}));
   const messages = chat.messages[props.room];
   // One connection per room. Changing room closes the old one first.
-  ctx.effect(() => {
+  effect(() => {
     const room = props.room;
-    ctx.socket = connect(room, text => add(room, text));
-    return () => ctx.socket.close();
+    me.socket = connect(room, text => add(room, text));
+    return () => me.socket.close();
   }, [props.room]);
 
   // A second effect needs nothing extra: effects are told apart by their order. It runs after the new messages are on the page.
-  ctx.effect(() => { ctx.element.scrollTop = ctx.element.scrollHeight; }, [messages]);
+  effect(() => { me.element.scrollTop = me.element.scrollHeight; }, [messages]);
 
   const send = e => {
     e.preventDefault();
     const text = chat.drafts[props.room].trim();
     if (!text) return;
     add(props.room, text);
-    ctx.socket.send(text);
+    me.socket.send(text);
     chat.drafts = { ...chat.drafts, [props.room]: '' };
   };
 
   return (
     <div>
-      <ul class="messages" ref={el => { ctx.element = el; }}>
+      <ul class="messages" ref={el => { me.element = el; }}>
         {messages.map(text => <li>{text}</li>)}
       </ul>
       <form onsubmit={send}>

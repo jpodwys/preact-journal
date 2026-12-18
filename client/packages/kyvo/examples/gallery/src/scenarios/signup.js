@@ -1,3 +1,4 @@
+import { state } from 'kyvo/core';
 // A fake server: the name "taken" is already used.
 const register = ({ name }) => new Promise((resolve, reject) => setTimeout(
   () => (name === 'taken' ? reject(new Error('That name is taken')) : resolve()), 400));
@@ -9,8 +10,8 @@ const check = ({ name, email, password }) => ({
   password: password.length < 8 && 'At least 8 characters'
 });
 
-export default function Signup(props, ctx) {
-  const s = ctx.state({ name: '', email: '', password: '', tried: false, pending: false, failed: '', done: false });
+export default function Signup() {
+  const s = state({ name: '', email: '', password: '', tried: false, pending: false, failed: '', done: false });
   const errors = check(s);
 
   const submit = async e => {

@@ -1,4 +1,4 @@
-import { store } from 'kyvo/core';
+import { state, store } from 'kyvo/core';
 
 const todos = store({ items: [{ id: 1, text: 'Water plants' }, { id: 2, text: 'Call Sam' }], next: 3 });
 
@@ -9,9 +9,9 @@ const remove = id => { todos.items = todos.items.filter(t => t.id !== id); };
 // Defined outside the component, so it runs once: when the element is created.
 const focus = el => { if (el) el.focus(); };
 
-function Row({ todo }, ctx) {
+function Row({ todo }) {
   // Each row has its own state. Its key keeps that state with the right todo when rows move.
-  const s = ctx.state({ editing: false });
+  const s = state({ editing: false });
   return (
     <li>
       {s.editing
@@ -24,8 +24,8 @@ function Row({ todo }, ctx) {
   );
 }
 
-export default function Todos(props, ctx) {
-  const s = ctx.state({ text: '' });
+export default function Todos() {
+  const s = state({ text: '' });
   const add = e => {
     e.preventDefault();
     if (!s.text.trim()) return;
