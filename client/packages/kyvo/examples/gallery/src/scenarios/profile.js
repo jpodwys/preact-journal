@@ -1,4 +1,5 @@
 import { state, effect } from 'kyvo/core';
+
 // A fake server. User 3 always fails.
 const fetchUser = id => new Promise((resolve, reject) => setTimeout(
   () => (id === 3 ? reject(new Error('No such user')) : resolve({ name: ['Ada', 'Grace'][id - 1] })), 300));

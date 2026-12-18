@@ -136,7 +136,7 @@ export const scenarios = [
   {
     stage: 'Forms and data', id: 'search', title: 'Search a list', teaches: 'derived data, debounced', Demo: Search, files: [file('search.js', searchSource)],
     about: 'The matching names are computed during render. debounced delays the update until typing pauses.',
-    tip: 'A second debounced in the same component needs its own key as the fourth argument. A development build throws without one.'
+    tip: 'A second debounced in the same component needs its own key as the third argument. A development build throws without one.'
   },
   {
     stage: 'Forms and data', id: 'preferences', title: 'Saved preferences', teaches: 'watch', Demo: Preferences, files: [file('preferences.js', preferencesSource)],

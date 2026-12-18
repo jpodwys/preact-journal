@@ -1,4 +1,5 @@
 import { state } from 'kyvo/core';
+
 // A fake server: the name "taken" is already used.
 const register = ({ name }) => new Promise((resolve, reject) => setTimeout(
   () => (name === 'taken' ? reject(new Error('That name is taken')) : resolve()), 400));
