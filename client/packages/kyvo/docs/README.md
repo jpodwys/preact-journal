@@ -1,6 +1,6 @@
 # kyvo
 
-**All of the UI, none of the ceremony. 1.7 KB.**
+**All of the UI, none of the ceremony, 1.7KB**
 
 [Tutorial](tutorial.md) · [Gallery](https://jpodwys.github.io/preact-journal/gallery/) · [Coming from React](coming-from-react.md)
 
