@@ -71,4 +71,17 @@ describe('renderHook()', () => {
       expect(fired).to.equal(1);
     });
   });
+
+  it('a hook that throws is dropped, so later hooks in the same test still render', () => {
+    expect(() => renderHook(() => { throw new Error('boom'); })).to.throw('boom');
+    const ok = renderHook(() => 7);
+    expect(ok.result).to.equal(7);
+  });
+
+  it('a rerender that throws drops the hook too, and later hooks still render', () => {
+    const hook = renderHook(p => { if (p.bad) throw new Error('bad props'); return 1; }, { bad: false });
+    expect(() => hook.rerender({ bad: true })).to.throw('bad props');
+    expect(renderHook(() => 2).result).to.equal(2);
+    expect(() => hook.rerender({ bad: false })).to.throw('after unmount');
+  });
 });

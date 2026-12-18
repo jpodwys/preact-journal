@@ -18,19 +18,21 @@ import { h, render } from './core.js';
 const host = document.createElement('div'), live = new Map();
 let nextId = 0;
 const draw = () => render(live.size ? h('div', null, ...[...live.values()].map(e => h(e.Hook, { ...e.props, key: e.id }))) : null, host);
+// A hook that throws is dropped before the error propagates, so it cannot make every later renderHook in the test throw too.
+const drawOrDrop = e => { try { draw(); } catch (err) { live.delete(e.id); draw(); throw err; } };
 if (typeof afterEach == 'function') afterEach(() => { live.clear(); draw(); });
 
 export function renderHook(fn, props = {}) {
   const e = { id: nextId++, props, result: undefined };
   e.Hook = p => { e.result = fn(p); return null; };
   live.set(e.id, e);
-  draw();
+  drawOrDrop(e);
   return {
     get result() { return e.result; },
     rerender(next) {
       if (!live.has(e.id)) throw new Error('renderHook: rerender() after unmount()');
       e.props = next ?? props;
-      draw();
+      drawOrDrop(e);
     },
     unmount() { if (live.delete(e.id)) draw(); }
   };

@@ -21,6 +21,6 @@ measure('kyvo core, mangled _', CORE, { mangleProps: /^_/ });
 measure('kyvo core + helpers, mangled _', ALL, { mangleProps: /^_/ });
 measure('kyvo core + every helper, mangled _', EVERY, { mangleProps: /^_/ });
 measure('kyvo core + ref()', `import { h, render, store, watch, state, effect, ref } from './core.js'; ${keep} [h, render, store, watch, state, effect, ref];`);
-measure('kyvo core + classes()', `import { h, render, store, watch, state, effect } from './core.js'; import { classes } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, ref, classes];`);
+measure('kyvo core + classes()', `import { h, render, store, watch, state, effect } from './core.js'; import { classes } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, classes];`);
 measure('kyvo core + lazy()', `import { h, render, store, watch, state, effect } from './core.js'; import { lazy } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, lazy];`);
 measure('kyvo core + Exit()', `import { h, render, store, watch, state, effect } from './core.js'; import { Exit } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, Exit];`);
