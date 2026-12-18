@@ -8,7 +8,7 @@ measured by a script you can run.
 |---|---|---|
 | [`reading-list`](../examples/reading-list/README.md) | The [tutorial](tutorial.md)'s finished app | Every part of the API in about 130 lines |
 | [`todomvc`](../examples/todomvc/README.md) | The standard [TodoMVC](https://todomvc.com) app with its official stylesheets | A familiar app to compare with other frameworks |
-| [`gallery`](../examples/gallery/README.md) | 32 scenarios, from a first component to two small apps, each with an explanation, a live demo and its source | That the small API covers a wide range |
+| [`gallery`](../examples/gallery/README.md) ([live](https://jpodwys.github.io/preact-journal/gallery/)) | 32 scenarios, from a first component to two small apps, each with an explanation, a live demo and its source | That the small API covers a wide range |
 | [`tasks`](../examples/tasks/README.md) | A task manager: per-row state through reorders, validation, debounced search, timers, a dialog, cancelled fetches, rows that animate out | That the fiddly parts behave |
 | [`splitting`](../examples/splitting/README.md) | Three routes, each its own file, with state that loads with its route | Code splitting with `lazy`, checked in a real browser |
 | [`dashboard`](../examples/dashboard/README.md) | A live stock dashboard in four sizes, and a scrolling, swipeable inbox screen | How far kyvo stays smooth on a computer and a phone |

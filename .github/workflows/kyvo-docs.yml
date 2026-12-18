@@ -1,5 +1,6 @@
 # Publishes kyvo's docs (client/packages/kyvo/docs, rendered by client/packages/kyvo/site) to GitHub Pages at
-# https://jpodwys.github.io/preact-journal/ whenever they change on master. Needs Settings → Pages → Source: GitHub Actions.
+# https://jpodwys.github.io/preact-journal/, and the built gallery (client/packages/kyvo/examples/gallery) under
+# /gallery/, whenever either changes on master. Needs Settings → Pages → Source: GitHub Actions.
 name: kyvo docs
 
 on:
@@ -8,6 +9,9 @@ on:
     paths:
       - 'client/packages/kyvo/docs/**'
       - 'client/packages/kyvo/site/**'
+      - 'client/packages/kyvo/examples/gallery/**'
+      - 'client/packages/kyvo/core.js'
+      - 'client/packages/kyvo/helpers.js'
       - '.github/workflows/kyvo-docs.yml'
   workflow_dispatch:
 
@@ -32,8 +36,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # The site has no dependencies, so there is nothing to install.
+      # The docs site has no dependencies.
       - run: node client/packages/kyvo/site/build.js _site /preact-journal/
+      # The gallery needs esbuild and nothing else, so install just that, at the version the lock file has.
+      - name: Build the gallery
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/esbuild'].version")
+          npm install --prefix "$RUNNER_TEMP/esbuild" "esbuild@$version"
+          gallery=client/packages/kyvo/examples/gallery
+          NODE_PATH="$RUNNER_TEMP/esbuild/node_modules" PROD=1 node $gallery/build.js app
+          mkdir _site/gallery
+          cp -r $gallery/index.html $gallery/styles.css $gallery/dist _site/gallery/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
