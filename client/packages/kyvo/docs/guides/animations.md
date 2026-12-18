@@ -73,7 +73,7 @@ const Toast = ({ toast }) => <li>{toast.text}</li>;
 Pass the data a leaving child needs as props.
 
 Each child must render one element, and nothing else may add nodes to the wrapper. The [`Exit` reference](../reference/helpers.md#exit)
-has the exact rules. `Exit` adds about 420 B (brotli) to a bundle that imports it.
+has the exact rules. `Exit` adds about 400 B (brotli) to a bundle that imports it.
 
 ## Animating values
 

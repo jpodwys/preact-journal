@@ -17,7 +17,7 @@ function Counter() {
 render(<Counter />, document.body);
 ```
 
-No setter and no dependency arrays: assign to state and the screen follows. Share state between components with a `store`:
+No setter and no `[value, setValue]` pair: assign to state and the screen follows. Share state between components with a `store`:
 
 ```jsx live=84
 import { render, store } from './kyvo/core.js';

@@ -72,7 +72,7 @@ so a custom hook or helper would otherwise need a component written around it. `
 component: it runs your function as the body of a throwaway component.
 
 ```js
-import { renderHook } from 'kyvo/testing';
+import { renderHook } from './kyvo/testing.js';
 import { debounced } from './kyvo/helpers.js';
 
 it('saves the latest call after the pause', () => {

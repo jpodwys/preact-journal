@@ -15,7 +15,7 @@ your own helper functions the same way (`listen` and `debounced` are made of the
 - **There is no `use` prefix and no lint rule.** Nothing flags a hook called from the wrong place.
 - **They only work during a render.** Called anywhere else, dev builds throw (`state: called outside a component render`).
 - **Effects are matched by call position,** so call `effect` (and `listen`, `debounced`) unconditionally and in the same order.
-  `state` is matched by key, so a conditional `state` is fine as long as it has one.
+  `state` is matched by key, not position, so a conditional `state` is fine.
 
 ## State
 

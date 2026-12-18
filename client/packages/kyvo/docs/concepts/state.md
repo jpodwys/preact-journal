@@ -98,7 +98,7 @@ else.
 
 - **Put all of a component's fields in one object.** A second slot needs a key: `state({...}, 'name')`.
 - **Pass a function when the initial value is expensive:** `state(() => ({ rows: parse(props.csv) }))` runs once.
-- Conditional `state` is fine as long as each call has its own key; slots are found by key, not by call order.
+- Conditional `state` is fine: slots are found by key, not by call order. Two claims of the same slot in one render throw.
 
 ### Values that don't render
 

@@ -88,8 +88,8 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,749 B |
-| Core, `_` fields mangled | 1,720 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,753 B |
+| Core, `_` fields mangled | 1,721 B |
 | Core and every helper, mangled | 2,420 B |
 
 | Helper | Adds |
@@ -97,8 +97,8 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 | `classes` | about 30 B |
 | `listen` | about 40 B |
 | `debounced` | about 120 B |
-| `lazy` | about 160 B |
-| `Exit` | about 420 B |
+| `lazy` | about 150 B |
+| `Exit` | about 400 B |
 
 `state`, `effect` and `ref` are separate imports and tree-shake individually, so an app that only uses stores leaves them out (about 155 B less), and `ref` adds about 15 B to the core when it is used. A helper that's not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
 little more.

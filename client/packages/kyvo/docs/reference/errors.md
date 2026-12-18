@@ -90,7 +90,7 @@ effect: registered after the first render (a conditional effect or listen); regi
 ```
 
 **Cause:** a render called more effects (`effect`, `listen` or `debounced`) than the first did, usually one inside
-an `if`. Production ignores the extra effect.
+an `if`. Production ignores a late effect that has no `deps`; one with `deps` still runs.
 **Fix:** call every effect at the top of the body. Put the condition inside the effect, or render a component only
 while the work should run.
 

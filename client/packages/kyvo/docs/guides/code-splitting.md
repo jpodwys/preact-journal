@@ -38,7 +38,7 @@ return <Page params={app.params} />;
   <a href="#/stats" onmouseenter={Stats.preload} onfocus={Stats.preload}>Stats</a>
   ```
 
-`load` may return the component itself or a module whose default export it is. `lazy` adds about 160 B (brotli) to a
+`load` may return the component itself or a module whose default export it is. `lazy` adds about 150 B (brotli) to a
 bundle that uses it.
 
 ## Lazy state

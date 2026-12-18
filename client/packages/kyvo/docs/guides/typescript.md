@@ -80,6 +80,8 @@ Declare `children` (or use `WithChildren`) only on components that take children
 
 ```ts
 // app-types.d.ts
+import './kyvo/core';   // makes this file a module, which `declare global` needs
+
 declare global {
   // the build adds `import { h }`; this tells TypeScript it is there
   const h: typeof import('./kyvo/core').h;

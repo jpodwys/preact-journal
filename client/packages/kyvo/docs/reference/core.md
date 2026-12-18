@@ -208,9 +208,9 @@ ref(init, key?) → object
 
 ```jsx
 // no render when these change
-const r = ref(() => ({ el: null, timer: 0 }));
+const r = ref(() => ({ timer: 0 }));
 effect(() => {
-  r.el.focus();
+  r.timer = setTimeout(save, 500);
   return () => clearTimeout(r.timer);
 });
 // a second ref needs a key

@@ -9,8 +9,8 @@ import { listen, debounced, lazy, Exit, classes } from './kyvo/helpers.js';
 | [`classes`](#classes) | `classes(...names)` | Joins the class names that apply. | about 30 B |
 | [`listen`](#listen) | `listen(target, event, fn, opts?)` | An event listener that exists while the component does. | about 40 B |
 | [`debounced`](#debounced) | `debounced(fn, ms, key?)` | A stable, debounced trigger whose pending call is never lost. | about 120 B |
-| [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 160 B |
-| [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 420 B |
+| [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 150 B |
+| [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 400 B |
 
 Each is plain code built on the core, and costs nothing in a bundle that doesn't import it (sizes are brotli; see
 [Setup and builds](../guides/setup.md#size)). `listen`, `debounced` and `lazy` are built on
@@ -137,7 +137,7 @@ Entering is plain CSS; see [Animations](../guides/animations.md).
 ## Testing: `renderHook`
 
 ```js
-import { renderHook } from 'kyvo/testing';
+import { renderHook } from './kyvo/testing.js';
 ```
 
 ```js
