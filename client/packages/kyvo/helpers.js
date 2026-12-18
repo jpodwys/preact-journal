@@ -1,13 +1,14 @@
-// Userland helpers: plain functions that take ctx (and `lazy`, which makes a component). Tree-shaken when unused.
-import { h } from './core.js';
+// Userland helpers: plain functions built on `state`, `effect` and `ref` (and `lazy`, which makes a component). Call them in a
+// component's body, like the hooks. Tree-shaken when unused.
+import { h, state, effect, ref, current } from './core.js';
 
 // Adds `fn` as a listener on mount, removes it on unmount. `fn` is the first
 // render's closure, so it must read `props.x`, not destructured names. `opts`
 // is passed to both add and remove (e.g. { passive: true, capture: true }).
-export const listen = (ctx, target, event, fn, opts) => {
-  // Dev: hands `fn` to the stale-prop check in ctx.effect, which would otherwise read this wrapper's source, not the handler's.
-  if (typeof __DEV__ === 'undefined' || __DEV__) ctx._w = fn;
-  return ctx.effect(() => {
+export const listen = (target, event, fn, opts) => {
+  // Dev: hands `fn` to the stale-prop check in `effect`, which would otherwise read this wrapper's source, not the handler's.
+  if (typeof __DEV__ === 'undefined' || __DEV__) current._w = fn;
+  return effect(() => {
     target.addEventListener(event, fn, opts);
     return () => target.removeEventListener(event, fn, opts);
   });
@@ -19,22 +20,22 @@ export const classes = (...names) => names.filter(Boolean).join(' ');
 const K = /* @__PURE__ */ Symbol();
 
 // Returns a stable trigger that debounces calls to the LATEST fn, passing it the
-// most recent call's arguments. State lives on ctx (non-reactive). Each `key` (a second
+// most recent call's arguments. State lives in a `ref` (non-reactive). Each `key` (a second
 // use in one component needs one; a changing key such as an id works too) has its own
 // timer and pending call. A pending call is never lost: if the component unmounts it
 // runs once, immediately, so an edit made just before leaving still gets saved.
 const run = s => { const a = s.a; s.a = 0; if (a) s.f(...a); };
 
-export function debounced(ctx, fn, ms, key = '') {
+export function debounced(fn, ms, key = '') {
   if (typeof __DEV__ === 'undefined' || __DEV__) {
-    // A state slot per key, only because ctx.state notices one being claimed twice in a render.
-    try { ctx.state({}, 'debounced ' + key); }
+    // A state slot per key, only because `state` notices one being claimed twice in a render.
+    try { state({}, 'debounced ' + key); }
     catch (e) { throw new Error(`debounced: used twice with the key "${key}" in one component, so the second would take over the first; give each its own key`); }
   }
-  const m = ctx[K] ||= {};
+  const m = ref(() => ({}), K);
   const s = m[key] || (m[key] = { g: (...a) => { s.a = a; clearTimeout(s.t); s.t = setTimeout(() => run(s), ms); } });
   s.f = fn;
-  ctx.effect(() => () => { for (const k in m) { clearTimeout(m[k].t); run(m[k]); } });
+  effect(() => () => { for (const k in m) { clearTimeout(m[k].t); run(m[k]); } });
   return s.g;
 }
 
@@ -49,9 +50,9 @@ export function debounced(ctx, fn, ms, key = '') {
 export function lazy(load, Loading, Failed) {
   let C, err, p;
   const go = () => p ||= new Promise(r => r(load())).then(m => { C = m.default || m; }, x => { err = { x }; });
-  const L = (props, ctx) => {
-    const s = ctx.state({ n: 0 }), wake = () => { s.n++; };
-    ctx.effect(() => { if (!C) go().then(wake); });
+  const L = props => {
+    const s = state({ n: 0 }), wake = () => { s.n++; };
+    effect(() => { if (!C) go().then(wake); });
     if (C) return h(C, props, ...props.children);
     if (err) return Failed ? h(Failed, { error: err.x, retry: () => { err = p = 0; go().then(wake); wake(); } }) : null;
     go();
@@ -70,9 +71,9 @@ const X = /* @__PURE__ */ Symbol();
 // animations and transitions have finished; with none (no exit rule, or one turned off for reduced motion) it goes on
 // the next frame. A key that comes back while leaving keeps its element. `tag` is the wrapper (default 'div'); other
 // props go to it. Exit counts its children's positions, so nothing else may add nodes to the wrapper.
-export function Exit(props, ctx) {
-  const { tag = 'div', children, key, ref, ...rest } = props;
-  const s = ctx.state({ n: 0 }), x = ctx[X] ||= { was: [], gone: new Set(), wait: new WeakSet() };
+export function Exit(props) {
+  const { tag = 'div', children, key, ref: elRef, ...rest } = props;
+  const s = state({ n: 0 }), x = ref(() => ({ was: [], gone: new Set(), wait: new WeakSet() }), X);
   const gone = x.gone, shown = new Set(), away = new Set(), out = children.slice(), id = v => String(v.key);
   x.gone = new Set();
   for (const c of out) if (c?.key != null) shown.add(id(c));
@@ -88,7 +89,7 @@ export function Exit(props, ctx) {
   });
   x.was = out.filter(c => c?.key != null);
   // After the commit: each child is one node, in order, so the node for out[i] is childNodes[i].
-  ctx.effect(() => {
+  effect(() => {
     out.forEach((v, i) => {
       const el = x.el.childNodes[i], k = v?.key != null && id(v);
       if (!el?.dataset) return;
@@ -107,5 +108,5 @@ export function Exit(props, ctx) {
       );
     });
   }, [out]);
-  return h(tag, { ...rest, ref: el => { x.el = el; ref?.(el); } }, out);
+  return h(tag, { ...rest, ref: el => { x.el = el; elRef?.(el); } }, out);
 }

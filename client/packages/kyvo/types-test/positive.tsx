@@ -1,6 +1,7 @@
 // Everything here is valid usage and must compile with NO errors.
-import { h, render, store, watch, Ctx, Component, WithChildren, Child, VNode } from '../core';
+import { h, render, store, watch, state, effect, ref, Component, WithChildren, Child, VNode } from '../core';
 import { listen, debounced, lazy, LazyFailure, Exit, classes } from '../helpers';
+import { renderHook } from '../testing';
 
 declare const on: boolean, extra: string | undefined;
 const joined: string = classes('row', on && 'on', on ? 'a' : null, extra);
@@ -36,30 +37,30 @@ const List = ({ items, children }: WithChildren<{ items: Entry[] }>) => (
   <ul>{items.map(e => <li key={e.id}>{e.text}</li>)}{children}</ul>
 );
 
-declare module '../core' { interface Ctx { el?: HTMLElement | null; timer?: number } }
-
-const Stateful = ({ id }: { id: number }, ctx: Ctx) => {
-  const s = ctx.state({ editing: false, draft: '', n: 0 });
-  const stats = ctx.state({ added: 0 }, 'stats');
-  const lazy = ctx.state(() => ({ big: [1, 2, 3] }), Symbol('lazy'));
+const Stateful = ({ id }: { id: number }) => {
+  const s = state({ editing: false, draft: '', n: 0 });
+  const stats = state({ added: 0 }, 'stats');
+  const lazy = state(() => ({ big: [1, 2, 3] }), Symbol('lazy'));
   s.editing = true; s.draft = 'x'; s.n++; stats.added += 1; lazy.big = [...lazy.big, 4];
-  ctx.el = null; ctx.timer = 1;
-  ctx.effect(() => { document.title = String(id); });
-  ctx.effect(() => {
+  const me = ref<{ el?: HTMLElement | null; timer?: number }>(() => ({}));
+  const other = ref({ n: 0 }, 'other');
+  me.el = null; me.timer = 1; other.n++;
+  effect(() => { document.title = String(id); });
+  effect(() => {
     const t = setInterval(() => {}, 1000);
     return () => clearInterval(t);
   });
-  listen(ctx, window, 'resize', e => { const t: UIEvent = e; void t; }, { passive: true, capture: true });
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') s.editing = false; });
-  listen(ctx, document.body, 'click', e => { const x: number = e.clientX; void x; });
-  listen(ctx, new EventTarget(), 'custom', e => { const t: string = e.type; void t; });
-  const search = debounced(ctx, (q: string, n: number) => { void q; void n; }, 100);
-  ctx.effect(() => () => {}, [app.view]);
-  ctx.effect(() => { void app.view; }, []);
+  listen(window, 'resize', e => { const t: UIEvent = e; void t; }, { passive: true, capture: true });
+  listen(document, 'keydown', e => { if (e.key === 'Escape') s.editing = false; });
+  listen(document.body, 'click', e => { const x: number = e.clientX; void x; });
+  listen(new EventTarget(), 'custom', e => { const t: string = e.type; void t; });
+  const search = debounced((q: string, n: number) => { void q; void n; }, 100);
+  effect(() => () => {}, [app.view]);
+  effect(() => { void app.view; }, []);
   search('a', 1);
-  const onInput = debounced(ctx, (e: Event) => { void e; }, 50, 'second');
+  const onInput = debounced((e: Event) => { void e; }, 50, 'second');
   return (
-    <div class="x" id="y" style={{ top: '40px', position: 'relative' }} data-id={id} aria-label="hello" ref={el => { ctx.el = el; }}>
+    <div class="x" id="y" style={{ top: '40px', position: 'relative' }} data-id={id} aria-label="hello" ref={el => { me.el = el; }}>
       <input value={s.draft} placeholder="p" type="text" disabled={!s.editing} autocomplete="off"
         oninput={e => { s.draft = e.currentTarget.value; }} onInput={onInput}
         onkeydown={e => { if (e.key === 'Enter') s.editing = false; }} ref={el => el?.focus()} />
@@ -109,3 +110,13 @@ void lazyUse;
 // ---- Exit ----
 const exitList = <Exit tag="ul" class="toasts" aria-label="Toasts">{[1, 2].map(n => <li key={n}>{n}</li>)}</Exit>;
 const exitOne = <Exit>{false && <section key="panel" />}</Exit>;
+
+// ---- testing ----
+const hook = renderHook((p: { id: number }) => state({ n: p.id }), { id: 1 });
+const n: number = hook.result.n;
+hook.rerender({ id: 2 });
+hook.rerender();
+hook.unmount();
+const bare = renderHook(() => 'x');
+const str: string = bare.result;
+void [n, str];

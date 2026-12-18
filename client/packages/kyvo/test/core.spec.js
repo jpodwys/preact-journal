@@ -1,5 +1,5 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render, store, watch } from '../core.js';
+import { h, render, store, watch, state, effect, ref } from '../core.js';
 import { listen } from '../helpers.js';
 
 // ---------------------------------------------------------------- harness
@@ -10,6 +10,7 @@ export const frame = () => new Promise(r => requestAnimationFrame(() => requestA
 export const devOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
 export const prodOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it.skip : it;
 
+const sink = {};   // stale-prop tests need a callback that reads a prop and has somewhere to put it
 let hosts = [];
 export function mount(vnode) {
   const host = document.createElement('div');
@@ -180,12 +181,12 @@ describe('render(): renderer contract', () => {
     expect(host.textContent).to.equal('u2k');
   });
 
-  it('calls function components with (props, ctx)', () => {
+  it('calls function components with (props) and nothing else', () => {
     let args;
     const C = (...a) => { args = a; return <p />; };
     mount(<C n={1} />);
     expect(args[0].n).to.equal(1);
-    expect(args[1]).to.be.an('object');
+    expect(args.length).to.equal(1);   // no second argument: hooks are imported
   });
 
   it('calls refs after commit, so the element is attached (focus works)', () => {
@@ -258,10 +259,10 @@ describe('store()', () => {
     expect(host.textContent).to.equal('2,2');
   });
 
-  it('writes to different stores and ctx.state in one tick share one render', async () => {
+  it('writes to different stores and state in one tick share one render', async () => {
     const s1 = store({ n: 0 }), s2 = store({ n: 0 });
     let calls = 0, local;
-    const App = (p, ctx) => { calls++; local = ctx.state({ n: 0 }); return <p>{s1.n}{s2.n}{local.n}</p>; };
+    const App = (p) => { calls++; local = state({ n: 0 }); return <p>{s1.n}{s2.n}{local.n}</p>; };
     const host = mount(<App />);
     s1.n = 1; s2.n = 1; local.n = 1;
     await frame();
@@ -361,10 +362,10 @@ describe('watch()', () => {
     render(null, host);   // the failed render is still the current one until removed
   });
 
-  it('may be called from a ctx.state initializer, which runs once, and still throws in the body after it', () => {
+  it('may be called from a state initializer, which runs once, and still throws in the body after it', () => {
     let hits = 0, made;
-    const C = (props, ctx) => {
-      ctx.state(() => { made = store({ a: 1 }); watch(made, () => hits++); return {}; });
+    const C = (props) => {
+      state(() => { made = store({ a: 1 }); watch(made, () => hits++); return {}; });
       return <p />;
     };
     const host = document.createElement('div');
@@ -374,15 +375,15 @@ describe('watch()', () => {
     expect(hits).to.equal(1);
     render(null, host);
     if (!(typeof __DEV__ === 'undefined' || __DEV__)) return;
-    const D = (props, ctx) => { ctx.state(() => ({})); watch(store({}), () => {}); return <p />; };
+    const D = (props) => { state(() => ({})); watch(store({}), () => {}); return <p />; };
     expect(() => render(<D />, host)).to.throw(/during a render/);
     render(null, host);
   });
 
-  it('may be called from ctx.effect', () => {
+  it('may be called from effect', () => {
     const s = store({ a: 1 });
     let hits = 0;
-    const C = (props, ctx) => { ctx.effect(() => { watch(s, () => hits++); }); return <p />; };
+    const C = (props) => { effect(() => { watch(s, () => hits++); }); return <p />; };
     const host = document.createElement('div');
     render(<C />, host);
     s.a = 2;
@@ -445,41 +446,50 @@ describe('dev: deep freeze on assignment', () => {
     expect(s.a.self).to.equal(a);
   });
 
-  devOnly('also applies to ctx.state', () => {
+  devOnly('also applies to state', () => {
     let local;
-    const C = (p, ctx) => { local = ctx.state({}); return <p />; };
+    const C = (p) => { local = state({}); return <p />; };
     mount(<C />);
     local.list = [1];
     expect(() => local.list.push(2)).to.throw(TypeError);
   });
 });
 
-describe('ctx', () => {
-  it('is one persistent object across renders and accepts non-reactive fields', async () => {
+describe('ref()', () => {
+  it('is one persistent object across renders and never renders', async () => {
     const seen = [];
     let calls = 0;
-    const C = (p, ctx) => { calls++; seen.push(ctx); ctx.counter = (ctx.counter || 0) + 1; return <p>{ctx.counter}</p>; };
+    const C = () => { calls++; const r = ref(() => ({ n: 0 })); seen.push(r); r.n++; return <p>{r.n}</p>; };
     const host = mount(<C />);
     render(<C />, host);
     expect(seen[0]).to.equal(seen[1]);
     expect(host.textContent).to.equal('2');
     seen[0].anything = 'x';
     await frame();
-    expect(calls).to.equal(2); // writing ctx fields never renders
+    expect(calls).to.equal(2); // writing a ref never renders
   });
 
-  it('is separate for separate instances', () => {
+  it('is separate for separate instances, and a key gives a component a second slot', () => {
     const seen = [];
-    const C = (p, ctx) => { seen.push(ctx); return <p />; };
+    const C = () => { seen.push(ref(() => ({})), ref(() => ({}), 'other')); return <p />; };
     mount(<div><C /><C /></div>);
+    expect(seen[0]).to.not.equal(seen[2]);
     expect(seen[0]).to.not.equal(seen[1]);
+  });
+
+  it('takes an object directly as well as a function that makes one', () => {
+    let a, b;
+    const C = () => { a = ref({ x: 1 }); b = ref(() => ({ y: 2 }), 'k'); return <p />; };
+    mount(<C />);
+    expect(a.x).to.equal(1);
+    expect(b.y).to.equal(2);
   });
 });
 
-describe('ctx.state()', () => {
+describe('state()', () => {
   it('persists across renders and ignores later init values', async () => {
-    const C = (props, ctx) => {
-      const s = ctx.state({ n: props.start });
+    const C = (props) => {
+      const s = state({ n: props.start });
       return <button onclick={() => s.n++}>{s.n}</button>;
     };
     const host = mount(<C start={5} />);
@@ -493,7 +503,7 @@ describe('ctx.state()', () => {
 
   it('accepts a lazy initializer that runs once', () => {
     let inits = 0;
-    const C = (p, ctx) => { const s = ctx.state(() => (inits++, { n: 1 })); return <p>{s.n}</p>; };
+    const C = (p) => { const s = state(() => (inits++, { n: 1 })); return <p>{s.n}</p>; };
     const host = mount(<C />);
     render(<C />, host);
     render(<C />, host);
@@ -502,7 +512,7 @@ describe('ctx.state()', () => {
 
   it('a write from an event handler renders once', async () => {
     let calls = 0;
-    const C = (p, ctx) => { calls++; const s = ctx.state({ a: 0, b: 0 }); return <button onclick={() => { s.a++; s.b++; }}>{s.a + s.b}</button>; };
+    const C = (p) => { calls++; const s = state({ a: 0, b: 0 }); return <button onclick={() => { s.a++; s.b++; }}>{s.a + s.b}</button>; };
     const host = mount(<C />);
     host.querySelector('button').click();
     await frame();
@@ -512,9 +522,9 @@ describe('ctx.state()', () => {
 
   it('a write during the owner\'s own render does not schedule another render', async () => {
     let calls = 0;
-    const C = ({ id }, ctx) => {
+    const C = ({ id }) => {
       calls++;
-      const s = ctx.state({ id: null, text: '' });
+      const s = state({ id: null, text: '' });
       if (s.id !== id) { s.id = id; s.text = 't' + id; }
       return <p>{s.text}</p>;
     };
@@ -529,8 +539,8 @@ describe('ctx.state()', () => {
   });
 
   it('keeps separate state per instance', async () => {
-    const C = ({ label }, ctx) => {
-      const s = ctx.state({ n: 0 });
+    const C = ({ label }) => {
+      const s = state({ n: 0 });
       return <button class={label} onclick={() => s.n++}>{s.n}</button>;
     };
     const host = mount(<div><C label="a" /><C label="b" /></div>);
@@ -541,8 +551,8 @@ describe('ctx.state()', () => {
   });
 
   it('state follows keys when a keyed list is reordered', async () => {
-    const Item = ({ id }, ctx) => {
-      const s = ctx.state({ n: 0 });
+    const Item = ({ id }) => {
+      const s = state({ n: 0 });
       return <button class={id} onclick={() => s.n++}>{id}{s.n}</button>;
     };
     const list = ids => <div>{ids.map(id => <Item key={id} id={id} />)}</div>;
@@ -558,10 +568,10 @@ describe('ctx.state()', () => {
   it('keyed slots are independent of each other and of the default slot', async () => {
     const K1 = Symbol('k1');
     let main, one, two;
-    const C = (p, ctx) => {
-      main = ctx.state({ v: 'm' });
-      one = ctx.state({ v: 'one' }, K1);
-      two = ctx.state({ v: 'two' }, 'k2');
+    const C = (p) => {
+      main = state({ v: 'm' });
+      one = state({ v: 'one' }, K1);
+      two = state({ v: 'two' }, 'k2');
       return <p>{main.v}{one.v}{two.v}</p>;
     };
     const host = mount(<C />);
@@ -574,7 +584,7 @@ describe('ctx.state()', () => {
 
   it('a conditional call is fine: slots are found by key, not by order', () => {
     let s;
-    const C = ({ on }, ctx) => { if (on) { s = ctx.state({ n: 1 }); s.n++; } return <p>{on ? s.n : '-'}</p>; };
+    const C = ({ on }) => { if (on) { s = state({ n: 1 }); s.n++; } return <p>{on ? s.n : '-'}</p>; };
     const host = mount(<C on={true} />);
     expect(host.textContent).to.equal('2');
     render(<C on={false} />, host);
@@ -584,20 +594,20 @@ describe('ctx.state()', () => {
   });
 
   devOnly('dev: claiming the default slot twice in one render throws', () => {
-    const C = (p, ctx) => { ctx.state({}); ctx.state({}); return <p />; };
-    expect(() => mount(<C />)).to.throw(/ctx\.state/);
+    const C = (p) => { state({}); state({}); return <p />; };
+    expect(() => mount(<C />)).to.throw(/state:/);
   });
 
   devOnly('dev: claiming the same key twice in one render throws; different keys are fine', () => {
-    const Bad = (p, ctx) => { ctx.state({}, 'k'); ctx.state({}, 'k'); return <p />; };
-    const Good = (p, ctx) => { ctx.state({}, 'a'); ctx.state({}, 'b'); return <p />; };
-    expect(() => mount(<Bad />)).to.throw(/ctx\.state/);
+    const Bad = (p) => { state({}, 'k'); state({}, 'k'); return <p />; };
+    const Good = (p) => { state({}, 'a'); state({}, 'b'); return <p />; };
+    expect(() => mount(<Bad />)).to.throw(/state:/);
     expect(() => mount(<Good />)).to.not.throw();
   });
 
   it('writes to the state of an unmounted instance are silent no-ops', async () => {
     let calls = 0, s;
-    const C = (p, ctx) => { calls++; s = ctx.state({ n: 0 }); return <p>{s.n}</p>; };
+    const C = (p) => { calls++; s = state({ n: 0 }); return <p>{s.n}</p>; };
     const host = mount(<C />);
     render(null, host);
     expect(() => { s.n = 5; }).to.not.throw();
@@ -634,8 +644,8 @@ describe('props (live object)', () => {
 
   it('a long-lived callback reading props.x sees the latest value', () => {
     const got = [];
-    const C = (props, ctx) => {
-      ctx.effect(() => {
+    const C = (props) => {
+      effect(() => {
         const fn = () => got.push(props.label);
         window.addEventListener('ping', fn);
         return () => window.removeEventListener('ping', fn);
@@ -650,8 +660,8 @@ describe('props (live object)', () => {
 
   it('documented rule: a destructured name in a long-lived callback is a stale snapshot', () => {
     const got = [];
-    const C = ({ label }, ctx) => {
-      ctx.effect(() => {
+    const C = ({ label }) => {
+      effect(() => {
         const fn = () => got.push(label);
         window.addEventListener('ping', fn);
         return () => window.removeEventListener('ping', fn);
@@ -665,11 +675,11 @@ describe('props (live object)', () => {
   });
 });
 
-describe('ctx.effect()', () => {
+describe('effect()', () => {
   it('runs once, after the first commit, with the DOM attached', () => {
     const log = [];
-    const C = (p, ctx) => {
-      ctx.effect(() => { log.push(!!document.getElementById('m1')); });
+    const C = (p) => {
+      effect(() => { log.push(!!document.getElementById('m1')); });
       return <p id="m1" />;
     };
     const host = mount(<C />);
@@ -680,9 +690,9 @@ describe('ctx.effect()', () => {
 
   it('runs cleanups on unmount, in registration order', () => {
     const log = [];
-    const C = (p, ctx) => {
-      ctx.effect(() => () => log.push(1));
-      ctx.effect(() => () => log.push(2));
+    const C = (p) => {
+      effect(() => () => log.push(1));
+      effect(() => () => log.push(2));
       return <p />;
     };
     const host = mount(<C />);
@@ -692,14 +702,14 @@ describe('ctx.effect()', () => {
   });
 
   it('ignores a non-function return value', () => {
-    const C = (p, ctx) => { ctx.effect(() => 42); return <p />; };
+    const C = (p) => { effect(() => 42); return <p />; };
     const host = mount(<C />);
     expect(() => render(null, host)).to.not.throw();
   });
 
   it('unmounting an ancestor runs descendant cleanups, including when the type changes', () => {
     const log = [];
-    const Child = (p, ctx) => { ctx.effect(() => () => log.push('child')); return <i />; };
+    const Child = (p) => { effect(() => () => log.push('child')); return <i />; };
     const Parent = () => <div><Child /></div>;
     const host = mount(<Parent />);
     render(<section />, host);
@@ -708,7 +718,7 @@ describe('ctx.effect()', () => {
 
   it('removing a keyed item runs its cleanup', () => {
     const log = [];
-    const Item = ({ id }, ctx) => { ctx.effect(() => () => log.push(id)); return <i />; };
+    const Item = ({ id }) => { effect(() => () => log.push(id)); return <i />; };
     const list = ids => <div>{ids.map(id => <Item key={id} id={id} />)}</div>;
     const host = mount(list(['a', 'b']));
     render(list(['a']), host);
@@ -717,22 +727,22 @@ describe('ctx.effect()', () => {
 
   it('repeated unconditional calls on later renders are ignored, not an error', () => {
     let runs = 0;
-    const C = (p, ctx) => { ctx.effect(() => { runs++; }); return <p />; };
+    const C = (p) => { effect(() => { runs++; }); return <p />; };
     const host = mount(<C />);
     expect(() => { render(<C />, host); render(<C />, host); }).to.not.throw();
     expect(runs).to.equal(1);
   });
 
   devOnly('dev: registering more mounts than the first render did throws', () => {
-    const C = ({ late }, ctx) => { ctx.effect(() => {}); if (late) ctx.effect(() => {}); return <p />; };
+    const C = ({ late }) => { effect(() => {}); if (late) effect(() => {}); return <p />; };
     const host = mount(<C late={false} />);
-    expect(() => render(<C late={true} />, host)).to.throw(/ctx\.effect/);
+    expect(() => render(<C late={true} />, host)).to.throw(/effect:/);
   });
 
   it('components first mounted by a state-triggered render still run their mounts', async () => {
     const s = store({ show: false });
     let ran = 0;
-    const Child = (p, ctx) => { ctx.effect(() => { ran++; }); return <i />; };
+    const Child = (p) => { effect(() => { ran++; }); return <i />; };
     const App = () => <div>{s.show && <Child />}</div>;
     mount(<App />);
     expect(ran).to.equal(0);
@@ -743,9 +753,9 @@ describe('ctx.effect()', () => {
 
   it('a throwing mount does not stop the others; the first error is rethrown', () => {
     const ran = [];
-    const C = (p, ctx) => {
-      ctx.effect(() => { ran.push(1); throw new Error('boom'); });
-      ctx.effect(() => { ran.push(2); });
+    const C = (p) => {
+      effect(() => { ran.push(1); throw new Error('boom'); });
+      effect(() => { ran.push(2); });
       return <p />;
     };
     expect(() => mount(<C />)).to.throw('boom');
@@ -755,9 +765,9 @@ describe('ctx.effect()', () => {
   it('a throwing mount in a state-triggered render does not drop the rest either', async () => {
     const s = store({ show: false });
     const ran = [];
-    const Child = (p, ctx) => {
-      ctx.effect(() => { ran.push(1); throw new Error('boom'); });
-      ctx.effect(() => { ran.push(2); });
+    const Child = (p) => {
+      effect(() => { ran.push(1); throw new Error('boom'); });
+      effect(() => { ran.push(2); });
       return <i />;
     };
     const App = () => <div>{s.show && <Child />}</div>;
@@ -772,11 +782,11 @@ describe('ctx.effect()', () => {
 
   it('a throwing component does not stop its siblings mounting, and its own mounts do not run', () => {
     const ran = [];
-    const Ok = (p, ctx) => { ctx.effect(() => { ran.push('sibling'); }); return <i />; };
-    const Bad = (p, ctx) => { ctx.effect(() => { ran.push('bad'); }); throw new Error('render failed'); };
+    const Ok = (p) => { effect(() => { ran.push('sibling'); }); return <i />; };
+    const Bad = (p) => { effect(() => { ran.push('bad'); }); throw new Error('render failed'); };
     expect(() => mount(<div><Ok /><Bad /></div>)).to.throw('render failed');
     expect(ran).to.deep.equal(['sibling']);
-    const Good = (p, ctx) => { ctx.effect(() => { ran.push('good'); }); return <p />; };
+    const Good = (p) => { effect(() => { ran.push('good'); }); return <p />; };
     mount(<Good />);
     expect(ran).to.deep.equal(['sibling', 'good']);
   });
@@ -826,8 +836,8 @@ describe('dev: render-loop check', () => {
     expect(host.textContent).to.equal('3');
   });
 
-  devOnly('a component writing its own ctx.state during render never counts as a loop', async () => {
-    const C = (p, ctx) => { const s = ctx.state({ n: 0 }); s.n = s.n + 1; return <p>{s.n}</p>; };
+  devOnly('a component writing its own state during render never counts as a loop', async () => {
+    const C = (p) => { const s = state({ n: 0 }); s.n = s.n + 1; return <p>{s.n}</p>; };
     const cap = captureErrors();
     mount(<C />);
     for (let i = 0; i < 4; i++) await frame();
@@ -836,10 +846,10 @@ describe('dev: render-loop check', () => {
   });
 });
 
-describe('ctx.effect(): deps and position', () => {
+describe('effect(): deps and position', () => {
   it('a deps list that gets shorter counts as changed', () => {
     const log = [];
-    const C = ({ list }, ctx) => { ctx.effect(() => { log.push(list.length); }, list); return <i />; };
+    const C = ({ list }) => { effect(() => { log.push(list.length); }, list); return <i />; };
     const host = mount(<C list={[1, 2]} />);
     render(<C list={[1]} />, host);
     expect(log).to.deep.equal([2, 1]);
@@ -847,23 +857,23 @@ describe('ctx.effect(): deps and position', () => {
 
   it('a cleanup that throws on unmount does not stop the next one; the first error is rethrown', () => {
     const log = [];
-    const C = (p, ctx) => { ctx.effect(() => () => { throw new Error('first'); }); ctx.effect(() => () => log.push('second')); return <i />; };
+    const C = (p) => { effect(() => () => { throw new Error('first'); }); effect(() => () => log.push('second')); return <i />; };
     const host = mount(<C />);
     expect(() => render(null, host)).to.throw('first');
     expect(log).to.deep.equal(['second']);
   });
 
   it('a function that returns a promise is not mistaken for a cleanup', () => {
-    const C = (p, ctx) => { ctx.effect(async () => {}); return <i />; };
+    const C = (p) => { effect(async () => {}); return <i />; };
     const host = mount(<C />);
     expect(() => render(null, host)).to.not.throw();
   });
 
   it('called outside a render (from a handler) it does not stop the component\'s state from rendering', async () => {
-    let ctx0, s;
-    const C = (p, ctx) => { ctx0 = ctx; s = ctx.state({ n: 0 }); return <p id="after-late">{s.n}</p>; };
+    let s;
+    const C = (p) => { s = state({ n: 0 }); return <p id="after-late">{s.n}</p>; };
     const host = mount(<C />);
-    try { ctx0.effect(() => {}); } catch (e) { /* dev: throws, by design */ }
+    try { effect(() => {}); } catch (e) { /* dev: throws, by design */ }
     s.n = 5;
     await frame();
     expect(host.querySelector('#after-late').textContent).to.equal('5');
@@ -871,7 +881,7 @@ describe('ctx.effect(): deps and position', () => {
 
   it('an effect queued by a component that then throws runs on its next good render', () => {
     const log = [];
-    const C = ({ bad }, ctx) => { ctx.effect(() => { log.push('ran'); }); if (bad) throw new Error('boom'); return <i />; };
+    const C = ({ bad }) => { effect(() => { log.push('ran'); }); if (bad) throw new Error('boom'); return <i />; };
     const host = document.createElement('div');
     expect(() => render(<C bad />, host)).to.throw('boom');
     expect(log).to.deep.equal([]);
@@ -880,20 +890,20 @@ describe('ctx.effect(): deps and position', () => {
   });
 
   devOnly('dev: a render that skips an effect the first render called throws, since the ones after it would take its place', () => {
-    const C = ({ x }, ctx) => {
-      if (x) ctx.effect(() => {}, [1]);
-      ctx.effect(() => {}, [2]);
+    const C = ({ x }) => {
+      if (x) effect(() => {}, [1]);
+      effect(() => {}, [2]);
       return <i />;
     };
     const host = mount(<C x />);
-    expect(() => render(<C x={false} />, host)).to.throw(/ctx\.effect/);
+    expect(() => render(<C x={false} />, host)).to.throw(/effect:/);
   });
 
   it('a skipped effect does not run its neighbour: effects keep their own cleanups while the order holds', () => {
     const log = [];
-    const C = ({ a, b }, ctx) => {
-      ctx.effect(() => { log.push('A' + a); return () => log.push('undoA' + a); }, [a]);
-      ctx.effect(() => { log.push('B' + b); return () => log.push('undoB' + b); }, [b]);
+    const C = ({ a, b }) => {
+      effect(() => { log.push('A' + a); return () => log.push('undoA' + a); }, [a]);
+      effect(() => { log.push('B' + b); return () => log.push('undoB' + b); }, [b]);
       return <i />;
     };
     const host = mount(<C a={1} b={1} />);
@@ -904,8 +914,8 @@ describe('ctx.effect(): deps and position', () => {
 
   it('a cleanup that throws before a rerun does not stop the rerun; the error is still rethrown', () => {
     const log = [];
-    const C = ({ v }, ctx) => {
-      ctx.effect(() => { log.push('run ' + v); return () => { log.push('cleanup ' + v); throw new Error('cleanup boom'); }; }, [v]);
+    const C = ({ v }) => {
+      effect(() => { log.push('run ' + v); return () => { log.push('cleanup ' + v); throw new Error('cleanup boom'); }; }, [v]);
       return <i />;
     };
     const host = mount(<C v={1} />);
@@ -959,10 +969,10 @@ describe('dev checks that catch silent mistakes', () => {
   });
 
   devOnly('an effect swapped for a different one at the same position throws, even when the count is unchanged', () => {
-    const C = ({ flip }, ctx) => {
+    const C = ({ flip }) => {
       const a = () => { document.title = 'a'; }, b = () => { document.title = 'b'; };
-      ctx.effect(flip ? b : a);
-      ctx.effect(flip ? a : b);
+      effect(flip ? b : a);
+      effect(flip ? a : b);
       return <i />;
     };
     const host = mount(<C />);
@@ -971,7 +981,7 @@ describe('dev checks that catch silent mistakes', () => {
 
   it('an effect with the same code on every render, even as a new closure each time, is the same effect', () => {
     const log = [];
-    const C = ({ n }, ctx) => { ctx.effect(() => { log.push('run ' + n); return () => log.push('undo ' + n); }, [n]); return <i />; };
+    const C = ({ n }) => { effect(() => { log.push('run ' + n); return () => log.push('undo ' + n); }, [n]); return <i />; };
     const host = mount(<C n={1} />);
     render(<C n={2} />, host);
     render(<C n={2} />, host);
@@ -979,14 +989,14 @@ describe('dev checks that catch silent mistakes', () => {
   });
 });
 
-describe('ctx.effect: stale destructured props (dev warning)', () => {
+describe('effect: stale destructured props (dev warning)', () => {
   let warnings, prev;
   beforeEach(() => { warnings = []; prev = console.warn; console.warn = m => warnings.push(m); });
   afterEach(() => { console.warn = prev; });
 
   devOnly('warns once when a destructured prop used in a run-once effect changes', () => {
-    const Room = ({ roomId, onMessage }, ctx) => {
-      ctx.effect(() => { const t = setTimeout(() => onMessage(roomId)); return () => clearTimeout(t); });
+    const Room = ({ roomId, onMessage }) => {
+      effect(() => { const t = setTimeout(() => onMessage(roomId)); return () => clearTimeout(t); });
       return <p />;
     };
     const host = mount(<Room roomId="a" onMessage={null} />);
@@ -999,7 +1009,7 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('says nothing while the prop is unchanged', () => {
-    const C = ({ step }, ctx) => { ctx.effect(() => { ctx.t = step; }); return <p />; };
+    const C = ({ step }) => { effect(() => { sink.t = step; }); return <p />; };
     const host = mount(<C step={1} />);
     render(<C step={1} />, host);
     render(<C step={1} />, host);
@@ -1007,7 +1017,7 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('says nothing when the name is in deps, since a change re-runs the effect', () => {
-    const C = ({ id }, ctx) => { ctx.effect(() => { ctx.t = id; }, [id]); return <p />; };
+    const C = ({ id }) => { effect(() => { sink.t = id; }, [id]); return <p />; };
     const host = mount(<C id={1} />);
     render(<C id={2} />, host);
     render(<C id={3} />, host);
@@ -1015,7 +1025,7 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('warns for a destructured name the deps leave out', () => {
-    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const C = ({ id, label }) => { effect(() => { sink.t = id + label; }, [id]); return <p />; };
     const host = mount(<C id={1} label="a" />);
     render(<C id={1} label="b" />, host);
     expect(warnings.length).to.equal(1);
@@ -1023,15 +1033,15 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('says nothing for props.x, or a property that merely shares the name', () => {
-    const C = (props, ctx) => { ctx.effect(() => { ctx.t = props.step; }); return <p />; };
-    const D = ({ step }, ctx) => { ctx.effect(() => { ctx.t = ctx.step; }); return <p />; };
+    const C = (props) => { effect(() => { sink.t = props.step; }); return <p />; };
+    const D = ({ step }) => { effect(() => { sink.t = sink.step; }); return <p />; };
     const host = mount(<div><C step={1} /><D step={1} /></div>);
     render(<div><C step={2} /><D step={2} /></div>, host);
     expect(warnings).to.deep.equal([]);
   });
 
   devOnly('follows renames and defaults, and ignores ...rest', () => {
-    const C = ({ a: first, b = 2, ...rest }, ctx) => { ctx.effect(() => { ctx.t = [first, b, rest]; }); return <p />; };
+    const C = ({ a: first, b = 2, ...rest }) => { effect(() => { sink.t = [first, b, rest]; }); return <p />; };
     const host = mount(<C a={1} b={1} c={1} />);
     render(<C a={9} b={9} c={9} />, host);
     expect(warnings.length).to.equal(2);
@@ -1040,7 +1050,7 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('when only fields are read, compares those fields, not the replaced object', () => {
-    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = task.id; }); return <p />; };
+    const Row = ({ task }) => { effect(() => { sink.t = task.id; }); return <p />; };
     const host = mount(<Row task={{ id: 1, secs: 9 }} />);
     render(<Row task={{ id: 1, secs: 8 }} />, host);
     render(<Row task={{ id: 1, secs: 7 }} />, host);
@@ -1051,21 +1061,21 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('a bare use of the object compares the whole object', () => {
-    const Row = ({ task }, ctx) => { ctx.effect(() => { ctx.t = [task.id, task]; }); return <p />; };
+    const Row = ({ task }) => { effect(() => { sink.t = [task.id, task]; }); return <p />; };
     const host = mount(<Row task={{ id: 1, secs: 9 }} />);
     render(<Row task={{ id: 1, secs: 8 }} />, host);
     expect(warnings.length).to.equal(1);
   });
 
   devOnly('ignores effects made by helpers, whose own names (target, event) mean nothing to the component', () => {
-    const C = ({ target, event }, ctx) => { listen(ctx, window, 'ping', () => {}); return <p />; };
+    const C = ({ target, event }) => { listen(window, 'ping', () => {}); return <p />; };
     const host = mount(<C target={1} event={1} />);
     render(<C target={2} event={2} />, host);
     expect(warnings).to.deep.equal([]);
   });
 
   devOnly('warns once per prop even when a deps change re-runs the effect in between', () => {
-    const C = ({ id, label }, ctx) => { ctx.effect(() => { ctx.t = id + label; }, [id]); return <p />; };
+    const C = ({ id, label }) => { effect(() => { sink.t = id + label; }, [id]); return <p />; };
     const host = mount(<C id={1} label="a" />);
     render(<C id={1} label="b" />, host);
     render(<C id={2} label="b" />, host);
@@ -1074,15 +1084,15 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('stays off for minified components, whose short names would match unrelated variables', () => {
-    // What a minifier makes of ({ roomId }, ctx) => { ctx.effect(() => { addEventListener('x', e => e); }); return null; }
-    const C = new Function('return ({roomId:e},t)=>{t.effect(()=>{addEventListener("x",e=>e)});return null}')();
+    // What a minifier makes of ({ roomId }) => { effect(() => { addEventListener('x', e => e); }); return null; }
+    const C = new Function('t', 'return ({roomId:e})=>{t(()=>{addEventListener("x",e=>e)});return null}')(effect);
     const host = mount(h(C, { roomId: 1 }));
     render(h(C, { roomId: 2 }), host);
     expect(warnings).to.deep.equal([]);
   });
 
   devOnly('listen: warns once when its handler uses a destructured prop that has changed', () => {
-    const Dialog = ({ onClose }, ctx) => { listen(ctx, window, 'ping', () => onClose()); return <p />; };
+    const Dialog = ({ onClose }) => { listen(window, 'ping', () => onClose()); return <p />; };
     const a = () => {}, b = () => {};
     const host = mount(<Dialog onClose={a} />);
     render(<Dialog onClose={a} />, host);
@@ -1096,10 +1106,10 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
 
   devOnly('listen: checks a handler declared in the body, and not one declared outside the component', () => {
     const outside = () => {};
-    const C = ({ step }, ctx) => {
-      const onPing = () => { ctx.t = step; };
-      listen(ctx, window, 'ping', onPing);
-      listen(ctx, window, 'pong', outside);
+    const C = ({ step }) => {
+      const onPing = () => { sink.t = step; };
+      listen(window, 'ping', onPing);
+      listen(window, 'pong', outside);
       return <p />;
     };
     const host = mount(<C step={1} />);
@@ -1109,16 +1119,16 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('listen: says nothing for props.x', () => {
-    const C = (props, ctx) => { listen(ctx, window, 'ping', () => { ctx.t = props.step; }); return <p />; };
+    const C = (props) => { listen(window, 'ping', () => { sink.t = props.step; }); return <p />; };
     const host = mount(<C step={1} />);
     render(<C step={2} />, host);
     expect(warnings).to.deep.equal([]);
   });
 
   devOnly('listen: the handler it hands over does not leak to the next effect', () => {
-    const C = ({ id }, ctx) => {
-      listen(ctx, window, 'ping', () => { ctx.t = id; });
-      ctx.effect(() => {}, [1]);
+    const C = ({ id }) => {
+      listen(window, 'ping', () => { sink.t = id; });
+      effect(() => {}, [1]);
       return <p />;
     };
     const host = mount(<C id={1} />);
@@ -1128,7 +1138,7 @@ describe('ctx.effect: stale destructured props (dev warning)', () => {
   });
 
   devOnly('function components with a destructured first parameter are read too', () => {
-    function Timer({ ms }, ctx) { ctx.effect(() => { ctx.t = ms; }); return <p />; }
+    function Timer({ ms }) { effect(() => { sink.t = ms; }); return <p />; }
     const host = mount(<Timer ms={1} />);
     render(<Timer ms={2} />, host);
     expect(warnings.length).to.equal(1);

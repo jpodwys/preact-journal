@@ -1,7 +1,8 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render } from '../core.js';
+import { h, render, effect, ref } from '../core.js';
 import { listen, debounced, lazy, Exit, classes } from '../helpers.js';
 import { mount, frame } from './core.spec.js';
+import { renderHook } from '../testing.js';
 import { store } from '../core.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -20,33 +21,27 @@ describe('classes()', () => {
 describe('listen()', () => {
   it('adds the listener on mount and removes it on unmount', () => {
     const got = [];
-    const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1)); return <p />; };
-    const host = mount(<C />);
+    const hook = renderHook(() => listen(window, 'ping', () => got.push(1)));
     window.dispatchEvent(new Event('ping'));
     expect(got).to.deep.equal([1]);
-    render(null, host);
+    hook.unmount();
     window.dispatchEvent(new Event('ping'));
     expect(got).to.deep.equal([1]);
   });
 
   it('registers once even though the body calls it every render', () => {
     const got = [];
-    const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1)); return <p />; };
-    const host = mount(<C />);
-    render(<C />, host);
-    render(<C />, host);
+    const hook = renderHook(() => listen(window, 'ping', () => got.push(1)));
+    hook.rerender();
+    hook.rerender();
     window.dispatchEvent(new Event('ping'));
     expect(got.length).to.equal(1);
   });
 
   it('passes the event and sees current props via props.x', () => {
     const got = [];
-    const C = (props, ctx) => {
-      listen(ctx, window, 'ping', e => got.push([e.type, props.label]));
-      return <p />;
-    };
-    const host = mount(<C label="a" />);
-    render(<C label="b" />, host);
+    const hook = renderHook(props => listen(window, 'ping', e => got.push([e.type, props.label])), { label: 'a' });
+    hook.rerender({ label: 'b' });
     window.dispatchEvent(new Event('ping'));
     expect(got).to.deep.equal([['ping', 'b']]);
   });
@@ -54,9 +49,9 @@ describe('listen()', () => {
   it('calls a function with this as the target, and accepts a { handleEvent } object', () => {
     const el = document.createElement('div'), got = [];
     const obj = { handleEvent(e) { got.push([this === obj, e.type]); } };
-    const C = (p, ctx) => {
-      listen(ctx, el, 'a', function (e) { got.push([this === el, e.type]); });
-      listen(ctx, el, 'b', obj);
+    const C = (p) => {
+      listen(el, 'a', function (e) { got.push([this === el, e.type]); });
+      listen(el, 'b', obj);
       return <p />;
     };
     mount(<C />);
@@ -67,7 +62,7 @@ describe('listen()', () => {
 
   it('passes options to add and remove (capture)', () => {
     const got = [];
-    const C = (p, ctx) => { listen(ctx, window, 'ping', () => got.push(1), { capture: true }); return <p />; };
+    const C = (p) => { listen(window, 'ping', () => got.push(1), { capture: true }); return <p />; };
     const host = mount(<C />);
     window.dispatchEvent(new Event('ping'));
     render(null, host);
@@ -77,9 +72,9 @@ describe('listen()', () => {
 
   it('several listens in one component all register and all clean up', () => {
     const got = [];
-    const C = (p, ctx) => {
-      listen(ctx, window, 'a-evt', () => got.push('a'));
-      listen(ctx, window, 'b-evt', () => got.push('b'));
+    const C = (p) => {
+      listen(window, 'a-evt', () => got.push('a'));
+      listen(window, 'b-evt', () => got.push('b'));
       return <p />;
     };
     const host = mount(<C />);
@@ -95,9 +90,7 @@ describe('listen()', () => {
 describe('debounced()', () => {
   it('collapses rapid calls into one call after the delay', async () => {
     const calls = [];
-    let trigger;
-    const C = (p, ctx) => { trigger = debounced(ctx, () => calls.push(1), 20); return <p />; };
-    mount(<C />);
+    const { result: trigger } = renderHook(() => debounced(() => calls.push(1), 20));
     trigger(); trigger(); trigger();
     expect(calls.length).to.equal(0);
     await wait(60);
@@ -106,20 +99,16 @@ describe('debounced()', () => {
 
   it('calls the latest fn passed on the most recent render', async () => {
     const calls = [];
-    let trigger;
-    const C = ({ tag }, ctx) => { trigger = debounced(ctx, () => calls.push(tag), 20); return <p />; };
-    const host = mount(<C tag="a" />);
-    trigger();
-    render(<C tag="b" />, host);
+    const hook = renderHook(({ tag }) => debounced(() => calls.push(tag), 20), { tag: 'a' });
+    hook.result();
+    hook.rerender({ tag: 'b' });
     await wait(60);
     expect(calls).to.deep.equal(['b']);
   });
 
   it('passes the most recent call\'s arguments to fn', async () => {
     const got = [];
-    let trigger;
-    const C = (p, ctx) => { trigger = debounced(ctx, (...a) => got.push(a), 20); return <p />; };
-    mount(<C />);
+    const { result: trigger } = renderHook(() => debounced((...a) => got.push(a), 20));
     trigger(1); trigger(2, 'x');
     await wait(60);
     expect(got).to.deep.equal([[2, 'x']]);
@@ -127,7 +116,7 @@ describe('debounced()', () => {
 
   it('never causes a render by itself', async () => {
     let renders = 0, trigger;
-    const C = (p, ctx) => { renders++; trigger = debounced(ctx, () => {}, 10); return <p />; };
+    const C = (p) => { renders++; trigger = debounced(() => {}, 10); return <p />; };
     mount(<C />);
     trigger();
     await wait(40);
@@ -138,7 +127,7 @@ describe('debounced()', () => {
   it('runs a pending call on unmount, once, so it is never lost', async () => {
     const calls = [];
     let trigger;
-    const C = (p, ctx) => { trigger = debounced(ctx, (...a) => calls.push(a), 20); return <p />; };
+    const C = (p) => { trigger = debounced((...a) => calls.push(a), 20); return <p />; };
     const host = mount(<C />);
     trigger(1); trigger(2);
     render(null, host);
@@ -150,9 +139,9 @@ describe('debounced()', () => {
   it('two uses in one component are independent when given keys', async () => {
     const calls = [];
     let t1, t2;
-    const C = (p, ctx) => {
-      t1 = debounced(ctx, () => calls.push('one'), 20, 'one');
-      t2 = debounced(ctx, () => calls.push('two'), 20, 'two');
+    const C = (p) => {
+      t1 = debounced(() => calls.push('one'), 20, 'one');
+      t2 = debounced(() => calls.push('two'), 20, 'two');
       return <p />;
     };
     mount(<C />);
@@ -163,7 +152,7 @@ describe('debounced()', () => {
 
   it('a trigger keeps the same identity across renders', () => {
     const seen = [];
-    const C = (p, ctx) => { seen.push(debounced(ctx, () => {}, 10)); return <p />; };
+    const C = (p) => { seen.push(debounced(() => {}, 10)); return <p />; };
     const host = mount(<C />);
     render(<C />, host);
     expect(seen[0]).to.equal(seen[1]);
@@ -174,12 +163,12 @@ describe('debounced(): one name per component', () => {
   const devOnlyIt = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
 
   devOnlyIt('dev: throws when two share a key, since the second would silently take over the first', () => {
-    const C = (props, ctx) => { debounced(ctx, () => {}, 10); debounced(ctx, () => {}, 10); return <p />; };
+    const C = (props) => { debounced(() => {}, 10); debounced(() => {}, 10); return <p />; };
     expect(() => mount(<C />)).to.throw(/debounced: .*key/);
   });
 
   it('allows separate keys, the same key on a later render, and a key that changes', () => {
-    const C = (props, ctx) => { debounced(ctx, () => {}, 10, props.id); debounced(ctx, () => {}, 10, 'other'); return <p />; };
+    const C = (props) => { debounced(() => {}, 10, props.id); debounced(() => {}, 10, 'other'); return <p />; };
     const host = mount(<C id="a" />);
     expect(() => { render(<C id="a" />, host); render(<C id="b" />, host); render(<C id="a" />, host); }).to.not.throw();
   });
@@ -188,30 +177,26 @@ describe('debounced(): one name per component', () => {
 describe('debounced(): unmounting', () => {
   it('does nothing on unmount when nothing is pending', () => {
     const calls = [];
-    const C = (p, ctx) => { debounced(ctx, () => calls.push(1), 20); return <p />; };
-    const host = mount(<C />);
-    render(null, host);
+    renderHook(() => debounced(() => calls.push(1), 20)).unmount();
     expect(calls.length).to.equal(0);
   });
 
   it('uses the latest fn when it runs the pending call on unmount', () => {
     const calls = [];
-    let trigger;
-    const C = ({ tag }, ctx) => { trigger = debounced(ctx, () => calls.push(tag), 20); return <p />; };
-    const host = mount(<C tag="a" />);
-    trigger();
-    render(<C tag="b" />, host);
-    render(null, host);
+    const hook = renderHook(({ tag }) => debounced(() => calls.push(tag), 20), { tag: 'a' });
+    hook.result();
+    hook.rerender({ tag: 'b' });
+    hook.unmount();
     expect(calls).to.deep.equal(['b']);
   });
 
   it('runs every key\'s pending call on unmount, including a key first used on a later render', async () => {
     const calls = [];
     let one, two, dynamic;
-    const C = ({ id }, ctx) => {
-      one = debounced(ctx, () => calls.push('one'), 20, 'one');
-      two = debounced(ctx, () => calls.push('two'), 20, 'two');
-      dynamic = debounced(ctx, () => calls.push('id' + id), 20, String(id));   // same call count; the key changes
+    const C = ({ id }) => {
+      one = debounced(() => calls.push('one'), 20, 'one');
+      two = debounced(() => calls.push('two'), 20, 'two');
+      dynamic = debounced(() => calls.push('id' + id), 20, String(id));   // same call count; the key changes
       return <p />;
     };
     const host = mount(<C id={1} />);
@@ -226,9 +211,9 @@ describe('debounced(): unmounting', () => {
   it('keys keep separate pending calls, so a second key never replaces the first', async () => {
     const calls = [];
     let a, b;
-    const C = (p, ctx) => {
-      a = debounced(ctx, v => calls.push('a' + v), 20, 'a');
-      b = debounced(ctx, v => calls.push('b' + v), 20, 'b');
+    const C = (p) => {
+      a = debounced(v => calls.push('a' + v), 20, 'a');
+      b = debounced(v => calls.push('b' + v), 20, 'b');
       return <p />;
     };
     mount(<C />);
@@ -239,7 +224,7 @@ describe('debounced(): unmounting', () => {
 
   it('exposes no flush or cancel: the trigger is just a function', () => {
     let trigger;
-    const C = (p, ctx) => { trigger = debounced(ctx, () => {}, 20); return <p />; };
+    const C = (p) => { trigger = debounced(() => {}, 20); return <p />; };
     mount(<C />);
     expect(Object.keys(trigger)).to.deep.equal([]);
   });
@@ -379,8 +364,8 @@ const tick = () => new Promise(r => queueMicrotask(r));
 describe('effect()', () => {
   let log;
   beforeEach(() => { log = []; });
-  const C = (props, ctx) => {
-    ctx.effect(() => {
+  const C = (props) => {
+    effect(() => {
       const id = props.id;
       log.push('run ' + id);
       return () => log.push('undo ' + id);
@@ -390,9 +375,10 @@ describe('effect()', () => {
 
   it('runs after commit, with the element attached', () => {
     let seen;
-    const E = (props, ctx) => {
-      ctx.effect(() => { seen = ctx.el && ctx.el.isConnected; }, []);
-      return <p ref={el => { ctx.el = el; }} />;
+    const E = (props) => {
+      const me = ref(() => ({}));
+      effect(() => { seen = me.el && me.el.isConnected; }, []);
+      return <p ref={el => { me.el = el; }} />;
     };
     mount(<E />);
     expect(seen).to.equal(true);
@@ -406,8 +392,8 @@ describe('effect()', () => {
   });
 
   it('cleans up, then reruns, after the DOM shows the new value', async () => {
-    const E = (props, ctx) => {
-      ctx.effect(() => { log.push('dom ' + document.querySelector('#e').textContent); return () => log.push('undo'); }, [props.id]);
+    const E = (props) => {
+      effect(() => { log.push('dom ' + document.querySelector('#e').textContent); return () => log.push('undo'); }, [props.id]);
       return <p id="e">{props.id}</p>;
     };
     const host = mount(<E id={1} />);
@@ -432,9 +418,9 @@ describe('effect()', () => {
   });
 
   it('[] runs once; NaN deps count as unchanged; a different length counts as changed', async () => {
-    const E = (props, ctx) => {
-      ctx.effect(() => { log.push('once'); }, []);
-      ctx.effect(() => { log.push('list ' + props.list.length); }, props.list);
+    const E = (props) => {
+      effect(() => { log.push('once'); }, []);
+      effect(() => { log.push('list ' + props.list.length); }, props.list);
       return <p />;
     };
     const host = mount(<E list={[NaN]} />);
@@ -447,8 +433,8 @@ describe('effect()', () => {
 
   it('follows store values as well as props, on the scheduled render', async () => {
     const s = store({ user: 'a', other: 0 });
-    const E = (props, ctx) => {
-      ctx.effect(() => { log.push(s.user); }, [s.user]);
+    const E = (props) => {
+      effect(() => { log.push(s.user); }, [s.user]);
       return <p />;
     };
     mount(<E />);
@@ -460,7 +446,7 @@ describe('effect()', () => {
   });
 
   it('ignores a returned value that is not a function', async () => {
-    const E = (props, ctx) => { ctx.effect(async () => {}, [props.id]); return <p />; };
+    const E = (props) => { effect(async () => {}, [props.id]); return <p />; };
     const host = mount(<E id={1} />);
     render(<E id={2} />, host);
     await tick();
@@ -468,8 +454,8 @@ describe('effect()', () => {
   });
 
   it('does not call a cleanup twice when the rerun throws', async () => {
-    const E = (props, ctx) => {
-      ctx.effect(() => { if (props.id > 1) throw new Error('boom'); return () => log.push('undo'); }, [props.id]);
+    const E = (props) => {
+      effect(() => { if (props.id > 1) throw new Error('boom'); return () => log.push('undo'); }, [props.id]);
       return <p />;
     };
     const host = mount(<E id={1} />);
@@ -480,8 +466,8 @@ describe('effect()', () => {
 
   it('never runs for a component that has not rendered successfully', async () => {
     const E = props => <p>{props.id}</p>;
-    const F = (props, ctx) => {
-      ctx.effect(() => { log.push('run ' + props.id); return () => log.push('undo ' + props.id); }, [props.id]);
+    const F = (props) => {
+      effect(() => { log.push('run ' + props.id); return () => log.push('undo ' + props.id); }, [props.id]);
       if (props.bad) throw new Error('boom');
       return <E id={props.id} />;
     };
