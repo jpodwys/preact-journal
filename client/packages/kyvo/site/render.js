@@ -1,11 +1,14 @@
 // Renders kyvo's docs (Markdown under docs/) as HTML pages. Used by build.js (the site on GitHub Pages) and
-// serve.js (a local preview that renders on request). No dependencies: the Markdown subset the docs use is parsed here.
+// serve.js (a local preview that renders on request). The Markdown subset the docs use is parsed here; the only
+// dependency is esbuild, and only for the live examples (a ```jsx live fence), which compile with it.
 const fs = require('fs'), path = require('path');
 
 const KYVO = path.resolve(__dirname, '..'), DOCS = path.join(KYVO, 'docs');
 // Links that leave docs/ (source files, examples) go to the repository.
 const REPO = 'https://github.com/jpodwys/preact-journal/', IN_REPO = 'client/packages/kyvo';
 
+// Examples marked live, by id: demos() lists them and demoPage(id) is the page that runs one.
+const LIVE = new Map();
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = h => h.trim().toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w\- ]/g, '').replace(/ /g, '-');
 
@@ -65,13 +68,19 @@ function block(lines) {
     const l = lines[i];
     if (/^\s*$/.test(l)) { flush(); i++; continue; }
     let m;
-    if ((m = l.match(/^(\s*)```(\w*)/))) {
+    if ((m = l.match(/^(\s*)```(\w*)(?: live(?:=(\d+))?)?/))) {
       flush();
       const ind = m[1].length, code = [];
       i++;
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i++].slice(ind));
       i++;
       out.push(`<pre data-lang="${m[2]}"><code>${highlight(code.join('\n'), m[2])}</code></pre>`);
+      // "```jsx live" also runs the example, in an iframe so that each one has its own kyvo root.
+      if (/ live/.test(l)) {
+        const id = require('crypto').createHash('sha1').update(code.join('\n')).digest('hex').slice(0, 8);
+        LIVE.set(id, code.join('\n'));
+        out.push(`<div class="live"><iframe src="@BASE@demo/${id}.html" title="Result of the example above" loading="lazy" height="${m[3] || 90}"></iframe></div>`);
+      }
       continue;
     }
     if ((m = l.match(/^(#{1,6}) (.+)$/))) {
@@ -168,7 +177,7 @@ function pages(dir = DOCS) {
 // One page. `base` is the URL the site is served from ('/kyvo/'); `note` is an optional line above the content.
 function page(rel, { base = '/kyvo/', note = '' } = {}) {
   const src = fs.readFileSync(path.join(DOCS, rel), 'utf8');
-  const body = block(src.split('\n')).replace(/<a href="([^"]+)"/g, (_, u) => `<a href="${link(u.replace(/&amp;/g, '&'), rel)}"`);
+  const body = block(src.split('\n')).replace(/@BASE@/g, base).replace(/<a href="([^"]+)"/g, (_, u) => `<a href="${link(u.replace(/&amp;/g, '&'), rel)}"`);
   // A paragraph of nothing but links separated by " · " is a row of buttons; the first is the main one.
   const buttons = body.replace(/<p>((?:<a href="[^"]+">[^<]+<\/a>(?: · )?){2,})<\/p>/g, (_, links) => '<p class="actions">' + links.replace(/ · /g, '') + '</p>');
   const title = (src.match(/^# (.+)$/m) || [, 'kyvo'])[1].replace(/`/g, '');
@@ -189,4 +198,19 @@ function page(rel, { base = '/kyvo/', note = '' } = {}) {
 <div class="page"><main>${note ? `<div class="banner">${esc(note)}</div>` : ''}${buttons}</main>${pager}</div></html>`;
 }
 
-module.exports = { DOCS, pages, page, urlOf };
+// The page an example runs in: its JSX compiled in place, importing the same core.js the site serves beside it.
+function demoPage(id) {
+  if (!LIVE.has(id)) pages().forEach(rel => page(rel));
+  if (!LIVE.has(id)) return null;
+  const { transformSync } = require('esbuild');
+  const code = "import { h } from '../core.js';\n" + LIVE.get(id).replace("'./kyvo/core.js'", "'../core.js'");
+  const js = transformSync(code, { loader: 'jsx', jsxFactory: 'h' }).code.replace(/<\/script/g, '<\\/script');
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root { color-scheme: dark } body { margin: 0; padding: 1.1rem 1.3rem; background: #1b1e28; color: #d6dbe5; font: 15px/1.5 system-ui, sans-serif }
+button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 1px solid #343a4d; border-radius: 8px; background: #232838; color: inherit; cursor: pointer }
+button:hover { border-color: #7aa2f7 } span { margin-left: .6rem }</style>
+<script type="module">${js}</script>`;
+}
+const demos = () => { pages().forEach(rel => page(rel)); return [...LIVE.keys()]; };
+
+module.exports = { DOCS, pages, page, urlOf, demoPage, demos };

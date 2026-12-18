@@ -1,7 +1,7 @@
 // Local preview of the docs site: renders each page on request, so edits show on reload.
 // usage: node serve.js [port, default 4300]   then open http://127.0.0.1:4300/kyvo/ (the built gallery is at /kyvo/gallery/)
 const http = require('http'), fs = require('fs'), path = require('path');
-const { pages, page, urlOf } = require('./render.js');
+const { pages, page, urlOf, demoPage } = require('./render.js');
 const PORT = +process.argv[2] || 4300, TYPES = { '.css': 'text/css', '.js': 'text/javascript' };
 
 http.createServer((req, res) => {
@@ -14,6 +14,14 @@ http.createServer((req, res) => {
     if (!file.startsWith(GALLERY + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' }[path.extname(file)] + '; charset=utf-8' });
     return fs.createReadStream(file).pipe(res);
+  }
+  // A live example (see render.js) and the core.js it runs on.
+  const demo = rest.match(/^demo\/(\w+)\.html$/);
+  if (demo || rest === 'core.js') {
+    const body = demo ? demoPage(demo[1]) : fs.readFileSync(path.join(__dirname, '../core.js'));
+    if (body == null) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': (demo ? 'text/html' : 'text/javascript') + '; charset=utf-8' });
+    return res.end(body);
   }
   if (rest === 'site.css' || rest === 'site.js') {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(rest)] + '; charset=utf-8' });

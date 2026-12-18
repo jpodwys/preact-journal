@@ -102,11 +102,16 @@ header .github { margin-left:auto; display:flex; padding:.4rem; border-radius:6p
 header .github:hover { color:#fff; background:rgba(255,255,255,.06) }
 
 /* A row of links as buttons (the home page's next steps); the first is the main one. */
+.live { position:relative; margin:-1rem 0 1.2rem; border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; overflow:hidden; background:#1b1e28 }
+.live::before { content:'Result'; position:absolute; top:.45rem; right:.8rem; z-index:1; font:600 .68rem/1 ui-monospace, monospace; text-transform:uppercase; letter-spacing:.08em; color:#565f89 }
+.live iframe { display:block; width:100%; border:0; background:#1b1e28 }
+pre:has(+ .live) { margin-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0 }
 .actions { display:flex; flex-wrap:wrap; gap:.7rem; margin:1.4rem 0 1.8rem }
 .actions a { padding:.55rem 1.1rem; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); font-weight:600; font-size:.95rem }
 .actions a:hover { border-color:var(--blue); text-decoration:none }
 .actions a:first-child { border-color:transparent; color:#13151c; background:linear-gradient(90deg, var(--purple), var(--blue)) }
 .actions a:first-child:hover { filter:brightness(1.1) }
+@media (max-width:719px) { .actions { gap:.5rem } .actions a { padding:.5rem .65rem; font-size:.85rem } }
 
 /* Previous and next at the foot of the phone menu; on wider screens the pager under the page is enough. */
 .side-pager { display:none }

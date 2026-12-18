@@ -36,13 +36,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # The docs site has no dependencies.
-      - run: node client/packages/kyvo/site/build.js _site /preact-journal/
-      # The gallery needs esbuild and nothing else, so install just that, at the version the lock file has.
-      - name: Build the gallery
+      # Both sites need esbuild (the docs for their live examples) and nothing else, so install just that, at the version the lock file has.
+      - name: Install esbuild
         run: |
           version=$(node -p "require('./package-lock.json').packages['node_modules/esbuild'].version")
           npm install --prefix "$RUNNER_TEMP/esbuild" "esbuild@$version"
+      - run: node client/packages/kyvo/site/build.js _site /preact-journal/
+        env:
+          NODE_PATH: ${{ runner.temp }}/esbuild/node_modules
+      - name: Build the gallery
+        run: |
           gallery=client/packages/kyvo/examples/gallery
           NODE_PATH="$RUNNER_TEMP/esbuild/node_modules" PROD=1 node $gallery/build.js app
           mkdir _site/gallery
