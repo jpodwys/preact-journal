@@ -4,7 +4,7 @@
 
 Five functions, 1.7 KB, zero bookkeeping.
 
-[Start the tutorial](tutorial.md) · [Coming from React](coming-from-react.md)
+[Start the tutorial](tutorial.md) · [Coming from React](coming-from-react.md) · [Live gallery](https://jpodwys.github.io/preact-journal/gallery/)
 
 ```jsx
 import { render, store } from './kyvo/core.js';

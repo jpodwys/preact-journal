@@ -19,7 +19,9 @@ with IndexedDB caching, sync and multiple accounts.
 
 ## Gallery scenarios
 
-In order of difficulty. Run it with `node build.js app && open index.html` in `examples/gallery`.
+**[Open the live gallery](https://jpodwys.github.io/preact-journal/gallery/)** to try them in the browser. They are listed in order of difficulty, and each
+name below links to its source. Run it locally with `node build.js app && open index.html` in
+`examples/gallery`.
 
 - **Basics:** [Hello](../examples/gallery/src/scenarios/hello.js), [Props](../examples/gallery/src/scenarios/props.js), [Children](../examples/gallery/src/scenarios/children.js), [Lists](../examples/gallery/src/scenarios/lists.js)
 - **State:** [Counter](../examples/gallery/src/scenarios/counter.js), [Events](../examples/gallery/src/scenarios/events.js), [Show and hide](../examples/gallery/src/scenarios/conditional.js), [Text input](../examples/gallery/src/scenarios/text-input.js), [Shared cart](../examples/gallery/src/scenarios/cart.js), [Todo list](../examples/gallery/src/scenarios/todos.js)
