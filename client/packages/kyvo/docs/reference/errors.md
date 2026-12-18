@@ -196,4 +196,22 @@ nor is minified code. Production: silent.
 **Fix:** read `props.x` inside it, or add the value to the effect's deps. See
 [Stale props](../concepts/effects.md#stale-props).
 
+## Stale state copy warning
+
+```
+Counter: an effect uses "count", a copy of s.count taken in an earlier render, and s.count has changed since. Read s.count inside the effect, or add it to the effect's deps.
+Panel: a listen handler uses "open", a copy of s.open taken in an earlier render, and s.open has changed since. Read s.open inside the handler.
+```
+
+A `console.warn`. **Cause:** a component copies a value out of its `state` (`const { count } = s`, or `const { count } = state({...})`),
+and an effect or `listen` handler that hasn't re-run still holds the copy from the render that created it, while the
+state has changed since. Each name warns once per effect.
+**Fix:** read `s.count` inside the effect, or add the value to the effect's deps.
+
+It warns only when it can be sure the name is that copy, so it stays quiet in cases it cannot read: a `let` or `var`
+destructure, a slot key that is not a string literal, a name the component declares a second time (a parameter, a callback's
+argument, a pattern), a name the effect binds itself, and the same limits as the stale prop warning above (effects
+inside `debounced`, timers outside an effect, destructures from a `store` declared elsewhere). A miss is silent, so the rule
+still applies. Production: silent.
+
 See also: [Rules and footguns](rules.md) · [`__DEV__`](../guides/setup.md#__dev__)

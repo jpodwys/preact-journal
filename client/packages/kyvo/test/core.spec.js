@@ -1,5 +1,5 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render, store, watch, state, effect, ref } from '../core.js';
+import { h, render, store, watch, state, effect, ref, _reads, _stateNames } from '../core.js';
 import { listen } from '../helpers.js';
 
 // ---------------------------------------------------------------- harness
@@ -1172,5 +1172,152 @@ describe('effect: stale destructured props (dev warning)', () => {
     const host = mount(<Timer ms={1} />);
     render(<Timer ms={2} />, host);
     expect(warnings.length).to.equal(1);
+  });
+});
+
+describe('effect: stale destructured state (dev warning)', () => {
+  let warnings, prev;
+  beforeEach(() => { warnings = []; prev = console.warn; console.warn = m => warnings.push(m); });
+  afterEach(() => { console.warn = prev; });
+
+  devOnly('warns once when an effect uses a name destructured from state that has since changed', async () => {
+    const Counter = () => {
+      const s = state({ count: 0 });
+      const { count } = s;
+      sink.s = s;
+      effect(() => { sink.t = setInterval(() => sink.last = count, 1000); return () => clearInterval(sink.t); });
+      return <p>{s.count}</p>;
+    };
+    mount(<Counter />);
+    expect(warnings).to.deep.equal([]);
+    sink.s.count = 1;
+    await frame();
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('Counter: an effect uses "count", a copy of s.count').and.to.contain('Read s.count inside the effect');
+    sink.s.count = 2;
+    await frame();
+    expect(warnings.length).to.equal(1);
+  });
+
+  devOnly('works for a destructure straight from state(), a keyed slot, and a rename', async () => {
+    const C = () => {
+      const { a, b: bee } = state({ a: 1, b: 1 }, 'ab');
+      sink.s = null;
+      sink.slot = state({}, 'other');
+      effect(() => { sink.t = a + bee; });
+      return <p />;
+    };
+    const A = () => {
+      const { total } = state({ total: 0 }, 'tot');
+      effect(() => { sink.t = total; });
+      return <p />;
+    };
+    mount(<A />);
+    expect(warnings).to.deep.equal([]);
+    expect(() => mount(<C />)).not.to.throw();
+  });
+
+  devOnly('warns for a handler passed to listen', async () => {
+    const Panel = () => {
+      const s = state({ open: false });
+      const { open } = s;
+      sink.s = s;
+      listen(window, 'ping', () => { sink.t = open; });
+      return <p />;
+    };
+    mount(<Panel />);
+    sink.s.open = true;
+    await frame();
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('Panel: a listen handler uses "open"').and.to.contain('Read s.open inside the handler.');
+  });
+
+  devOnly('reports the field it read when the effect only reads fields of the copy', async () => {
+    const C = () => {
+      const s = state({ user: { id: 1, name: 'a' } });
+      const { user } = s;
+      sink.s = s;
+      effect(() => { sink.t = user.id; });
+      return <p />;
+    };
+    mount(<C />);
+    sink.s.user = { id: 1, name: 'b' };
+    await frame();
+    expect(warnings).to.deep.equal([]);
+    sink.s.user = { id: 2, name: 'b' };
+    await frame();
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.contain('"user.id"').and.to.contain('s.user.id');
+  });
+
+  devOnly('says nothing: reading the live object, deps that include the value, an unchanged value', async () => {
+    const Live = () => { const s = state({ n: 0 }); sink.s = s; effect(() => { sink.t = setInterval(() => sink.last = s.n, 1000); return () => clearInterval(sink.t); }); return <p />; };
+    const Dep = () => { const s = state({ n: 0 }); const { n } = s; sink.d = s; effect(() => { sink.last = n; }, [n]); return <p />; };
+    const Still = () => { const s = state({ n: 0, m: 0 }); const { n } = s; sink.m = s; effect(() => { sink.last = n; }); return <p />; };
+    mount(<Live />); sink.s.n = 1; await frame();
+    mount(<Dep />); sink.d.n = 1; await frame();
+    mount(<Still />); sink.m.m = 5; await frame();
+    expect(warnings).to.deep.equal([]);
+  });
+
+  devOnly('says nothing when it cannot be sure the name is that copy', async () => {
+    const run = async C => { mount(<C />); sink.s.n = 1; await frame(); };
+    // the effect binds the name itself (a parameter, a declaration, a pattern, a catch)
+    await run(() => { const s = state({ n: 0 }); const { n } = s; sink.s = s; effect(() => { [1].map(n => sink.t = n); }); return <p />; });
+    await run(() => { const s = state({ n: 0 }); const { n } = s; sink.s = s; effect(() => { const n = 5; sink.t = n; }); return <p />; });
+    await run(() => { const s = state({ n: 0 }); const { n } = s; sink.s = s; effect(() => { const { n } = sink; sink.t = n; }); return <p />; });
+    // only a property, a string, a comment or an object key
+    await run(() => { const s = state({ n: 0 }); const { n } = s; sink.s = s; effect(() => { sink.t = sink.n + 'n' + { n: 1 }.n; /* n */ }); return <p />; });
+    // let, a Symbol key, a key from a variable
+    await run(() => { const s = state({ n: 0 }); let { n } = s; sink.s = s; effect(() => { sink.t = n; }); return <p />; });
+    const K = Symbol();
+    await run(() => { const s = state({ n: 0 }, K); const { n } = s; sink.s = s; effect(() => { sink.t = n; }); return <p />; });
+    expect(warnings).to.deep.equal([]);
+  });
+});
+
+// The source reading behind that warning, on hand-written source: a bundler may rename a shadowing name (esbuild does),
+// so these must hold for any toolchain.
+describe('destructured state: reading the source text (dev)', () => {
+  const comp = body => { const f = () => {}; f.toString = () => `() => { const s = state({ n: 0 }); const { n } = s; ${body} }`; return _stateNames(f).map(e => e.local); };
+  devOnly('reads a use of the name, with the field when only fields are read', () => {
+    expect(_reads('() => { go(n); }', 'n')).to.deep.equal([undefined]);
+    expect(_reads('() => { go(n.id, n?.name); }', 'n')).to.deep.equal(['id', 'name']);
+    expect(_reads('() => `${n}!`', 'n')).to.have.length(1);
+    expect(_reads('() => ({ n })', 'n')).to.have.length(1);
+    expect(_reads('() => ok ? n : 0', 'n')).to.have.length(1);
+  });
+  devOnly('does not read a mention that is not a use', () => {
+    for (const src of ['() => go(sink.n)', '() => go("n", \'n\')', '() => { /* n */ go() }', '() => { // n\n go() }', '() => go({ n: 1 })', '() => go(`n ${m}`)', '() => go(nn, n_, $n, n2)'])
+      expect(_reads(src, 'n'), src).to.equal(null);
+  });
+  devOnly('bails when the effect binds the name itself', () => {
+    for (const src of ['() => items.map(n => n + 1)', '() => items.map((n) => n)', '() => items.map((a, n = 1) => n)', '() => items.map(async n => n)',
+      '() => { const n = 1; go(n); }', '() => { let n; go(n); }', '() => { function n() {} go(n); }', '() => { function f(n) { return n; } go(f); }',
+      '() => { const { n } = obj; go(n); }', '() => { const { a: n } = obj; go(n); }', '() => { const [n] = obj; go(n); }', '() => { for (const n of xs) go(n); }',
+      '() => { try { x(); } catch (n) { go(n); } }', '() => { class A { m(n) { go(n); } } }', '() => { const o = { m(n) { go(n); } }; }', '() => { const o = { set x(n) { go(n); } }; }'])
+      expect(_reads(src, 'n'), src).to.equal(null);
+  });
+  devOnly('a call that merely mentions the name is still a use, so is a condition', () => {
+    expect(_reads('() => { if (n) go(); }', 'n')).to.have.length(1);
+    expect(_reads('() => { while (n) { go(); } }', 'n')).to.have.length(1);
+    expect(_reads('() => { switch (n) { case 1: go(); } }', 'n')).to.have.length(1);
+    expect(_reads('() => { go(n) }', 'n')).to.have.length(1);
+  });
+  devOnly('finds a destructure from a handle, from state() itself, with the slot key', () => {
+    expect(comp('use(n);')).to.deep.equal(['n']);
+    const f = () => {}; f.toString = () => `() => { const { a, b: bee, c = 3 } = state({}, 'k'); }`;
+    expect(_stateNames(f)).to.deep.equal([]);                              // none of them is used elsewhere
+    const g = () => {}; g.toString = () => `() => { const { a, b: bee, c = 3 } = state({}, 'k'); use(a, bee, c); }`;
+    expect(_stateNames(g).map(e => [e.local, e.prop, e.key, e.handle])).to.deep.equal([['a', 'a', 'k', undefined], ['bee', 'b', 'k', undefined], ['c', 'c', 'k', undefined]]);
+  });
+  devOnly('leaves alone what it cannot read with certainty', () => {
+    expect(comp('let { n } = s; use(n);')).to.deep.equal([]);              // a second binding of the name
+    for (const body of ['const f = n => n; use(n);', 'function g(n) {} use(n);', 'use(n); { const n = 1; }', 'for (const n of xs) {} use(n);', 'try {} catch (n) {} use(n);', 'const { n: m } = z; const { m: n2 } = z; use(n); const o = { f(n) {} };'])
+      expect(comp(body), body).to.deep.equal([]);
+    for (const decl of ["let { n } = s;", "var { n } = s;", "const { n } = state({ n: 1 }, K);", "const { n } = state({ n: 1 }, 'a' + 'b');", "const { n } = other;", "const { n } = state(init, `${x}`);"]) {
+      const f = () => {}; f.toString = () => `() => { const s = state({ n: 0 }); ${decl} use(n); }`;
+      expect(_stateNames(f).filter(e => e.key === undefined || !['n'].includes(e.local)), decl).to.deep.equal([]);
+    }
   });
 });

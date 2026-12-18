@@ -88,9 +88,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,753 B |
-| Core, `_` fields mangled | 1,721 B |
-| Core and every helper, mangled | 2,420 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,744 B |
+| Core, `_` fields mangled | 1,714 B |
+| Core and every helper, mangled | 2,416 B |
 
 | Helper | Adds |
 |---|---:|

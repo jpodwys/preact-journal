@@ -11,7 +11,7 @@ are part of kyvo's safety net.
 | `core.d.ts`, `helpers.d.ts` | Hand-written type declarations. The JavaScript is the source of truth. |
 | `docs/` | These docs. `nav.md` is the sidebar, in order. |
 | `site/` | Renders `docs/` as the site at `/kyvo/`. `node site/serve.js` previews it at http://127.0.0.1:4300/kyvo/; a GitHub Action publishes it to [GitHub Pages](https://jpodwys.github.io/preact-journal/) when it changes on `master`. |
-| `test/` | The framework's specs (`core`, `helpers`, `renderer`, `robustness`, including a seeded keyed-diff fuzz), their build and Karma config, and `size.js`. |
+| `test/` | The framework's specs (`core`, `helpers`, `renderer`, `robustness`, including a seeded keyed-diff fuzz), their build and Karma config, `size.js`, and `stale-oracle.js` (checks the destructured-`state` warning's source reading against TypeScript's scope analysis over the repo's own effects; `--wide` stress-tests it on a few thousand functions from `node_modules`). |
 | `types-test/` | Type tests: `positive.tsx`, `negative.tsx`, an editor-behavior check, and a seeded-mistakes run over the journal app. |
 | `examples/` | Six example apps, each with its own tests (see [Examples](examples.md)). |
 | `THIRD-PARTY-NOTICES.md` | The Preact license for the code adapted from it. Keep it with any copy of `core.js`. |
@@ -22,7 +22,7 @@ From the repository root:
 
 | Command | Runs |
 |---|---|
-| `npm run test:kyvo` | The framework's specs three times: development build, minified production build, and minified with `_` fields mangled. Development-only specs skip themselves in production. |
+| `npm run test:kyvo` | The framework's specs three times: development build, minified production build, and minified with `_` fields mangled. Development-only specs skip themselves in production. Then the stale-state oracle. |
 | `npm run test:examples` | Every example app's specs. |
 | `npm run test:types` | The type tests. Set `TS_PATH` to try a different TypeScript 5.1+ install. |
 | `npm test`, `npm run test:all` | The journal app (and, for `test:all`, everything above). |

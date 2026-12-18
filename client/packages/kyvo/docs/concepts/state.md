@@ -99,6 +99,10 @@ else.
 - **Put all of a component's fields in one object.** A second slot needs a key: `state({...}, 'name')`.
 - **Pass a function when the initial value is expensive:** `state(() => ({ rows: parse(props.csv) }))` runs once.
 - Conditional `state` is fine: slots are found by key, not by call order. Two claims of the same slot in one render throw.
+- **Read fields off the object; don't destructure it for anything that outlives the render.** `const { count } = s` copies the
+  number out of the live object, so an effect, timer or `listen` handler that uses `count` keeps that render's value (the
+  same trap as a destructured Solid signal). In an effect, write `s.count`. Destructuring for use during the render is fine.
+  Development builds [warn](../reference/errors.md#stale-state-copy-warning) about the common cases.
 
 ### Values that don't render
 

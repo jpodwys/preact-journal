@@ -69,7 +69,8 @@ A value computed during render can be a keystroke behind by the time a handler r
 - **The list says only when to restart.** `props` is one live object, so `props.x` inside an effect is the latest value, not
   the render's (React's closures see the render's props, which is why it needs an exhaustive-deps lint). Store reads are
   current too. A destructured name is still the render's value; dev builds warn when an effect that did not re-run, or a
-  `listen` handler, uses one whose prop has since changed.
+  `listen` handler, uses one whose prop has since changed. The same goes for a value copied out of `state` with
+  `const { n } = s`: read `s.n` in anything that outlives the render (dev builds warn about the common cases).
 - **Effects are matched by call order, like React's hooks:** never call one inside an `if` or after an early return. No key is
   needed for a second one. Dev builds throw when a render calls a different number than the first did. `listen` and
   `debounced` are built on it and count too.
@@ -112,6 +113,6 @@ Development builds throw for in-place mutation of an assigned store value, dupli
 `debounced` used twice under one key, a render that adds, skips or swaps an `effect`, a `state`, `effect`, `ref`, `listen`
 or `debounced` called outside a render, `watch` during a render, a render loop, a
 component that returns an array or other non-element, an object as a child, and a style value the browser ignores. Other
-mistakes are silent, and there is no lint rule. The main ones: a destructured name that has gone stale in a callback (dev
+mistakes are silent, and there is no lint rule. The main ones: a destructured prop or a value copied out of `state` that has gone stale in a callback (dev
 builds warn for effects and `listen` handlers), an effect
 that is missing a value from its list, and a value computed during render used in a handler.

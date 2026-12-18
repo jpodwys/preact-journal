@@ -309,6 +309,13 @@ function checkResult(type, out) {
 // which `listen` hands over in `_current._w`. It stays off for a component whose props are
 // renamed to one- or two-letter names (`{ roomId: e }`), which is what a minifier makes of them: there the short name
 // would match unrelated variables.
+//
+// The same check covers a destructured `state`: `const { count } = s` (or `= state({...})`) copies the value out of the live
+// object, so an effect that does not re-run keeps the copy. It only fires when it can prove the name is that copy: the
+// destructure is a `const` in the component's own source, the effect's source reads the name, and nothing in the component
+// binds the name a second time (a parameter, a declaration, a pattern, a method). Anything it cannot read with certainty
+// (an unusual key, a pattern with defaults it cannot split, a name bound elsewhere) it leaves alone: it prefers to miss a
+// stale copy than to warn about one that is not.
 const params = new WeakMap();
 function destructured(type) {
   let names = params.get(type);
@@ -343,20 +350,146 @@ function captured(i, fn, listener) {
     const fields = uses.every(u => u[2]) && [...new Set(uses.map(u => u[2]))];
     w.push({ local, prop, fields, listener, was: seen(i._props[prop], fields) });
   }
+  for (const e of stateNames(i._vnode.type)) {
+    const uses = reads(src, e.local);
+    if (!uses) continue;
+    const fields = uses.every(Boolean) && [...new Set(uses)];
+    w.push({ local: e.local, prop: e.prop, fields, listener, st: e, was: seen(i._s?.[e.key]?.[e.prop], fields) });
+  }
   return w.length ? w : 0;
 }
 function stale(i, p) {
   const s = i._e && i._e[p];
   if (s && s.w) for (const x of s.w) {
-    const now = seen(i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
-    if (j < 0 || (s.k ||= new Set()).has(x.prop)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
-    s.k.add(x.prop);
+    const now = seen(x.st ? i._s?.[x.st.key]?.[x.prop] : i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
+    const id = (x.st ? 'state.' : '') + x.prop;
+    if (j < 0 || (s.k ||= new Set()).has(id)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
+    s.k.add(id);
     const used = x.fields ? x.local + '.' + x.fields[j] : x.local, latest = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
+    if (x.st) {
+      const obj = x.st.handle || 'the state object';
+      console.warn(`${i._vnode.type.name || 'A component'}: ${x.listener ? 'a listen handler' : 'an effect'} uses "${used}", a copy of ${obj}.${latest} taken in an earlier render, and ${obj}.${latest} has changed since. Read ${obj}.${latest} inside the ${x.listener ? 'handler' : 'effect'}${x.listener ? '.' : ', or add it to the effect\'s deps.'}`);
+      continue;
+    }
     console.warn(x.listener
       ? `${i._vnode.type.name || 'A component'}: a listen handler uses "${used}" from the first render, but props.${latest} has changed since. Read props.${latest} inside the handler.`
       : `${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${latest} has changed since. Read props.${latest} inside the effect, or add it to the effect's deps.`);
   }
 }
+
+// ---- Dev only: reading source text for the destructured-state check above. ----
+// Comments are blanked, string contents are blanked (keeping their quotes), and a template literal keeps only its
+// `${...}` code. Lengths are preserved, so an index in the result is an index in the original.
+const bare = src => src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, t => {
+  const q = t[0];
+  if (q == '/') return t.replace(/[^\n]/g, ' ');
+  if (q == '`') return t.replace(/\$\{[^}]*\}|[\s\S]/g, m => m.length > 1 || m == '\n' ? m : ' ');
+  return q + ' '.repeat(t.length - 2) + q;
+});
+const PAIR = { '}': '{', ']': '[', ')': '(' };
+const closeAt = (t, i) => { for (let d = 0, k = i; k < t.length; k++) { if ('{[('.includes(t[k])) d++; else if (PAIR[t[k]] && !--d) return k; } return -1; };
+const openAt = (t, i) => { for (let d = 0, k = i; k >= 0; k--) { if (PAIR[t[k]]) d++; else if ('{[('.includes(t[k]) && !--d) return k; } return -1; };
+const word = n => new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])');
+const KEYWORDS = /^(?:if|for|while|switch|catch|with|return|typeof|void|await|yield|new|delete|in|of|else|do|throw|case|instanceof)$/;
+// True when `t` (bare source) may bind `local` anywhere: a declaration, a parameter list, a destructuring pattern, a
+// catch clause, a method. Deliberately wider than necessary: a false "yes" only costs a missed warning.
+function binds(t, local) {
+  const has = word(local), id = local.replace(/\$/g, '\\$');
+  if (new RegExp('\\b(?:const|let|var|function\\*?|class)\\s+' + id + '(?![\\w$])').test(t)) return true;
+  if (new RegExp('(?<![\\w$.])' + id + '\\s*=>').test(t) || new RegExp('\\bcatch\\s*\\(\\s*' + id + '(?![\\w$])').test(t)) return true;
+  // `const a = 1, local = 2`, `let a, local`: a later declarator. `local =` also covers any assignment to the name, which a
+  // destructured const never has, so a hit means the name is some other variable. (A name inside an initializer of the same
+  // statement counts too: a missed warning, never a false one.)
+  if (new RegExp('(?<![\\w$.])' + id + '\\s*=(?![=>])').test(t) || new RegExp('\\b(?:const|let|var)\\s[^;]*?,\\s*' + id + '(?![\\w$])').test(t)) return true;
+  for (const m of t.matchAll(/=>/g)) {                                            // `(a, b) =>`
+    let k = m.index - 1;
+    while (k >= 0 && /\s/.test(t[k])) k--;
+    if (t[k] == ')') { const o = openAt(t, k); if (o < 0 || has.test(t.slice(o, k))) return true; }
+  }
+  for (const m of t.matchAll(/\bfunction\b\s*\*?\s*[\w$]*\s*\(/g)) {             // `function f(a, b)`
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || has.test(t.slice(o, c))) return true;
+  }
+  for (const m of t.matchAll(/(?<![\w$.])([\w$]+)\s*\(/g)) {                      // a method: `name(a, b) {`
+    if (KEYWORDS.test(m[1])) continue;
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || (/^\s*\{/.test(t.slice(c + 1)) && has.test(t.slice(o, c)))) return true;
+  }
+  for (const m of t.matchAll(/\b(?:const|let|var)\s*[{[]/g)) {                    // `const { a, b: local } = ...`
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0 || has.test(t.slice(o, c))) return true;
+  }
+  return false;
+}
+// The reads of `local` in an effect's source: one entry per read, the field read (`local.id`) or undefined. null when
+// there are none, or when the name may be bound inside the effect (so it is not the outer copy at all).
+function reads(src, local) {
+  const t = bare(src), id = local.replace(/\$/g, '\\$');
+  if (!word(local).test(t) || binds(t, local)) return null;
+  const out = [];
+  for (const m of t.matchAll(new RegExp('(?<![\\w$.])' + id + '(?![\\w$])(\\??\\.([\\w$]+))?', 'g'))) {
+    const before = t.slice(0, m.index).match(/(\S)\s*$/)?.[1], after = t.slice(m.index + local.length).match(/^\s*(\S)/)?.[1];
+    if ((before == '{' || before == ',') && after == ':') continue;               // an object key, not a read
+    out.push(m[2]);
+  }
+  return out.length ? out : null;
+}
+// Splits `a, b: c, d = 1` (the inside of a pattern or an argument list) on its top-level commas.
+function split(t, from, to) {
+  const parts = [];
+  let d = 0, at = from;
+  for (let k = from; k < to; k++) {
+    if ('{[('.includes(t[k])) d++; else if (PAIR[t[k]]) d--;
+    else if (t[k] == ',' && !d) { parts.push([at, k]); at = k + 1; }
+  }
+  parts.push([at, to]);
+  return parts;
+}
+// `state(init, key?)`'s slot key, read from the call that starts at `open` (its parenthesis): the default key, a string
+// literal, or undefined when it is anything else (a Symbol, a variable), which the check then leaves alone.
+function slotKey(src, t, open) {
+  const c = closeAt(t, open);
+  if (c < 0) return;
+  const parts = split(t, open + 1, c);
+  if (parts.length < 2) return V;
+  const k = src.slice(...parts[1]).trim().match(/^(['"])([^'"\\]*)\1$/);
+  return k ? k[2] : undefined;
+}
+const stateParsed = new WeakMap();
+// The names a component copies out of its `state`, as { local, prop, key, handle }: `const { a, b: c } = s` where `s` was
+// made by `const s = state(...)`, or `const { a } = state(...)`. Only `const`, only simple names; a name the component binds
+// anywhere else is dropped, and so is a minified rename.
+function stateNames(type) {
+  let out = stateParsed.get(type);
+  if (out) return out;
+  stateParsed.set(type, out = []);
+  const src = String(type), t = bare(src), handles = {};
+  for (const m of t.matchAll(/\b(?:const|let|var)\s+([\w$]+)\s*=\s*state\s*\(/g)) {
+    const key = slotKey(src, t, m.index + m[0].length - 1);
+    if (key !== undefined) handles[m[1]] = key;
+  }
+  for (const m of t.matchAll(/\bconst\s*\{/g)) {
+    const o = m.index + m[0].length - 1, c = closeAt(t, o);
+    if (c < 0) continue;
+    const rhs = t.slice(c + 1).match(/^\s*=\s*(?:([\w$]+)(?![\w$(.[])|state\s*\()/);
+    if (!rhs) continue;
+    let key, handle, end = c + 1 + rhs[0].length;
+    if (rhs[1]) { if (!(rhs[1] in handles)) continue; key = handles[rhs[1]]; handle = rhs[1]; }
+    else { key = slotKey(src, t, end - 1); end = closeAt(t, end - 1) + 1; }
+    if (key === undefined || end <= c + 1) continue;
+    const blank = t.slice(0, m.index) + ' '.repeat(end - m.index) + t.slice(end);   // the component without this statement
+    for (const [a, b] of split(t, o + 1, c)) {
+      const n = t.slice(a, b).trim().match(/^([\w$]+)\s*(?::\s*([\w$]+))?\s*(?:=[^]*)?$/);   // `a`, `a: b`, `a = 1`, `a: b = 1`
+      if (!n) continue;
+      const prop = n[1], local = n[2] || n[1];
+      if (local != prop && local.length < 3) continue;                              // minified
+      if (!word(local).test(blank) || binds(blank, local)) continue;
+      out.push({ local, prop, key, handle });
+    }
+  }
+  return out;
+}
+export { reads as _reads, stateNames as _stateNames, binds as _binds, bare as _bare };
 
 // Dev only: two children with one key cannot both be matched to a previous node, so the second would be created fresh every render.
 function checkKeys(kids) {

@@ -82,9 +82,11 @@ Read `props.x` in anything that outlives a render: effects, timers, listeners, `
 are safe to use destructured, because a change re-runs the effect with the new ones. Handlers written inline in JSX are
 created on every render, so destructured names are fine there.
 
+The same goes for a name copied out of `state`: `const { count } = s` is that render's number, so an effect reads `s.count`.
+
 Development builds [warn](../reference/errors.md#stale-prop-warning) when an effect or a `listen` handler uses a
-destructured prop that has changed since it was created. Timers and `.then` callbacks made outside an effect aren't
-checked, so the rule still applies to them.
+destructured prop (or [a name destructured from `state`](../reference/errors.md#stale-state-copy-warning)) that has changed
+since it was created. Timers and `.then` callbacks made outside an effect aren't checked, so the rule still applies to them.
 
 ## Effect order
 
