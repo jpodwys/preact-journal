@@ -56,9 +56,9 @@ nav a[aria-current] { color: #fff; font-weight: 600; border-left-color: var(--bl
 /* The list scrolls; the pager under it stays put. */
 .layout > aside > nav { flex: 1; min-height: 0; overflow-y: auto; padding: 1.2rem 0 1rem; }
 .side-pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--side); }
-.side-pager a { padding: .35rem .7rem; font-size: .9rem; }
-.side-pager a:hover { border-color: var(--blue); }
-.side-pager .count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.side-pager a, .bar-pager a { padding: .35rem .7rem; font-size: .9rem; }
+.side-pager a:hover, .bar-pager a:hover { border-color: var(--blue); }
+.side-pager .count, .bar-pager .count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 .page { padding: var(--head) 0 0 20rem; }
 .page > main { max-width: 1500px; margin: 0 auto; padding: 2rem 2.5rem 1rem; min-width: 0; }
@@ -71,11 +71,10 @@ body .read > p strong { color: #eef1f6; }
 .footgun { border-left-color: var(--orange); background: rgb(255 158 100 / .08); color: #f1d3bf; }
 .tip strong { color: var(--teal); } .footgun strong { color: var(--orange); }
 
-.pager { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; }
-.pager a, .side-pager a { display: inline-block; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-weight: 600; }
-.pager a:hover { border-color: var(--blue); }
-/* With the sidebar in view its pager is enough; the one under the notes is for phones. */
-@media (min-width: 720px) { .pager { display: none; } }
+.side-pager a, .bar-pager a { display: inline-block; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-weight: 600; }
+/* On phones the pager sits above the tab bar on every pane; wider, the sidebar's pager is in view. */
+.bar-pager { display: none; flex: none; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem 1rem; border-top: 1px solid var(--line); background: var(--side); }
+@media (max-width: 719px) { .bar-pager { display: flex; } }
 .arrow { color: var(--muted); }
 
 /* The bottom bar: Read, Demo and Code. Only below 1200px, where the panes take turns. */
@@ -102,7 +101,6 @@ body .read > p strong { color: #eef1f6; }
   [role=tablist] { display: flex; flex: none; border-top: 1px solid var(--line); background: var(--side); padding-bottom: env(safe-area-inset-bottom); }
   .away { display: none; }
   .read:not(.away), .panes > :not(.away) { animation: pane-in .18s ease-out; }
-  .pager { margin-bottom: .5rem; }
 }
 @keyframes pane-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .read, .panes > * { animation: none !important; } }
@@ -137,9 +135,6 @@ pre { margin: 0; overflow: auto; font: 13px/1.55 "JetBrains Mono", ui-monospace,
   article .read > h1 { font-size: 1.8rem; }
   nav a small { display: none; }
   .demo, .code { padding: 12px; }
-  .pager { flex-wrap: wrap; }
-  .pager .arrow { display: none; }
-  .pager > span:last-child { margin-left: auto; text-align: right; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --slide: 0s; } .layout > aside { --toggle: 0s; } }
 button, input, select, textarea { font: inherit; }

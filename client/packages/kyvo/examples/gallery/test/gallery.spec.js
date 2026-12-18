@@ -103,8 +103,8 @@ describe('gallery', () => {
     await go(scenarios[0].id);
     expect(pager()).to.deep.equal(['#/' + scenarios[1].id]);
     expect(host.querySelector('.side-pager .count').textContent).to.equal('1 / ' + scenarios.length);
-    // The pager under the notes (for phones) links the same pages.
-    expect(Array.from(host.querySelectorAll('.pager a'), a => a.getAttribute('href'))).to.deep.equal(pager());
+    // The pager above the tab bar (for phones) links the same pages.
+    expect(Array.from(host.querySelectorAll('.bar-pager a'), a => a.getAttribute('href'))).to.deep.equal(pager());
     await go(scenarios[1].id);
     expect(pager()).to.deep.equal(['#/' + scenarios[0].id, '#/' + scenarios[2].id]);
     await go(scenarios[scenarios.length - 1].id);
@@ -141,9 +141,9 @@ describe('gallery', () => {
     sync();
     await frame();
     expect(selected()).to.deep.equal(['Read']);
-    expect([hidden('.read'), hidden('.demo'), hidden('.source'), hidden('.pager')]).to.deep.equal([false, true, true, false]);
+    expect([hidden('.read'), hidden('.demo'), hidden('.source')]).to.deep.equal([false, true, true]);
     await click('Demo', host);
-    expect([hidden('.read'), hidden('.demo'), hidden('.source'), hidden('.pager')]).to.deep.equal([true, false, true, true]);
+    expect([hidden('.read'), hidden('.demo'), hidden('.source')]).to.deep.equal([true, false, true]);
     await click('Code', host);
     expect(selected()).to.deep.equal(['Code']);
     expect([hidden('.read'), hidden('.demo'), hidden('.source')]).to.deep.equal([true, true, false]);

@@ -127,8 +127,8 @@ export const App = () => {
       <div class="page">
         <main>
           <Page key={scenario.id} scenario={scenario} />
-          <Pager at={at} class={nav.tab === 'read' ? 'pager' : 'pager away'} />
         </main>
+        <Pager at={at} class="bar-pager" compact />
         <div role="tablist" aria-label="Pane"><Tab name="read" label="Read" /><Tab name="demo" label="Demo" /><Tab name="code" label="Code" /></div>
       </div>
     </div>
