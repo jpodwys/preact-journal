@@ -5,26 +5,33 @@
 // exercise one without writing a component around it.
 //
 //   const hook = renderHook(props => debounced(() => save(props.id), 100), { id: 1 });
-//   hook.result();                 // what `fn` returned on the latest render
+//   hook.result;                   // what `fn` returned on the latest render
 //   hook.rerender({ id: 2 });      // render again, same instance, new props
 //   hook.unmount();                // cleanups run
 //
-// Everything still mounted when a test ends is unmounted for it (so a failing test cannot leak a listener).
+// kyvo renders one tree from one root, so every live hook is a child of one shared throwaway tree: several hooks can be
+// live at once. A render of one is a render of all, as it is for components in an app. (Do not also `render()` an app of your own in the same
+// test: that would replace the root.) Everything still mounted when a test ends is unmounted for it, so a failing test
+// cannot leak a listener.
 import { h, render } from './core.js';
 
-const live = new Set();
-if (typeof afterEach == 'function') afterEach(() => { for (const u of [...live]) u(); });
+const host = document.createElement('div'), live = new Map();
+let nextId = 0;
+const draw = () => render(live.size ? h('div', null, ...[...live.values()].map(e => h(e.Hook, { ...e.props, key: e.id }))) : null, host);
+if (typeof afterEach == 'function') afterEach(() => { live.clear(); draw(); });
 
 export function renderHook(fn, props = {}) {
-  const host = document.createElement('div');
-  let result;
-  const Hook = p => { result = fn(p); return null; };
-  const unmount = () => { if (live.delete(unmount)) render(null, host); };
-  live.add(unmount);
-  render(h(Hook, props), host);
+  const e = { id: nextId++, props, result: undefined };
+  e.Hook = p => { e.result = fn(p); return null; };
+  live.set(e.id, e);
+  draw();
   return {
-    get result() { return result; },
-    rerender: next => render(h(Hook, next ?? props), host),
-    unmount
+    get result() { return e.result; },
+    rerender(next) {
+      if (!live.has(e.id)) throw new Error('renderHook: rerender() after unmount()');
+      e.props = next ?? props;
+      draw();
+    },
+    unmount() { if (live.delete(e.id)) draw(); }
   };
 }

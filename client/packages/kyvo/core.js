@@ -93,12 +93,14 @@ const queue = (s, fn, deps) => mountQueue.push(() => {
     s.u = typeof r == 'function' && r;
   }
 });
+// Dev: the hooks need a component to belong to.
+const needInstance = name => { if (!cur) throw new Error(name + ': called outside a component render'); };
 // Hooks. `cur` is the component being rendered (run() sets it), so `state`, `effect` and `ref` are plain functions: imported,
 // destructured, or called from a helper. Outside a render they have no instance (dev builds throw). `_`-fields on the
 // instance record are internal.
 export function state(init, key = V) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('state');
   const i = cur;
-  if ((typeof __DEV__ === 'undefined' || __DEV__) && !i) throw new Error('state: called outside a component render');
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     const u = i._u || (i._u = new Set());
     if (u.has(key)) throw new Error('state: slot already used this render (a second unkeyed state(), or the same key twice); pass a key');
@@ -117,7 +119,7 @@ export function state(init, key = V) {
 // before the next run and on unmount. An effect is identified by its position among the component's calls, so call
 // them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
 export function effect(fn, deps) {
-  if ((typeof __DEV__ === 'undefined' || __DEV__) && !cur) throw new Error('effect: called outside a component render');
+  if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('effect');
   const p = cur._i++;
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     cur._l = cur._w; cur._w = 0;   // `listen`'s handler, if `listen` made this effect: the stale-prop check reads it
@@ -138,10 +140,26 @@ export function effect(fn, deps) {
   }
   else if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p);
 }
-// Non-reactive per-instance storage: the value `init` makes (an object, or a function returning one) the first time, the same one on every render after.
-export const ref = (init, key = V) => (cur._m ||= {})[key] ||= typeof init == 'function' ? init() : init;
-// Internal, not in core.d.ts's public API: helpers' dev checks read the instance being rendered (`listen` sets `current._w`).
-export { cur as current };
+// Non-reactive per-instance storage: the object `init` makes (or is) the first time, the same one on every render after. It must
+// be an object: a falsy value would not be remembered, so dev builds throw. Two unkeyed calls in one render would share one
+// object, which dev builds also catch (a helper passes its own key, so it never trips this).
+export function ref(init, key = V) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    needInstance('ref');
+    if (key === V) {
+      if (cur._v) throw new Error('ref: a second unkeyed ref() in one render would share the first one\'s object; pass a key');
+      cur._v = 1;
+    }
+  }
+  const v = (cur._m ||= {})[key] ||= typeof init == 'function' ? init() : init;
+  if ((typeof __DEV__ === 'undefined' || __DEV__) && (!v || typeof v != 'object' && typeof v != 'function')) {
+    delete cur._m[key];
+    throw new Error('ref: init must be, or make, an object (a primitive or null would not be remembered between renders)');
+  }
+  return v;
+}
+// Internal (marked @internal in core.d.ts): helpers' dev checks read the component being rendered (`listen` sets `_current._w`).
+export { cur as _current };
 
 // ---------------------------------------------------------------- renderer
 // setStyle and the style diff in setAttr are adapted from Preact (MIT, Copyright (c) 2015-present Jason Miller):
@@ -197,10 +215,11 @@ function run(i) {
   const p = i._props, next = i._vnode.props;
   for (const k in p) if (!(k in next)) delete p[k];
   Object.assign(p, next);
-  if (typeof __DEV__ === 'undefined' || __DEV__) i._u = 0;
+  if (typeof __DEV__ === 'undefined' || __DEV__) i._u = i._v = 0;
   i._i = 0;
   const queued = mountQueue.length;
   let out;
+  const prev = cur;
   cur = i;
   try {
     out = i._vnode.type(p);
@@ -213,7 +232,7 @@ function run(i) {
     later(e);
     return;
   }
-  finally { cur = 0; }
+  finally { cur = prev; }
   if (!i._ok) { i._ok = 1; if (typeof __DEV__ === 'undefined' || __DEV__) i._n0 = i._i; }
   return child(out);
 }
@@ -287,7 +306,7 @@ function checkResult(type, out) {
 // render in which it does not re-run, `stale` warns (once per prop) if one of those props has changed. It sees only names
 // written in the effect's own source, and only effects written in the component's own source (not the ones inside
 // `listen` or `debounced`, whose own names mean nothing to the component). For `listen` it checks the handler instead,
-// which `listen` hands over in `current._w`. It stays off for a component whose props are
+// which `listen` hands over in `_current._w`. It stays off for a component whose props are
 // renamed to one- or two-letter names (`{ roomId: e }`), which is what a minifier makes of them: there the short name
 // would match unrelated variables.
 const params = new WeakMap();
@@ -332,10 +351,10 @@ function stale(i, p) {
     const now = seen(i._props[x.prop], x.fields), j = now.findIndex((v, k) => !Object.is(v, x.was[k]));
     if (j < 0 || (s.k ||= new Set()).has(x.prop)) continue;   // on the slot, so a re-run's fresh `s.w` does not warn again
     s.k.add(x.prop);
-    const used = x.fields ? x.local + '.' + x.fields[j] : x.local, cur = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
+    const used = x.fields ? x.local + '.' + x.fields[j] : x.local, latest = x.fields ? x.prop + '.' + x.fields[j] : x.prop;
     console.warn(x.listener
-      ? `${i._vnode.type.name || 'A component'}: a listen handler uses "${used}" from the first render, but props.${cur} has changed since. Read props.${cur} inside the handler.`
-      : `${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${cur} has changed since. Read props.${cur} inside the effect, or add it to the effect's deps.`);
+      ? `${i._vnode.type.name || 'A component'}: a listen handler uses "${used}" from the first render, but props.${latest} has changed since. Read props.${latest} inside the handler.`
+      : `${i._vnode.type.name || 'A component'}: an effect uses "${used}" from an earlier render, but props.${latest} has changed since. Read props.${latest} inside the effect, or add it to the effect's deps.`);
   }
 }
 

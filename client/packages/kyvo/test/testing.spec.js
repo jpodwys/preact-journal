@@ -35,6 +35,29 @@ describe('renderHook()', () => {
     expect(log).to.deep.equal(['run', 'clean']);
   });
 
+  it('several hooks can be live at once, and a state write in the first still renders it', async () => {
+    const seen = { a: 0, b: 0 };
+    const a = renderHook(() => { seen.a++; const s = state({ n: 0 }); return s; });
+    const b = renderHook(() => { seen.b++; return 'b'; });
+    const before = seen.a;
+    a.result.n = 1;
+    await frame();
+    expect(a.result.n).to.equal(1);
+    expect(seen.a).to.equal(before + 1);   // a render of one is a render of all
+    expect(b.result).to.equal('b');
+    b.unmount();
+    const afterUnmount = seen.a;
+    a.result.n = 2;
+    await frame();
+    expect(seen.a).to.equal(afterUnmount + 1);   // still rendering after another hook went away
+  });
+
+  it('rerender after unmount throws instead of mounting a hook nothing will clean up', () => {
+    const hook = renderHook(() => 1);
+    hook.unmount();
+    expect(() => hook.rerender()).to.throw(/after unmount/);
+  });
+
   describe('cleanup after a test', () => {
     let fired = 0;
     const onPing = () => { fired++; };

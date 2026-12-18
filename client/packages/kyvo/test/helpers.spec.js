@@ -1,7 +1,7 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render, effect, ref } from '../core.js';
+import { h, render, state, effect, ref } from '../core.js';
 import { listen, debounced, lazy, Exit, classes } from '../helpers.js';
-import { mount, frame } from './core.spec.js';
+import { mount, frame, devOnly } from './core.spec.js';
 import { renderHook } from '../testing.js';
 import { store } from '../core.js';
 
@@ -156,6 +156,18 @@ describe('debounced()', () => {
     const host = mount(<C />);
     render(<C />, host);
     expect(seen[0]).to.equal(seen[1]);
+  });
+});
+
+describe('listen() and debounced(): outside a render (dev)', () => {
+  devOnly('say so, instead of a TypeError or a misleading "used twice"', () => {
+    expect(() => listen(window, 'ping', () => {})).to.throw(/listen: called outside a component render/);
+    expect(() => debounced(() => {}, 10)).to.throw(/debounced: called outside a component render/);
+  });
+
+  devOnly('a user state slot named like the old internal one does not trip the duplicate check', () => {
+    const C = () => { state({}, 'debounced a'); debounced(() => {}, 10, 'a'); return <p />; };
+    expect(() => mount(<C />)).to.not.throw();
   });
 });
 
@@ -358,7 +370,6 @@ describe('lazy()', () => {
   });
 });
 
-const devOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
 const tick = () => new Promise(r => queueMicrotask(r));
 
 describe('effect()', () => {

@@ -486,6 +486,36 @@ describe('ref()', () => {
   });
 });
 
+describe('hooks outside a render, and ref misuse (dev)', () => {
+  devOnly('state, effect and ref say they were called outside a component render', () => {
+    expect(() => state({})).to.throw(/state: called outside a component render/);
+    expect(() => effect(() => {})).to.throw(/effect: called outside a component render/);
+    expect(() => ref(() => ({}))).to.throw(/ref: called outside a component render/);
+  });
+
+  devOnly('a second unkeyed ref in one render throws; keyed ones and a later render are fine', () => {
+    const Bad = () => { ref(() => ({})); ref(() => ({})); return <p />; };
+    const Good = () => { ref(() => ({})); ref(() => ({}), 'a'); ref(() => ({}), 'b'); return <p />; };
+    expect(() => mount(<Bad />)).to.throw(/second unkeyed ref/);
+    const host = mount(<Good />);
+    expect(() => render(<Good />, host)).to.not.throw();
+  });
+
+  devOnly('a ref whose init is not an object throws, instead of quietly forgetting it every render', () => {
+    expect(() => mount((() => { const C = () => { ref(() => 0); return <p />; }; return <C />; })())).to.throw(/must be, or make, an object/);
+    expect(() => mount((() => { const C = () => { ref(() => null, 'x'); return <p />; }; return <C />; })())).to.throw(/must be, or make, an object/);
+  });
+
+  it('hooks still work in the outer component after a render() nested inside it', () => {
+    const inner = document.createElement('div');
+    let s;
+    const Inner = () => <i />;
+    const Outer = () => { render(<Inner />, inner); s = state({ n: 1 }); return <p>{s.n}</p>; };
+    expect(() => mount(<Outer />)).to.not.throw();
+    expect(s.n).to.equal(1);
+  });
+});
+
 describe('state()', () => {
   it('persists across renders and ignores later init values', async () => {
     const C = (props) => {

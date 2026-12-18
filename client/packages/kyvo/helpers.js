@@ -1,13 +1,16 @@
 // Userland helpers: plain functions built on `state`, `effect` and `ref` (and `lazy`, which makes a component). Call them in a
 // component's body, like the hooks. Tree-shaken when unused.
-import { h, state, effect, ref, current } from './core.js';
+import { h, state, effect, ref, _current } from './core.js';
 
 // Adds `fn` as a listener on mount, removes it on unmount. `fn` is the first
 // render's closure, so it must read `props.x`, not destructured names. `opts`
 // is passed to both add and remove (e.g. { passive: true, capture: true }).
 export const listen = (target, event, fn, opts) => {
   // Dev: hands `fn` to the stale-prop check in `effect`, which would otherwise read this wrapper's source, not the handler's.
-  if (typeof __DEV__ === 'undefined' || __DEV__) current._w = fn;
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    if (!_current) throw new Error('listen: called outside a component render');
+    _current._w = fn;
+  }
   return effect(() => {
     target.addEventListener(event, fn, opts);
     return () => target.removeEventListener(event, fn, opts);
@@ -28,8 +31,9 @@ const run = s => { const a = s.a; s.a = 0; if (a) s.f(...a); };
 
 export function debounced(fn, ms, key = '') {
   if (typeof __DEV__ === 'undefined' || __DEV__) {
-    // A state slot per key, only because `state` notices one being claimed twice in a render.
-    try { state({}, 'debounced ' + key); }
+    if (!_current) throw new Error('debounced: called outside a component render');
+    // A state slot per key, only because `state` notices one being claimed twice in a render. (A symbol, so no user key can match.)
+    try { state({}, Symbol.for('kyvo.debounced.' + key)); }
     catch (e) { throw new Error(`debounced: used twice with the key "${key}" in one component, so the second would take over the first; give each its own key`); }
   }
   const m = ref(() => ({}), K);

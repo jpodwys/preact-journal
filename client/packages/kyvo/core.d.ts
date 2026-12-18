@@ -59,14 +59,14 @@ export function state<T extends object>(init: T, key?: string | symbol): Store<T
 export function effect(fn: () => void | (() => void), deps?: readonly unknown[]): void;
 
 /**
- * Per-instance storage that never renders: the same object on every render, made by `init` the first time. Give it a
- * type argument: `ref<{ el?: HTMLElement }>(() => ({}))`. Like `state`, an extra slot needs a key.
+ * Per-instance storage that never renders: the same object on every render, made by `init` the first time. It must be an
+ * object. Give it a type argument: `ref<{ el?: HTMLElement }>(() => ({}))`. One unkeyed slot per component; extra slots need a key.
  */
 export function ref<T extends object>(init: () => T, key?: string | symbol): T;
 export function ref<T extends object>(init: T, key?: string | symbol): T;
 
-/** @internal The instance being rendered, for helpers' dev checks. Not for app code. */
-export const current: any;
+/** @internal The component being rendered, for helpers' dev checks. Not for app code. */
+export const _current: any;
 
 export function h(
   type: string | ((props: any) => Result),
