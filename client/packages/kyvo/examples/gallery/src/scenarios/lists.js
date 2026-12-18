@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 const PLANETS = [
   { id: 'me', name: 'Mercury', moons: 0 },
   { id: 've', name: 'Venus', moons: 0 },

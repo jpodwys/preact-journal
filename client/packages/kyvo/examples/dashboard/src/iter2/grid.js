@@ -1,6 +1,5 @@
 // A fixed-row-height virtual list. Only the rows in (and just beyond) the viewport are rendered;
 // everything else is a spacer. `renderRow(id, y)` returns one keyed vnode per visible item.
-import { h } from '../../../../core.js';
 
 export const Grid = ({ ids, rowH, height, overscan = 6, renderRow }, ctx) => {
   const s = ctx.state({ top: 0 });

@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 export default function TextInput(props, ctx) {
   const s = ctx.state({ name: '' });
 

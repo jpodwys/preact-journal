@@ -1,7 +1,7 @@
 // Specs drive the real App with real events, following the TodoMVC app specification.
 const { expect } = window.chai;
 import './seed.js';
-import { h, render } from 'kyvo/core';
+import { render } from 'kyvo/core';
 import { App } from '../src/app.js';
 import { app, load, filterFromHash } from '../src/store.js';
 

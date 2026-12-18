@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { classes, Exit } from 'kyvo/helpers';
 import { Button } from './button.js';
 import { Row } from './row.js';

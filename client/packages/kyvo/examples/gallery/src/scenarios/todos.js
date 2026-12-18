@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 
 const todos = store({ items: [{ id: 1, text: 'Water plants' }, { id: 2, text: 'Call Sam' }], next: 3 });
 

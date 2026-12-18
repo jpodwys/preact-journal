@@ -5,7 +5,7 @@ const esbuild = require('esbuild'), path = require('path');
 const [mode] = process.argv.slice(2), prod = process.env.PROD === '1';
 // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
 const common = { ...(prod ? {} : { banner: { js: '"use strict";' } }),
-  bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
+  bundle: true, format: 'iife', loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', inject: [path.join(__dirname, '../jsx.js')],
   define: { __DEV__: prod ? 'false' : 'true' }, ...(prod ? { minify: true } : {}) };
 const job = mode === 'app'
   ? { entryPoints: [path.join(__dirname, 'src/main.js')], outfile: path.join(__dirname, 'dist/app.js') }

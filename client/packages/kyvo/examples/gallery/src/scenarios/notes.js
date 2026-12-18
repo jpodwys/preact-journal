@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 import { debounced } from 'kyvo/helpers';
 
 // `drafts` is what you see. `saved` stands in for a server.

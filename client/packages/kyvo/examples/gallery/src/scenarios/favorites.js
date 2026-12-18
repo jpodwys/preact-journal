@@ -1,4 +1,4 @@
-import { h, store, watch } from 'kyvo/core';
+import { store, watch } from 'kyvo/core';
 
 const BOOKS = ['Dune', 'Emma', 'Kindred', 'Solaris'];
 const KEY = 'gallery:favorites';

@@ -1,6 +1,6 @@
 // ITERATION 1: the ticker board. 40 symbols, every row rendered, one store write per feed message.
 // This is kyvo used exactly as designed, with no tricks at all.
-import { h, render } from '../../../../core.js';
+import { render } from '../../../../core.js';
 import { app, quotes, U, init, connect } from '../shared/data.js';
 import { money, signed, compact, dirClass } from '../shared/fmt.js';
 

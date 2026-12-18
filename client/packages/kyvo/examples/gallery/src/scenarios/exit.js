@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { Exit } from 'kyvo/helpers';
 
 // A dialog is drawn from its props, so it can still be drawn while it leaves, after the state says it is closed.

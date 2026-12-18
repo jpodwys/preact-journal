@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 import { find, rename, remove } from './store.js';
 

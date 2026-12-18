@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { classes, debounced, lazy } from 'kyvo/helpers';
 import { board, prefs, COLUMNS, add } from './store.js';
 import Column from './column.js';

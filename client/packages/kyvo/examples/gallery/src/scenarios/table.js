@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 const FIRST = ['Ada', 'Alan', 'Barbara', 'Donald', 'Grace', 'Margaret'];
 const TEAMS = ['Core', 'Design', 'Docs', 'Web'];
 const PEOPLE = Array.from({ length: 24 }, (_, i) => ({

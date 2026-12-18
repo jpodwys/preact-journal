@@ -1,4 +1,4 @@
-import { h, store, watch } from 'kyvo/core';
+import { store, watch } from 'kyvo/core';
 
 const KEY = 'gallery:preferences';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };

@@ -1,5 +1,4 @@
 const { expect } = window.chai;
-import { h } from '../../../core.js';
 import { App, routes } from '../src/components.js';
 import { nav, match, Routes } from '../src/router.js';
 import { slice, resetAll, shell } from '../src/session.js';

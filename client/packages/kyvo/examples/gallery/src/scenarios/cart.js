@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 
 const PRODUCTS = [{ id: 1, name: 'Tea', price: 4 }, { id: 2, name: 'Mug', price: 9 }];
 const find = id => PRODUCTS.find(p => p.id === id);

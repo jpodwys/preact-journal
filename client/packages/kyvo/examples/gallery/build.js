@@ -20,7 +20,7 @@ const entry = mode === 'test'
 esbuild.build({
   // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
   ...(prod ? {} : { banner: { js: '"use strict";' } }),
-  ...entry, bundle: true, format: 'iife', loader: { '.js': 'jsx', '.module.css': 'local-css' }, jsx: 'transform', jsxFactory: 'h', plugins: [source],
+  ...entry, bundle: true, format: 'iife', loader: { '.js': 'jsx', '.module.css': 'local-css' }, jsx: 'transform', jsxFactory: 'h', inject: [path.join(__dirname, '../jsx.js')], plugins: [source],
   // `kyvo/core` and `kyvo/helpers` are this package's own files, so the shown code reads like an app's.
   alias: { kyvo: path.join(__dirname, '../..') },
   define: { __DEV__: prod ? 'false' : 'true' }, minify: prod, charset: 'utf8'

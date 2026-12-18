@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 
 const tasks = store({ items: ['Design', 'Build', 'Test', 'Ship'] });
 

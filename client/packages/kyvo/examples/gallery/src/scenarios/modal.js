@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 
 const focus = el => { if (el) el.focus(); };

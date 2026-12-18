@@ -1,7 +1,7 @@
 // ITERATION 4: the terminal. Everything from iteration 3 at 25,000 symbols sorted live by a moving
 // column, plus a 100-row pinned table that is not virtualized, a 600-tile heatmap, 12 live charts and a
 // 300-row trade tape. Every knob is an option so the sweeps can push each one until something gives.
-import { h, render } from '../../../../core.js';
+import { render } from '../../../../core.js';
 import { app, U, init, connect, startBook, track } from '../shared/data.js';
 import { Market } from '../iter2/market.js';
 import { StatsBar, Movers, Tape, Book, SectorBars } from '../iter3/panels.js';

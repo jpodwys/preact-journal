@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 function Ticker(props, ctx) {
   const s = ctx.state({ total: 0 });
 

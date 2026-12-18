@@ -1,106 +1,225 @@
 /* In a layer, so that a scenario's own CSS (a CSS Module, unlayered) wins over these element rules. */
 @layer gallery {
-:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --soft: color-mix(in srgb, currentColor 6%, transparent); }
+/* The docs site's look (../../site/site.css), copied rather than linked so the gallery builds on its own. The demos use
+   currentColor, light-dark() and Canvas, so they follow the dark scheme set here without changes. */
+:root {
+  color-scheme: dark; --bg: #13151c; --side: #171a22; --panel: #1b1e28; --pre: #0f1117; --line: #262a36; --fg: #d6dbe5; --muted: #8a93a6;
+  --blue: #7aa2f7; --purple: #bb9af7; --cyan: #7dcfff; --green: #9ece6a; --orange: #ff9e64; --yellow: #e0af68; --pink: #f7768e; --teal: #73daca;
+  --soft: color-mix(in srgb, currentColor 7%, transparent); --raise: #232838; --edge: #343a4d; --head: 3.6rem; --slide: .2s ease;
+}
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+html { background: var(--bg); }
+body { margin: 0; font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+body:has(.nav-open) { overflow: hidden; }
+::selection { background: rgb(122 162 247 / .3); }
 [hidden] { display: none !important; }
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
-nav { border-right: 1px solid var(--line); padding: 16px 12px; position: sticky; top: 0; height: 100vh; overflow: auto; }
-nav h2 { margin: 0 8px 12px; font-size: 16px; }
-nav { counter-reset: s; }
-nav h3 { margin: 14px 8px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; }
-nav ul { margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; counter-increment: s; }
-nav a::before { content: counter(s) ". "; opacity: .5; }
-nav a small { display: block; opacity: .6; font-size: 12px; padding-left: 22px; }
-nav a:hover, nav a[aria-current] { background: var(--soft); }
-nav a[aria-current] { font-weight: 600; }
-main { padding: 24px 32px; min-width: 0; }
-article > p { max-width: 75ch; }
-h1 { margin-top: 0; }
-.tip { opacity: .75; font-size: 14px; }
-.footgun { border-left: 3px solid #d97706; padding: 6px 12px; background: var(--soft); }
-[role=tablist] { display: flex; gap: 4px; margin-top: 20px; }
-[role=tab] { border-radius: 6px 6px 0 0; border-bottom: 0; }
-[role=tab][aria-selected=true] { background: var(--soft); font-weight: 600; }
-.demo, .code { margin: 0; border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 16px; }
+a { color: var(--blue); text-decoration: none; }
+
+.layout > header { position: fixed; inset: 0 0 auto 0; height: var(--head); z-index: 20; display: flex; align-items: center; gap: 1.2rem; padding: 0 1.5rem; background: rgb(19 21 28 / .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.layout > header::after { content: ""; position: absolute; inset: auto 0 -1px 0; height: 1px; background: linear-gradient(90deg, var(--purple), var(--blue) 40%, var(--teal) 70%, transparent); }
+.brand { font-weight: 800; font-size: 1.45rem; letter-spacing: -.02em; background: linear-gradient(90deg, var(--purple), var(--blue), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+header .tag { color: var(--muted); font-size: .9rem; }
+header .here { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .95rem; }
+header .docs { margin-left: auto; flex: none; color: var(--muted); font-size: .92rem; font-weight: 600; }
+header .docs:hover, header .github:hover { color: #fff; }
+header .github { display: flex; padding: .4rem; border-radius: 6px; color: var(--muted); transition: color .15s, background .15s; }
+header .github:hover { background: rgb(255 255 255 / .06); }
+
+.layout > aside { position: fixed; inset: var(--head) auto 0 0; width: 20rem; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--side); z-index: 10; }
+nav section:nth-of-type(8n+1) h3 { color: var(--purple); } nav section:nth-of-type(8n+2) h3 { color: var(--blue); }
+nav section:nth-of-type(8n+3) h3 { color: var(--cyan); } nav section:nth-of-type(8n+4) h3 { color: var(--teal); }
+nav section:nth-of-type(8n+5) h3 { color: var(--green); } nav section:nth-of-type(8n+6) h3 { color: var(--yellow); }
+nav section:nth-of-type(8n+7) h3 { color: var(--orange); } nav section:nth-of-type(8n+8) h3 { color: var(--pink); }
+nav summary { list-style: none; cursor: pointer; display: flex; align-items: center; padding: 0 1.2rem 0 1.5rem; }
+nav summary::-webkit-details-marker { display: none; }
+nav summary::after { content: '›'; color: var(--muted); font-size: 1.1rem; }
+nav details[open] > summary::after { transform: rotate(90deg); }
+/* The items slide open and shut with the arrow's timing, as on the docs site. Only once `ready` is set (after the first
+   frame), so groups that start open do not animate. */
+.layout > aside { --toggle: .15s ease; interpolate-size: allow-keywords; }
+nav details::details-content { height: 0; overflow: clip; }
+nav details[open]::details-content { height: auto; }
+aside.ready summary::after { transition: transform var(--toggle); }
+aside.ready details::details-content { transition: height var(--toggle), content-visibility var(--toggle) allow-discrete; }
+nav h3 { flex: 1; margin: .55rem 0; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; }
+nav ul { margin: 0; padding: 0 0 .5rem; list-style: none; }
+nav a { display: block; padding: .3rem 1rem .3rem 2rem; color: #b9c0ce; border-left: 3px solid transparent; font-size: .93rem; line-height: 1.4; }
+nav a small { display: block; color: var(--muted); font-size: .78rem; }
+nav a:hover { color: #fff; background: rgb(255 255 255 / .03); }
+nav a[aria-current] { color: #fff; font-weight: 600; border-left-color: var(--blue); background: linear-gradient(90deg, rgb(122 162 247 / .16), transparent); }
+
+.menu { display: none; background: none; border: 0; margin: 0 0 0 -.5rem; padding: .5rem; cursor: pointer; color: var(--fg); }
+.menu span, .menu span::before, .menu span::after { display: block; width: 1.2rem; height: 2px; border-radius: 1px; background: currentColor; position: relative; transition: transform var(--slide), opacity var(--slide); }
+.menu span::before, .menu span::after { content: ""; position: absolute; left: 0; }
+.menu span::before { top: -6px; } .menu span::after { top: 6px; }
+.scrim { display: none; }
+/* The list scrolls; the pager under it stays put. */
+.layout > aside > nav { flex: 1; min-height: 0; overflow-y: auto; padding: 1.2rem 0 1rem; }
+.side-pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--side); }
+.side-pager a { padding: .35rem .7rem; font-size: .9rem; }
+.side-pager a:hover { border-color: var(--blue); }
+.side-pager .count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+.page { padding: var(--head) 0 0 20rem; }
+.page > main { max-width: 1500px; margin: 0 auto; padding: 2rem 2.5rem 1rem; min-width: 0; }
+/* The notes are a centered column of left-aligned text, above the wider demo and code. */
+.read { max-width: 75ch; margin: 0 auto; }
+article .read > h1 { margin: .5rem 0 1rem; font-size: 2.3rem; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; color: #f1f3f8; }
+article .read > h1::after { content: ""; display: block; width: 3.5rem; height: 4px; margin-top: .7rem; border-radius: 2px; background: linear-gradient(90deg, var(--purple), var(--blue), var(--teal)); }
+body .read > p strong { color: #eef1f6; }
+.tip, .footgun { margin: 1.1rem 0; padding: .7rem 1.1rem; border-left: 3px solid var(--teal); border-radius: 0 6px 6px 0; background: rgb(115 218 202 / .07); color: #bfe9e2; font-size: .95rem; }
+.footgun { border-left-color: var(--orange); background: rgb(255 158 100 / .08); color: #f1d3bf; }
+.tip strong { color: var(--teal); } .footgun strong { color: var(--orange); }
+
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; }
+.pager a, .side-pager a { display: inline-block; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-weight: 600; }
+.pager a:hover { border-color: var(--blue); }
+/* With the sidebar in view its pager is enough; the one under the notes is for phones. */
+@media (min-width: 720px) { .pager { display: none; } }
+.arrow { color: var(--muted); }
+
+/* The bottom bar: Read, Demo and Code. Only below 1200px, where the panes take turns. */
+[role=tablist] { display: none; }
+[role=tab] { flex: 1; margin: 0; background: transparent; padding: .7rem .5rem; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; }
+[role=tab][aria-selected=true] { color: #fff; box-shadow: inset 0 2px 0 var(--blue); background: linear-gradient(180deg, rgb(122 162 247 / .12), transparent); }
+.demo, .code { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--panel); }
 .panes > section { min-width: 0; }
 
-/* One panel at a time, chosen by the tabs... */
-@media (max-width: 1199px) {
-  article { max-width: 860px; }
-  .away { display: none; }
-}
-/* ...or, with room for both, side by side. The demo stays in view while you read down the code. */
+/* ...with room for all three, the notes sit on top and the demo and the code side by side, both cards as tall as the taller
+   one. The page scrolls; the demo itself (.stage) stays in view beside the code, and so does the file picker. */
 @media (min-width: 1200px) {
-  [role=tablist] { display: none; }
-  .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: start; margin-top: 20px; }
-  .demo, .code { border-radius: 8px; }
-  .demo { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: stretch; margin-top: 20px; }
+  /* A demo taller than the screen scrolls inside the stage rather than being cut off. */
+  .stage { position: sticky; top: calc(var(--head) + 16px); max-height: calc(100dvh - var(--head) - 32px); overflow: auto; }
+  .code .files { position: sticky; top: var(--head); z-index: 1; margin: -16px -16px 12px; padding: 16px 16px 0; background: var(--pre); }
 }
-.code { background: var(--soft); }
+/* Below that, one screen: the page is exactly the viewport tall and does not scroll. Read, Demo or Code fills it, `main` is
+   the only thing that scrolls (both ways, for code), and the bar at the foot, in thumb reach, chooses the pane. */
+@media (max-width: 1199px) {
+  .layout { height: 100dvh; overflow: hidden; }
+  .page { display: flex; flex-direction: column; height: 100dvh; }
+  .page > main { flex: 1; min-height: 0; width: 100%; max-width: 900px; overflow: auto; overscroll-behavior: contain; }
+  [role=tablist] { display: flex; flex: none; border-top: 1px solid var(--line); background: var(--side); padding-bottom: env(safe-area-inset-bottom); }
+  .away { display: none; }
+  .read:not(.away), .panes > :not(.away) { animation: pane-in .18s ease-out; }
+  .code { overflow: visible; }
+  .code pre { overflow: visible; width: max-content; min-width: 100%; }
+  .files { position: sticky; left: 0; }
+  .pager { margin-bottom: .5rem; }
+}
+@keyframes pane-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .read, .panes > * { animation: none !important; } }
+.demo::before { content: "Demo"; display: block; margin-bottom: 12px; font: 600 .68rem/1 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; color: #8690b3; }
+.code { background: var(--pre); box-shadow: inset 3px 0 0 var(--purple); }
 .files { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
-pre { margin: 0; overflow: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; }
+pre { margin: 0; overflow: auto; font: 13px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; color: #c0caf5; }
 
-/* Code colours: light, then dark. */
-:root { --comment: #22803a; --string: #a3470d; --keyword: #a626a4; --literal: #986801; --call: #2f5fd0; --tag: #c0362c; --attr: #8a5a00; }
-@media (prefers-color-scheme: dark) {
-  :root { --comment: #7bbf6a; --string: #ce9178; --keyword: #c678dd; --literal: #d19a66; --call: #61afef; --tag: #e06c75; --attr: #e5c07b; }
+.tok-comment { color: #5c6687; font-style: italic; }
+.tok-string { color: var(--green); }
+.tok-keyword { color: var(--purple); }
+.tok-literal { color: var(--orange); }
+.tok-call { color: var(--blue); }
+.tok-tag { color: var(--pink); }
+.tok-attr { color: var(--yellow); }
+
+/* Below 720px the sidebar is a drawer that slides in over the page, opened by the header's button. */
+@media (max-width: 719px) {
+  .layout > header { padding: 0 1rem; gap: .8rem; }
+  header .tag { display: none; }
+  header .here { display: block; }
+  .menu { display: block; }
+  .layout > aside { width: min(20rem, 85vw); transform: translateX(-100%); visibility: hidden; transition: transform var(--slide), visibility var(--slide); z-index: 30; }
+  .scrim { display: block; position: fixed; inset: var(--head) 0 0 0; background: rgb(0 0 0 / .55); opacity: 0; pointer-events: none; transition: opacity var(--slide); z-index: 25; }
+  .nav-open > aside { transform: none; visibility: visible; box-shadow: 8px 0 24px rgb(0 0 0 / .4); }
+  .nav-open .scrim { opacity: 1; pointer-events: auto; }
+  .nav-open .menu span { background: transparent; }
+  .nav-open .menu span::before { transform: translateY(6px) rotate(45deg); }
+  .nav-open .menu span::after { transform: translateY(-6px) rotate(-45deg); }
+  .page { padding-left: 0; }
+  .page > main { padding: 1.2rem 1rem .5rem; }
+  article .read > h1 { font-size: 1.8rem; }
+  nav a small { display: none; }
+  .demo, .code { padding: 12px; }
+  .pager { flex-wrap: wrap; }
+  .pager .arrow { display: none; }
+  .pager > span:last-child { margin-left: auto; text-align: right; }
 }
-.tok-comment { color: var(--comment); font-style: italic; }
-.tok-string { color: var(--string); }
-.tok-keyword { color: var(--keyword); }
-.tok-literal { color: var(--literal); }
-.tok-call { color: var(--call); }
-.tok-tag { color: var(--tag); }
-.tok-attr { color: var(--attr); }
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0s; } .layout > aside { --toggle: 0s; } }
 button, input, select, textarea { font: inherit; }
-button { margin: 0 6px 6px 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
-button[aria-pressed=true] { background: var(--soft); font-weight: 600; }
+input:not([type=checkbox]):not([type=radio]), select, textarea { padding: 5px 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--bg); color: inherit; transition: border-color .15s; }
+input:not([type=checkbox]):not([type=radio]):hover, select:hover, textarea:hover { border-color: #4a5270; }
+::placeholder { color: #7f89a3; opacity: 1; }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--blue); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+button { margin: 0 6px 6px 0; padding: 5px 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--raise); color: inherit; cursor: pointer; transition: background .15s, border-color .15s; }
+button:hover:not(:disabled) { background: #2c3347; border-color: #4a5270; }
+button:active:not(:disabled) { background: #343c54; }
+button:disabled { opacity: .55; cursor: default; }
+button[aria-pressed=true] { background: rgb(122 162 247 / .18); border-color: var(--blue); color: #fff; font-weight: 600; }
+/* A form's submit button is its main action. */
+.demo form button:not([type=button]) { background: var(--blue); border-color: var(--blue); color: #10131c; font-weight: 600; }
+.demo form button:not([type=button]):hover:not(:disabled) { background: #9bb8fa; border-color: #9bb8fa; }
+/* Plain lists in a demo are rows. Lists with a class are styled by their own demo. */
+.demo ul:not([class]) { list-style: none; margin: 8px 0; padding: 0; }
+.demo ul:not([class]) > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 8px; background: rgb(255 255 255 / .025); }
+.demo ul:not([class]) > li > button { margin: 0; }
+.demo ul:not([class]) > li:has(> button:only-child) { padding: 0; border: 0; background: none; }
+.demo ul:not([class]) > li > .title { flex: 1; }
+.demo ul:not([class]) ul:not([class]) > li { border: 0; padding: 2px 4px; background: none; }
+.demo h3 { margin: 0 0 8px; font-size: 1.05rem; color: #f1f3f8; }
+.demo a { color: var(--blue); }
+.demo p { margin: .6em 0; }
+.stage > :first-child, .stage > :first-child > :first-child { margin-top: 0; }
+.stage > :last-child, .stage > :last-child > :last-child { margin-bottom: 0; }
 .demo label { display: block; margin-bottom: 8px; }
 .demo select, .demo label input:not([type=checkbox]):not([type=radio]) { margin-left: 8px; }
 textarea { width: 100%; min-height: 90px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.card, .modal { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.card, .modal { border: 1px solid var(--edge); border-radius: 8px; padding: 12px; background: rgb(255 255 255 / .025); }
 .card input:not([type=checkbox]) { width: 100%; }
-.modal { border: 1px solid var(--line); border-radius: 8px; padding: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); max-width: 320px; }
+.modal { border: 1px solid var(--edge); border-radius: 8px; padding: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); max-width: 320px; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-th button { border: 0; margin: 0; padding-left: 0; font-weight: 600; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: #aab3c8; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+tbody tr:hover td { background: rgb(255 255 255 / .035); }
+th button { border: 0; margin: 0; padding: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; }
+th button:hover:not(:disabled) { background: none; color: #fff; }
 th:first-child, td:first-child { width: 1%; }
-.error { color: var(--tag); margin-left: 8px; }
+.error { color: #ff8f9f; margin-left: 8px; }
+.done { color: var(--green); }
 .section { margin-bottom: 4px; } .section .body { padding: 4px 12px; }
 .panel { padding-top: 8px; }
 .pixels { display: grid; grid-template-columns: repeat(6, 32px); gap: 3px; margin-bottom: 10px; }
-.pixels button { width: 32px; height: 32px; margin: 0; padding: 0; }
-.pixels button[aria-pressed=true] { background: currentColor; }
+.pixels button { width: 32px; height: 32px; margin: 0; padding: 0; border-color: #3f4663; border-radius: 5px; }
+.pixels button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); }
 .markdown textarea { min-height: 220px; resize: vertical; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.rendered { border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; margin-top: 8px; overflow-wrap: anywhere; }
+.rendered { border: 1px solid var(--edge); border-radius: 6px; padding: 0 12px; margin-top: 8px; overflow-wrap: anywhere; }
 .rendered h1 { font-size: 22px; margin-top: 12px; } .rendered h2 { font-size: 19px; } .rendered h3 { font-size: 16px; }
 .rendered code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--soft); border-radius: 4px; padding: 1px 4px; }
 .rendered pre { background: var(--soft); border-radius: 6px; padding: 8px 12px; }
 .rendered pre code { background: none; padding: 0; }
 .reorder { list-style: none; padding: 0; max-width: 460px; }
-.reorder li { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; cursor: grab; }
+.reorder li { display: flex; gap: 8px; align-items: center; border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; cursor: grab; }
 .reorder .title { width: 70px; } .reorder button { margin: 0; }
-.chart { border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; display: block; }
-.messages { height: 150px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px 8px 8px 28px; }
+.chart { border: 1px solid var(--edge); border-radius: 8px; margin: 8px 0; display: block; background: var(--bg); }
+.chart polyline { stroke: var(--teal); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.messages { height: 150px; overflow: auto; border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; list-style: none; background: var(--bg); margin: 8px 0; }
 .mail { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .inbox { list-style: none; padding: 0; }
 .inbox a { display: block; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; }
 .inbox a[aria-current] { background: var(--soft); }
-.inbox a.read { opacity: .6; }
+.inbox a.read { opacity: .72; }
+.inbox a:hover { background: var(--soft); }
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
-.column { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-height: 140px; }
+.column { border: 1px solid var(--edge); border-radius: 8px; padding: 8px; min-height: 140px; background: rgb(255 255 255 / .02); }
 .column h4 { margin: 0 0 8px; } .column ul { list-style: none; padding: 0; margin: 0; }
-.column li { margin-bottom: 8px; cursor: grab; } .column li button { margin: 6px 4px 0 0; padding: 1px 8px; }
+.column li { margin-bottom: 8px; padding: 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--raise); cursor: grab; } .column li button { margin: 6px 4px 0 0; padding: 1px 8px; }
 .compact .column li { padding: 4px 8px; font-size: 13px; }
 .settings { margin-top: 8px; }
-@media (max-width: 700px) { .layout { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); position: static; height: auto; max-height: 40vh; } main { padding: 16px; } }
 .slider { max-width: 320px; padding: 14px 10px; }
-.slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); cursor: pointer; touch-action: none; }
-.slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
-.exit-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; width: min(320px, 90vw); padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: Canvas; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+.slider-track { position: relative; height: 6px; border-radius: 3px; background: var(--edge); cursor: pointer; touch-action: none; }
+.slider-thumb { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); transform: translate(-50%, -50%); }
+.exit-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; width: min(320px, 90vw); padding: 16px 20px; border: 1px solid #4a5270; border-radius: 10px; background: var(--side); box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
 .exit-dialog h3 { margin-top: 0; }
 .zoom { animation: zoom-in .2s ease-out; }
 .drop { animation: drop-in .35s cubic-bezier(.2, 1.4, .4, 1); }
@@ -111,4 +230,8 @@ th:first-child, td:first-child { width: 1%; }
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -150%); } }
 @keyframes drop-out { to { opacity: 0; transform: translate(-50%, 60vh) rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .exit-dialog, [data-exit] { animation: none !important; } }
+/* On a phone the board scrolls sideways instead of squeezing three columns. */
+@media (max-width: 719px) { .columns { grid-template-columns: repeat(3, minmax(170px, 1fr)); overflow-x: auto; } }
+/* A phone on its side has little height to spare: a slimmer header and bar. */
+@media (max-width: 1199px) and (max-height: 500px) and (orientation: landscape) { :root { --head: 2.8rem; } [role=tab] { padding: .4rem .5rem; } .page > main { padding-top: .8rem; } }
 }

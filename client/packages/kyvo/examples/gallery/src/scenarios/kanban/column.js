@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { COLUMNS, moveTo } from './store.js';
 
 // The card being dragged, shared by all columns.

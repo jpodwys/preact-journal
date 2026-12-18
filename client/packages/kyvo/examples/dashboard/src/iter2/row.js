@@ -1,4 +1,3 @@
-import { h } from '../../../../core.js';
 import { select } from '../shared/data.js';
 import { money, signed, compact, dirClass } from '../shared/fmt.js';
 

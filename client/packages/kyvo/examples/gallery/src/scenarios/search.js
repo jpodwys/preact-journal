@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { debounced } from 'kyvo/helpers';
 
 const PEOPLE = ['Ada Lovelace', 'Alan Turing', 'Barbara Liskov', 'Donald Knuth', 'Grace Hopper', 'Margaret Hamilton'];

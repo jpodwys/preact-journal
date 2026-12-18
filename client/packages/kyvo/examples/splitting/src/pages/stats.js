@@ -1,4 +1,3 @@
-import { h } from '../../../../core.js';
 import { slice } from '../session.js';
 import { notes } from '../slices/notes.js';
 import { STOP } from '../stopwords.js';

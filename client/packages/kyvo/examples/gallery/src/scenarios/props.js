@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 // A component receives what its parent passed as `props`.
 const Greeting = ({ name, times = 1, excited }) => (
   <p>{'Hello, '.repeat(times)}{name}{excited ? '!' : '.'}</p>

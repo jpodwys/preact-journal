@@ -1,15 +1,13 @@
-import { h } from 'kyvo/core';
-
 export default function Settings(props, ctx) {
-  const s = ctx.state({ color: 'teal', density: 'cosy', size: 16, bold: false });
+  const s = ctx.state({ color: 'turquoise', density: 'cosy', size: 16, bold: false });
 
   return (
     <div>
       <label>Color
         <select value={s.color} onchange={e => { s.color = e.target.value; }}>
-          <option value="teal">Teal</option>
-          <option value="crimson">Crimson</option>
-          <option value="indigo">Indigo</option>
+          <option value="turquoise">Turquoise</option>
+          <option value="salmon">Salmon</option>
+          <option value="plum">Plum</option>
         </select>
       </label>
       {['cosy', 'compact'].map(density => (

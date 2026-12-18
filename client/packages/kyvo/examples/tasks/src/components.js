@@ -1,4 +1,3 @@
-import { h } from '../../../core.js';
 import { listen, debounced, Exit } from '../../../helpers.js';
 import { tasks, visible } from './store.js';
 import { api } from './api.js';

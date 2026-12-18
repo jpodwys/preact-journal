@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 // A small part of Markdown, turned into elements rather than an HTML string: typed text can only ever become text.
 
 // `code`, [text](url), **strong** and *emphasis*. Each part stops at its own closing mark, so half-typed

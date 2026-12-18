@@ -1,4 +1,4 @@
-import { h, render } from '../../../core.js';
+import { render } from '../../../core.js';
 import { tasks } from '../src/store.js';
 
 export const settle = async () => {

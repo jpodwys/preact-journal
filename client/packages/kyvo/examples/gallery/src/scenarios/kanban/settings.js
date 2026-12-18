@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { prefs, reset } from './store.js';
 
 export default () => (

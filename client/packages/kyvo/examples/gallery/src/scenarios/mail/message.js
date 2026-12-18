@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { find } from './store.js';
 
 export default function Message(props, ctx) {

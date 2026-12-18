@@ -184,7 +184,7 @@ function page(rel, { base = '/kyvo/', note = '' } = {}) {
   const rels = (prev ? `<link rel="prev" href="${href(prev)}">` : '') + (next ? `<link rel="next" href="${href(next)}">` : '');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title === 'kyvo' ? 'kyvo · All of the UI, none of the ceremony' : esc(title) + ' · kyvo'}</title>
 <link rel="stylesheet" href="${base}site.css?v=${version('site.css')}"><script src="${base}site.js?v=${version('site.js')}" defer></script>${rels}
-<header><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span></button><a class="brand" href="${base}">kyvo</a><span class="tag">all of the UI, none of the ceremony</span><a class="github" href="${REPO}tree/master/${IN_REPO}" aria-label="kyvo on GitHub" title="kyvo on GitHub">${GITHUB}</a></header>
+<header><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span></button><a class="brand" href="${base}">kyvo</a><span class="tag">all of the UI, none of the ceremony</span><a class="gallery" href="${base}gallery/">Gallery</a><a class="github" href="${REPO}tree/master/${IN_REPO}" aria-label="kyvo on GitHub" title="kyvo on GitHub">${GITHUB}</a></header>
 <aside id="nav">${side}${sidePager}</aside><div class="scrim"></div>
 <div class="page"><main>${note ? `<div class="banner">${esc(note)}</div>` : ''}${buttons}</main>${pager}</div></html>`;
 }

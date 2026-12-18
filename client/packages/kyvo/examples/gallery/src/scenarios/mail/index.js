@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 import { mail, visible, openFromAddress, open, step } from './store.js';
 import List from './list.js';

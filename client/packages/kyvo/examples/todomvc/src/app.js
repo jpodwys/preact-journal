@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { classes, listen } from 'kyvo/helpers';
 import { app, activeCount, visibleTodos, filterFromHash } from './store.js';
 import { addTodo, removeTodo, renameTodo, setCompleted, setAllCompleted, clearCompleted } from './actions.js';

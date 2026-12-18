@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 // Whatever is written between a component's tags arrives as props.children.
 const Box = ({ title, children }) => (
   <section class="card">

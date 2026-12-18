@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 export default function Events(props, ctx) {
   const s = ctx.state({ last: 'Nothing yet' });
 

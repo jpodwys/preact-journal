@@ -1,6 +1,6 @@
 // One spec per scenario, so an example cannot quietly stop doing what its page says. Specs drive the real App.
 const { expect } = window.chai;
-import { h, render } from 'kyvo/core';
+import { render } from 'kyvo/core';
 import { App, nav, sync } from '../src/app.js';
 import { scenarios } from '../src/scenarios.js';
 import { slidersRunning } from '../src/scenarios/widget/slider.js';
@@ -23,7 +23,7 @@ describe('gallery', () => {
   const button = (label, scope = demo()) => Array.from(scope.querySelectorAll('button')).find(b => b.textContent === label);
   const click = async (label, scope) => { button(label, scope).click(); await frame(); };
   const type = async (el, value, event = 'input') => { el.value = value; el.dispatchEvent(new Event(event, { bubbles: true })); await frame(); };
-  const go = async id => { history.replaceState(null, '', '#/' + id); sync(); await frame(); };
+  const go = async id => { history.replaceState(null, '', '#/' + id); sync(); nav.tab = 'demo'; await frame(); };
 
   beforeEach(async () => {
     host = document.body.appendChild(document.createElement('div'));
@@ -51,7 +51,8 @@ describe('gallery', () => {
       expect(host.querySelector('.tip')?.textContent, s.id).to.equal(s.tip && 'Tip: ' + s.tip);
       expect(demo().children.length, s.id).to.be.above(0);
       expect(host.querySelector('.code pre').textContent).to.equal(s.files[0].source);
-      expect(s.files[0].source).to.include("from 'kyvo/core'");
+      // The build injects h (examples/jsx.js), so JSX needs no import; only hello, which explains h, shows one.
+      if (s.id !== 'hello') expect(s.files[0].source, s.id).to.not.match(/import \{[^}]*\bh\b/);
       expect(s.files[0].source).to.include('export default');
       expect(host.querySelectorAll('.files button').length, s.id).to.equal(s.files.length > 1 ? s.files.length : 0);
       expect(host.querySelector('nav a[aria-current]').getAttribute('href')).to.equal('#/' + s.id);
@@ -64,11 +65,94 @@ describe('gallery', () => {
     const kinds = kind => Array.from(code.querySelectorAll('.tok-' + kind), el => el.textContent);
     expect(kinds('comment')).to.include('// Read props.step here. A destructured `step` would keep its first value forever.');
     expect(kinds('comment')).to.include('{/* The timer exists exactly as long as the component does. */}');
-    expect(kinds('string')).to.include("'kyvo/core'");
-    expect(kinds('keyword')).to.include.members(['import', 'from', 'const', 'return', 'export', 'default']);
+    expect(kinds('keyword')).to.include.members(['const', 'return', 'export', 'default']);
     expect(kinds('tag')).to.include.members(['<div', '</div', '<Ticker', '/>']);
     expect(kinds('attr')).to.include.members(['class', 'onclick', 'step']);
-    expect(code.textContent).to.equal(scenarios.find(s => s.id === 'stopwatch').files[0].source);
+    // An import line, from the one scenario that has one.
+    await go('hello');
+    const imports = Array.from(host.querySelectorAll('.code code .tok-string'), el => el.textContent);
+    expect(imports).to.include("'kyvo/core'");
+    expect(Array.from(host.querySelectorAll('.code code .tok-keyword'), el => el.textContent)).to.include.members(['import', 'from']);
+    await go('stopwatch');
+    expect(host.querySelector('.code code').textContent).to.equal(scenarios.find(s => s.id === 'stopwatch').files[0].source);
+  });
+
+  it('opens the menu drawer with its button, and closes it with the scrim, Escape or a link', async () => {
+    const layout = () => host.querySelector('.layout');
+    expect(layout().classList.contains('nav-open')).to.equal(false);
+    host.querySelector('.menu').click();
+    await frame();
+    expect(layout().classList.contains('nav-open')).to.equal(true);
+    expect(host.querySelector('.menu').getAttribute('aria-expanded')).to.equal('true');
+    host.querySelector('.scrim').click();
+    await frame();
+    expect(layout().classList.contains('nav-open')).to.equal(false);
+    host.querySelector('.menu').click();
+    await frame();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await frame();
+    expect(layout().classList.contains('nav-open')).to.equal(false);
+    host.querySelector('.menu').click();
+    await frame();
+    await go('props');
+    expect(layout().classList.contains('nav-open')).to.equal(false);
+  });
+
+  it('pages through the scenarios with previous and next, and the arrow keys', async () => {
+    const pager = () => Array.from(host.querySelectorAll('.side-pager a'), a => a.getAttribute('href'));
+    await go(scenarios[0].id);
+    expect(pager()).to.deep.equal(['#/' + scenarios[1].id]);
+    expect(host.querySelector('.side-pager .count').textContent).to.equal('1 / ' + scenarios.length);
+    // The pager under the notes (for phones) links the same pages.
+    expect(Array.from(host.querySelectorAll('.pager a'), a => a.getAttribute('href'))).to.deep.equal(pager());
+    await go(scenarios[1].id);
+    expect(pager()).to.deep.equal(['#/' + scenarios[0].id, '#/' + scenarios[2].id]);
+    await go(scenarios[scenarios.length - 1].id);
+    expect(pager()).to.deep.equal(['#/' + scenarios[scenarios.length - 2].id]);
+    await go(scenarios[1].id);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await until(() => expect(location.hash).to.equal('#/' + scenarios[2].id));
+    await frame();
+    // In a demo, the arrow keys belong to the demo.
+    host.querySelector('.demo').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await frame();
+    expect(location.hash).to.equal('#/' + scenarios[2].id);
+  });
+
+  it('opens the stage of the page it goes to, and keeps stages the reader opened', async () => {
+    const open = stage => Array.from(host.querySelectorAll('nav details')).find(d => d.querySelector('h3').textContent === stage).open;
+    // The previous test's arrow key left a hashchange to arrive; let it land, then start from a known state.
+    await sleep(50);
+    await go('counter');
+    Object.assign(nav, { opened: { State: true } });
+    await frame();
+    expect(open('Basics')).to.equal(false);
+    await go('uploads');
+    expect(open('Building blocks')).to.equal(true);
+    await go('counter');
+    expect(open('Building blocks')).to.equal(true);
+    expect(open('State')).to.equal(true);
+  });
+
+  it('opens each page on Read, and the bar shows one pane at a time', async () => {
+    const hidden = sel => host.querySelector(sel).classList.contains('away');
+    const selected = () => Array.from(host.querySelectorAll('[role=tab][aria-selected=true]'), b => b.textContent);
+    history.replaceState(null, '', '#/props');
+    sync();
+    await frame();
+    expect(selected()).to.deep.equal(['Read']);
+    expect([hidden('.read'), hidden('.demo'), hidden('.source'), hidden('.pager')]).to.deep.equal([false, true, true, false]);
+    await click('Demo', host);
+    expect([hidden('.read'), hidden('.demo'), hidden('.source'), hidden('.pager')]).to.deep.equal([true, false, true, true]);
+    await click('Code', host);
+    expect(selected()).to.deep.equal(['Code']);
+    expect([hidden('.read'), hidden('.demo'), hidden('.source')]).to.deep.equal([true, true, false]);
+    await go('children');
+    expect(host.querySelector('.layout').dataset.tab).to.equal('demo');
+    history.replaceState(null, '', '#/hello');
+    sync();
+    await frame();
+    expect(selected()).to.deep.equal(['Read']);
   });
 
   it('keeps the demo state while the Code tab is open', async () => {
@@ -121,13 +205,13 @@ describe('gallery', () => {
 
   it('settings: every control changes the preview', async () => {
     await go('settings');
-    await type($('select'), 'crimson', 'change');
+    await type($('select'), 'salmon', 'change');
     await type($('input[type=range]'), '24');
     $('input[value=compact]').click();
     $('input[type=checkbox]').click();
     await frame();
     const style = $('.preview').style;
-    expect(style.getPropertyValue('--accent')).to.equal('crimson');
+    expect(style.getPropertyValue('--accent')).to.equal('salmon');
     expect([style.fontSize, style.lineHeight, style.fontWeight]).to.deep.equal(['24px', '1.2', '700']);
   });
 

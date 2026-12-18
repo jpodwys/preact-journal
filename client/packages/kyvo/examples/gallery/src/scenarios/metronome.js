@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 export default function Metronome(props, ctx) {
   const s = ctx.state({ ms: 1000, beats: 0 });
 

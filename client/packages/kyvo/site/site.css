@@ -95,6 +95,9 @@ ul, ol { padding-left:1.4em } li { margin:.25em 0 } li::marker { color:var(--mut
 @media (prefers-reduced-motion: reduce) { :root { --slide: 0s } aside { --toggle: 0s } }
 
 /* The GitHub link, at the header's right. */
+header .gallery { margin-left:auto; color:var(--muted); font-size:.92rem; font-weight:600; transition:color .15s }
+header .gallery:hover { color:#fff }
+header .gallery + .github { margin-left:0 }
 header .github { margin-left:auto; display:flex; padding:.4rem; border-radius:6px; color:var(--muted); transition:color .15s, background .15s }
 header .github:hover { color:#fff; background:rgba(255,255,255,.06) }
 

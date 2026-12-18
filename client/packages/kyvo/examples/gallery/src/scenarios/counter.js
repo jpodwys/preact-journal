@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 export default function Counter(props, ctx) {
   // State that belongs to this component. Assigning to it re-renders the app.
   const s = ctx.state({ count: 0 });

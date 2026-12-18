@@ -1,4 +1,3 @@
-import { h } from '../../../../core.js';
 import { app, quotes, U, select } from '../shared/data.js';
 import { Row } from '../iter2/row.js';
 import { signed } from '../shared/fmt.js';

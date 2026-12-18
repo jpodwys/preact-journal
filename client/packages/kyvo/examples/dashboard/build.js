@@ -10,7 +10,7 @@ function buildApp({ prod = false, outdir } = {}) {
     // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing.
     ...(prod ? {} : { banner: { js: '"use strict";' } }),
     entryPoints: [path.join(__dirname, 'src/main.js')], outfile: path.join(site, 'dist/app.js'), bundle: true, format: 'iife',
-    loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', define: { __DEV__: prod ? 'false' : 'true' }, minify: prod, logLevel: 'error'
+    loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', inject: [path.join(__dirname, '../jsx.js')], define: { __DEV__: prod ? 'false' : 'true' }, minify: prod, logLevel: 'error'
   });
 }
 

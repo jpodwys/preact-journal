@@ -1,5 +1,4 @@
 // The whole market grid: toolbar (debounced filter + sector chips), sortable header, virtual rows.
-import { h } from '../../../../core.js';
 import { debounced } from '../../../../helpers.js';
 import { app, quotes, U, view, sortBy, setFilter, setSector } from '../shared/data.js';
 import { SECTORS } from '../shared/sim.js';

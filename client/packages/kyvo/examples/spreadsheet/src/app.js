@@ -1,5 +1,4 @@
 // The screen: demo buttons, the formula bar, the grid and a status line.
-import { h } from '../../../core.js';
 import { cellName, parseName, isError } from './formula.js';
 import { app, sheet, els, select, commit, setMemo, reset, focusGrid, activeId, cascades } from './state.js';
 import { Grid, editKey } from './grid.js';

@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 import { listen } from 'kyvo/helpers';
 
 const SIZE = 36;

@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { classes } from 'kyvo/helpers';
 import { button, primaryButton, dangerButton } from './uploads.module.css';
 

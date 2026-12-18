@@ -1,4 +1,3 @@
-import { h } from '../../../../core.js';
 import { app, quotes, U, select, marketStats, movers, sectorStats } from '../shared/data.js';
 import { SECTORS } from '../shared/sim.js';
 import { money, signed, compact, dirClass } from '../shared/fmt.js';

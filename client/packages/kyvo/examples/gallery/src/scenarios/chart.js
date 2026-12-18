@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 // Two made-up data sources. Each returns the next value.
 const FEEDS = {
   wave: n => 50 + 40 * Math.sin(n / 4),

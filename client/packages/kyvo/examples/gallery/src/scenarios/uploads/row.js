@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { Button } from './button.js';
 import { classes } from 'kyvo/helpers';
 import { row, selected, name, status, bar, actions, reveal } from './uploads.module.css';

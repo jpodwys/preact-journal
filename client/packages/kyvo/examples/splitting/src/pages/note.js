@@ -1,4 +1,3 @@
-import { h } from '../../../../core.js';
 import { Link } from '../router.js';
 import { findNote, editNote, removeNote } from '../slices/notes.js';
 

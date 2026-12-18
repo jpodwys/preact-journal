@@ -3,7 +3,10 @@
 Thirty-two scenarios in eight stages, from a first component to two small apps, each with an explanation, where useful a warning or a tip, the running demo and the code
 that runs it.
 
-Wide screens (1200px and up) show the demo and the code side by side; narrower ones switch between them with tabs.
+The look follows the docs site (dark, the same palette), copied into `styles.css` rather than linked. Wide screens (1200px and up) show the demo and the
+code side by side under the notes. Below 1200px the page is exactly the viewport tall and does not scroll: a bar at the foot chooses one pane (Read, Demo or Code),
+which fills the screen and is the only thing that scrolls. Below 720px the sidebar is a slide-out menu, as on the docs site. Stages are collapsible groups, and
+previous and next links (and the ← and → keys) page through the scenarios.
 
     node build.js app && open index.html     # PROD=1 for a minified build
     npm run test:gallery                     # from the repo root

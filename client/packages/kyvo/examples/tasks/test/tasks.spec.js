@@ -1,5 +1,4 @@
 const { expect } = window.chai;
-import { h } from '../../../core.js';
 import { App } from '../src/components.js';
 import { tasks } from '../src/store.js';
 import { api } from '../src/api.js';

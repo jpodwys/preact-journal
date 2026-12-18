@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { createSlider } from './slider.js';
 
 // A kyvo component that wraps the library.

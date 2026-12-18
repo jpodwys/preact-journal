@@ -1,6 +1,6 @@
 // ITERATION 3: the dashboard. Everything from iteration 2, plus header stats, a watchlist, top movers,
 // a trade tape, a level-2 order book and sector bars, all fed by the same stream.
-import { h, render } from '../../../../core.js';
+import { render } from '../../../../core.js';
 import { app, init, connect, startBook } from '../shared/data.js';
 import { Market } from '../iter2/market.js';
 import { StatsBar, Watchlist, Movers, Tape, Book, SectorBars } from './panels.js';

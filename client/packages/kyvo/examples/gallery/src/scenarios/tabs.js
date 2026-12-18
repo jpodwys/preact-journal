@@ -1,5 +1,3 @@
-import { h } from 'kyvo/core';
-
 // Panel only holds content. Tabs reads its title.
 const Panel = ({ children }) => <div>{children}</div>;
 

@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { mail } from './store.js';
 
 export default ({ messages }) => (

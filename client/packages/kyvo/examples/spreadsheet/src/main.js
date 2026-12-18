@@ -1,6 +1,6 @@
 // Options come from the URL, e.g. index.html?memo=0&rows=2000  (components=0 draws cells without a component each;
 // the seed needs at least 16 columns).
-import { h, render } from '../../../core.js';
+import { render } from '../../../core.js';
 import { App } from './app.js';
 import * as state from './state.js';
 

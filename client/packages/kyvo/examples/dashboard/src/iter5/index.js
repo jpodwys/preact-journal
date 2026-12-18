@@ -1,7 +1,7 @@
 // ITERATION 5: an app screen, the kind of thing a phone app shows. A header, a virtualized list of tappable 64px rows
 // made of several small components each, swipe-to-archive, and a tab bar. Data changes only once a second: what is
 // measured here is scrolling, tapping and swiping, not a firehose.
-import { h, render } from '../../../../core.js';
+import { render } from '../../../../core.js';
 import { Grid } from '../iter2/grid.js';
 import { app, view, init, openItem, toggleStar, archive, showTab } from './data.js';
 

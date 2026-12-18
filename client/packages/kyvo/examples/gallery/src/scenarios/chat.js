@@ -1,4 +1,4 @@
-import { h, store } from 'kyvo/core';
+import { store } from 'kyvo/core';
 
 // A fake socket. It greets you shortly after connecting and echoes what you send.
 function connect(room, receive) {

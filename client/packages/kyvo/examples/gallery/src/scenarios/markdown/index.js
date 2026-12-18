@@ -1,4 +1,3 @@
-import { h } from 'kyvo/core';
 import { parse } from './parse.js';
 
 const SAMPLE = [

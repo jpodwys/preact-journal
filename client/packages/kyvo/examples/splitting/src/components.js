@@ -1,4 +1,3 @@
-import { h } from '../../../core.js';
 import { lazy } from '../../../helpers.js';
 import { resetAll, shell } from './session.js';
 import { Routes, Link, nav } from './router.js';
