@@ -1,3 +1,4 @@
+import { state, effect } from '../../../core.js';
 import { listen, debounced, Exit } from '../../../helpers.js';
 import { tasks, visible } from './store.js';
 import { api } from './api.js';
@@ -13,10 +14,10 @@ const focusEl = el => { if (el) el.focus(); };
 
 const Badge = ({ done }) => <span class="badge">{done ? 'done' : 'open'}</span>;
 
-function TaskRow({ task, index, last, ids }, ctx) {
-  const s = ctx.state({ draft: null, running: false });   // draft is null unless the title is being edited
+function TaskRow({ task, index, last, ids }) {
+  const s = state({ draft: null, running: false });   // draft is null unless the title is being edited
   const running = s.running && task.secs > 0;
-  ctx.effect(() => {
+  effect(() => {
     if (!running) return;
     const t = setInterval(() => tickTask(task.id), 1000);
     return () => clearInterval(t);
@@ -50,10 +51,10 @@ function TaskRow({ task, index, last, ids }, ctx) {
   );
 }
 
-function AddForm(props, ctx) {
+function AddForm() {
   // Two independent local slots in one component: the default one and a keyed one.
-  const f = ctx.state({ title: '', touched: false });
-  const stats = ctx.state({ added: 0 }, 'stats');
+  const f = state({ title: '', touched: false });
+  const stats = state({ added: 0 }, 'stats');
   const title = f.title.trim();
   const error = !f.touched ? '' : !title ? 'Title required' : title.length > 40 ? 'Too long' : '';
   const submit = e => {
@@ -75,8 +76,8 @@ function AddForm(props, ctx) {
   );
 }
 
-function SearchBox(props, ctx) {
-  const search = debounced(ctx, e => setQuery(e.target.value), 60);
+function SearchBox() {
+  const search = debounced(e => setQuery(e.target.value), 60);
   return <input aria-label="Search" value={tasks.query} oninput={search} />;
 }
 
@@ -89,9 +90,9 @@ const Filters = () => (
 
 // Mounted with key={id}, so a new selection is a new instance: the fetch runs from
 // the effect and its cleanup cancels a stale response. No dependency list.
-function Detail({ id }, ctx) {
-  const s = ctx.state({ notes: null });
-  ctx.effect(() => {
+function Detail({ id }) {
+  const s = state({ notes: null });
+  effect(() => {
     let alive = true;
     api.notes(id).then(n => { if (alive) s.notes = n; });
     return () => { alive = false; };
@@ -100,8 +101,8 @@ function Detail({ id }, ctx) {
 }
 
 // Rendered only while open, so its Escape listener exists exactly while it is open.
-function Confirm({ id }, ctx) {
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') closeModal(); });
+function Confirm({ id }) {
+  listen(document, 'keydown', e => { if (e.key === 'Escape') closeModal(); });
   const task = tasks.items.find(t => t.id === id);
   return (
     <div role="dialog" aria-label="Confirm delete">

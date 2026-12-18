@@ -1,3 +1,4 @@
+import { state, effect, ref } from 'kyvo/core';
 import { classes, listen } from 'kyvo/helpers';
 import { app, activeCount, visibleTodos, filterFromHash } from './store.js';
 import { addTodo, removeTodo, renameTodo, setCompleted, setAllCompleted, clearCompleted } from './actions.js';
@@ -20,22 +21,22 @@ function NewTodo() {
 }
 
 // Whether a row is being edited belongs to that row, so it is local state.
-function TodoItem(props, ctx) {
+function TodoItem(props) {
   const { todo } = props;
-  const s = ctx.state({ editing: false });
+  const s = state({ editing: false }), me = ref(() => ({}));
   // Saving once matters: in some browsers removing a focused input fires `blur`, which would call this a second time (and
   // would save an Escaped edit).
   const save = () => {
     if (!s.editing) return;
     s.editing = false;
-    renameTodo(props.todo.id, ctx.input.value);
+    renameTodo(props.todo.id, me.input.value);
   };
   // Other browsers fire no `blur` then, so an edit still open when the row goes (a filter change) is saved here.
-  ctx.effect(() => save);
+  effect(() => save);
   // Kept after the input is removed, so that `save` can still read what was typed.
   const editField = el => {
     if (!el) return;
-    ctx.input = el;
+    me.input = el;
     el.focus();
   };
   const keydown = e => {
@@ -88,8 +89,8 @@ function Footer() {
   );
 }
 
-export function App(props, ctx) {
-  listen(ctx, window, 'hashchange', () => { app.filter = filterFromHash(); });
+export function App() {
+  listen(window, 'hashchange', () => { app.filter = filterFromHash(); });
   const any = app.todos.length > 0;
   return (
     <section class="todoapp">

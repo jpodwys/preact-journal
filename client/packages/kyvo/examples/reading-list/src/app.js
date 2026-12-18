@@ -1,9 +1,10 @@
+import { state, effect } from './kyvo/core.js';
 import { debounced, Exit } from './kyvo/helpers.js';
 import { app, visibleBooks } from './store.js';
 import { addBook, toggleRead, renameBook, removeBook, undoRemove } from './actions.js';
 
-function AddBook(props, ctx) {
-  const s = ctx.state({ title: '' });
+function AddBook() {
+  const s = state({ title: '' });
   const submit = e => {
     e.preventDefault();
     const title = s.title.trim();
@@ -19,8 +20,8 @@ function AddBook(props, ctx) {
   );
 }
 
-function Book({ book }, ctx) {
-  const s = ctx.state({ editing: false, draft: '' });
+function Book({ book }) {
+  const s = state({ editing: false, draft: '' });
   const edit = () => Object.assign(s, { editing: true, draft: book.title });
   const save = e => {
     e.preventDefault();
@@ -47,13 +48,13 @@ function Book({ book }, ctx) {
   );
 }
 
-function Search(props, ctx) {
-  const setQuery = debounced(ctx, e => { app.query = e.target.value; }, 150);
+function Search() {
+  const setQuery = debounced(e => { app.query = e.target.value; }, 150);
   return <input type="search" placeholder="Filter" oninput={setQuery} />;
 }
 
-function UndoToast({ removed }, ctx) {
-  ctx.effect(() => {
+function UndoToast({ removed }) {
+  effect(() => {
     const t = setTimeout(() => { app.removed = null; }, 5000);
     return () => clearTimeout(t);
   }, [removed]);
