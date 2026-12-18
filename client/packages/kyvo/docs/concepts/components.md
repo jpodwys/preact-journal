@@ -1,9 +1,9 @@
 # Components
 
-A component is a function that takes `props` and `ctx` and returns what to show:
+A component is a function that takes `props` and returns what to show:
 
 ```jsx
-function Avatar(props, ctx) {
+function Avatar(props) {
   return <img class="avatar" src={props.user.photo} alt={props.user.name} />;
 }
 
@@ -36,20 +36,26 @@ everywhere except in code that outlives a render (effects, timers, listeners), w
 const Field = props => <input class="field" ref={props.ref} value={props.value} oninput={props.oninput} />;
 ```
 
-## `ctx`
+## Per-instance values
 
-`ctx` is the component instance: one plain object, the same on every render, discarded when the component is removed.
-It has [`ctx.state`](../reference/core.md#ctxstate) and [`ctx.effect`](../reference/core.md#ctxeffect), and you can
-put your own fields on it. They persist across renders and never cause one:
+A component gets nothing but `props`. What it keeps between renders comes from three functions you import from
+`core.js` and call while the component renders: [`state`](../reference/core.md#stateinit-key) for values that should
+re-render when they change, [`effect`](../reference/core.md#effectfn-deps) for work that starts and stops with the
+component, and [`ref`](../reference/core.md#refinit-key) for everything else. `ref` returns one plain object, the same
+on every render and discarded when the component is removed. Fields on it persist across renders and never cause one:
 
 ```jsx
-function Canvas(props, ctx) {
-  ctx.effect(() => draw(ctx.el, props.points), [props.points]);
-  return <canvas ref={el => { ctx.el = el; }} width="300" height="150" />;
+import { effect, ref } from './kyvo/core.js';
+
+function Canvas(props) {
+  const r = ref(() => /** @type {{ el?: HTMLCanvasElement | null }} */ ({}));
+  effect(() => draw(r.el, props.points), [props.points]);
+  return <canvas ref={el => { r.el = el; }} width="300" height="150" />;
 }
 ```
 
-Avoid the names `state` and `effect`, and names beginning with `_`.
+These calls work only during a component's render: a development build throws if one runs anywhere else. They're plain
+functions, so a helper of your own can call them too. See [Effects](effects.md#hooks-of-your-own).
 
 ## Children
 
@@ -75,8 +81,8 @@ const Steps = props => <ol>{props.children.map(c => c && <li>{c}</li>)}</ol>;
 A function as a child of a component is allowed (a "render prop"):
 
 ```jsx
-const Hover = (props, ctx) => {
-  const s = ctx.state({ on: false });
+const Hover = props => {
+  const s = state({ on: false });
   return (
     <div onmouseenter={() => { s.on = true; }} onmouseleave={() => { s.on = false; }}>
       {props.children[0](s.on)}
@@ -100,7 +106,7 @@ of the time:
 **Start over with a key.** A different `key` replaces the instance, so its state and effects begin again. See
 [Lists and keys](../guides/lists-and-keys.md#resetting-state).
 
-Reusable building blocks (tabs, accordions, menus) keep their UI state in `ctx.state` and report choices through
+Reusable building blocks (tabs, accordions, menus) keep their UI state in `state` and report choices through
 callback props: see the gallery's [tabs and accordion](../../examples/gallery/src/scenarios/tabs.js).
 
 If a component throws while rendering, the rest of the app still renders and the component keeps what it showed

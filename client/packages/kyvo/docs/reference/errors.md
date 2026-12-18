@@ -11,7 +11,7 @@ TypeError: Cannot add property 3, object is not extensible
 TypeError: Cannot assign to read only property 'name' of object '#<Object>'
 ```
 
-**Cause:** an object or array was changed in place after being assigned to a store or `ctx.state` (`app.items.push(x)`,
+**Cause:** an object or array was changed in place after being assigned to a store or `state` (`app.items.push(x)`,
 `app.user.name = 'x'`, `app.items.sort()`). The wording is the browser's. In production, no render follows.
 **Fix:** assign a new value: `app.items = [...app.items, x]`, `app.user = { ...app.user, name }`. The object you
 assigned is frozen too, so a reference you kept to it throws as well.
@@ -24,7 +24,7 @@ render loop: "<key>" was written during render 25 times in a row
 ```
 
 **Cause:** a component writes to a store while rendering, which schedules another render, which writes again. kyvo
-stops after 25 and keeps working. Writes to `ctx.state`, from effects and from handlers never count.
+stops after 25 and keeps working. Writes to `state`, from effects and from handlers never count.
 **Fix:** compute the value instead, or move the write to an action, a handler or a `watch`. To keep local state in step
 with props, [derive it](../concepts/state.md#state-from-props).
 
@@ -35,42 +35,78 @@ watch: called during a render, which adds another listener every time; call it o
 ```
 
 **Cause:** `watch` inside a component body adds a listener on every render, and there's no unsubscribe.
-**Fix:** call it once, at module level. For work tied to a component, use `ctx.effect`.
+**Fix:** call it once, at module level. For work tied to a component, use `effect`.
 
-## ctx.state: slot already used this render
+## called outside a component render
 
 ```
-ctx.state: slot already used this render (a second unkeyed ctx.state(), or the same key twice); pass a key
+state: called outside a component render
+effect: called outside a component render
+ref: called outside a component render
+listen: called outside a component render
+debounced: called outside a component render
 ```
 
-**Cause:** two `ctx.state` calls in one render without a key, or with the same key; the second would get the first's
+**Cause:** `state`, `effect`, `ref`, `listen` or `debounced` was called when no component was rendering: in an event
+handler, a timer, a promise callback, an effect, or at module level. They act on the component being rendered, so they
+only work during its render (in the body, or in a helper or custom hook the body calls). Production has no check, and
+the call fails with an unrelated error.
+**Fix:** call it at the top of the component body. Keep the value in `state` or `ref` and use it from the callback.
+To test a hook or helper on its own, use [`renderHook`](../guides/testing.md#testing-hooks-and-helpers).
+
+## state: slot already used this render
+
+```
+state: slot already used this render (a second unkeyed state(), or the same key twice); pass a key
+```
+
+**Cause:** two `state` calls in one render without a key, or with the same key; the second would get the first's
 state.
-**Fix:** put all fields in one object, or give each extra slot a key: `ctx.state({ ... }, 'stats')`.
+**Fix:** put all fields in one object, or give each extra slot a key: `state({ ... }, 'stats')`.
 
-## ctx.effect: registered after the first render
+## ref: a second unkeyed ref() in one render
 
 ```
-ctx.effect: registered after the first render (a conditional ctx.effect or listen); register unconditionally
+ref: a second unkeyed ref() in one render would share the first one's object; pass a key
 ```
 
-**Cause:** a render called more effects (`ctx.effect`, `listen` or `debounced`) than the first did, usually one inside
-an `if`; or `ctx.effect` was called outside a render. Production ignores the extra effect.
+**Cause:** two `ref` calls in one render without a key; both would get the same object.
+**Fix:** put all the fields in one object, or give each extra ref a key: `ref(() => ({}), 'pending')`.
+
+## ref: init must be, or make, an object
+
+```
+ref: init must be, or make, an object (a primitive or null would not be remembered between renders)
+```
+
+**Cause:** `ref(0)`, `ref(null)` or a function that returns a primitive, `null` or `undefined`. Only an object keeps
+its identity from render to render, so the value could not be remembered. Production remembers nothing.
+**Fix:** pass an object, or a function that makes one: `ref(() => ({ timer: 0 }))`. Fields of it may hold anything.
+
+## effect: registered after the first render
+
+```
+effect: registered after the first render (a conditional effect or listen); register unconditionally
+```
+
+**Cause:** a render called more effects (`effect`, `listen` or `debounced`) than the first did, usually one inside
+an `if`. Production ignores the extra effect.
 **Fix:** call every effect at the top of the body. Put the condition inside the effect, or render a component only
 while the work should run.
 
-## ctx.effect: this render called fewer effects than the first
+## effect: this render called fewer effects than the first
 
 ```
-ctx.effect: this render called fewer effects than the first (a conditional ctx.effect, or an early return before one); call them unconditionally and in the same order
+effect: this render called fewer effects than the first (a conditional effect, or an early return before one); call them unconditionally and in the same order
 ```
 
 **Cause:** an early `return` or a condition skipped an effect, so later effects would get the wrong records.
 **Fix:** move early returns below every effect.
 
-## ctx.effect: the effect at this position isn't the one the first render registered
+## effect: the effect at this position isn't the one the first render registered
 
 ```
-ctx.effect: the effect at this position is not the one the first render registered (a conditional ctx.effect, or two swapped); call them unconditionally and in the same order
+effect: the effect at this position is not the one the first render registered (a conditional effect, or two swapped); call them unconditionally and in the same order
 ```
 
 **Cause:** the count matched, but two effects swapped places, or one conditional effect replaced another. kyvo compares
@@ -143,7 +179,7 @@ debounced: used twice with the key "" in one component, so the second would take
 ```
 
 **Cause:** two `debounced` calls in one render with the same key, or both without one.
-**Fix:** give each its own key: `debounced(ctx, save, 500, 'save')`.
+**Fix:** give each its own key: `debounced(save, 500, 'save')`.
 
 ## Stale prop warning
 

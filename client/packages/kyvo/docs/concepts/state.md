@@ -7,8 +7,8 @@ Assigning a changed value schedules one render of the whole app.
 | You have | Put it in | A write |
 |---|---|---|
 | Data several components read (the user, the items) | a [store](#stores) you import | renders |
-| Data one component owns (an open flag, a draft) | [`ctx.state`](#local-state) | renders |
-| A value one component keeps but doesn't show (a timer id, an element) | a field on `ctx` (`ctx.timer = id`) | does nothing |
+| Data one component owns (an open flag, a draft) | [`state`](#local-state) | renders |
+| A value one component keeps but doesn't show (a timer id, an element) | a [`ref`](#values-that-dont-render) (`r.timer = id`) | does nothing |
 | A value computed from other state (a filtered list, a count) | a [function](#derived-data), called during render | n/a |
 | Work that must follow every change to a value (saving) | [`watch`](#watching-writes) | n/a |
 | Logic that changes state (fetching, validating) | an [action](#actions): a plain function | n/a |
@@ -78,8 +78,10 @@ Each changed key is a separate write, but they share one render.
 ## Local state
 
 ```jsx
-function Disclosure(props, ctx) {
-  const s = ctx.state({ open: false });
+import { state } from './kyvo/core.js';
+
+function Disclosure(props) {
+  const s = state({ open: false });
   return (
     <section>
       <button aria-expanded={String(s.open)} onclick={() => { s.open = !s.open; }}>{props.title}</button>
@@ -89,13 +91,33 @@ function Disclosure(props, ctx) {
 }
 ```
 
-`ctx.state(init)` returns a store owned by this component instance, with the same rules as `store`. It's created on
-the first render and returned on every later one (`init` is used once), and it goes away with the component.
+`state(init)` returns a store owned by this component instance, with the same rules as `store`. It's created on
+the first render and returned on every later one (`init` is used once), and it goes away with the component. Like every
+hook-style call in kyvo it works only while a component renders: a development build throws if you call it anywhere
+else.
 
-- **Put all of a component's fields in one object.** A second slot needs a key: `ctx.state({...}, 'name')`.
-- **Pass a function when the initial value is expensive:** `ctx.state(() => ({ rows: parse(props.csv) }))` runs once.
-- A value the component keeps but doesn't show (a timer id, an element) can be a plain field on `ctx`; writing it never
-  renders.
+- **Put all of a component's fields in one object.** A second slot needs a key: `state({...}, 'name')`.
+- **Pass a function when the initial value is expensive:** `state(() => ({ rows: parse(props.csv) }))` runs once.
+- Conditional `state` is fine as long as each call has its own key; slots are found by key, not by call order.
+
+### Values that don't render
+
+A value the component keeps but doesn't show (a timer id, an element) goes in a [`ref`](../reference/core.md#refinit-key).
+It returns one plain object, the same on every render, and writing to it never renders:
+
+```jsx
+import { ref } from './kyvo/core.js';
+
+function Pinger(props) {
+  const r = ref(() => /** @type {{ timer?: number }} */ ({}));
+  const start = () => { r.timer = setInterval(props.onPing, 1000); };
+  const stop = () => clearInterval(r.timer);
+  return <p><button onclick={start}>Start</button> <button onclick={stop}>Stop</button></p>;
+}
+```
+
+It isn't React's `useRef`: you get the object itself, not `{ current }`, and any `ref` can hold fields. One unkeyed
+`ref` per component; a second needs a key.
 
 ### State from props
 
@@ -103,8 +125,8 @@ Local state that starts from a prop and resets when the prop changes (a draft of
 body:
 
 ```jsx
-function Editor(props, ctx) {
-  const s = ctx.state({ id: undefined, text: '' });
+function Editor(props) {
+  const s = state({ id: undefined, text: '' });
   if (s.id !== props.item.id) Object.assign(s, { id: props.item.id, text: props.item.text });
 
   return <textarea value={s.text} oninput={e => { s.text = e.currentTarget.value; }} />;
@@ -199,5 +221,5 @@ const errors = () => validate(s);
 
 Examples: the gallery's [shared cart](../../examples/gallery/src/scenarios/cart.js) and
 [saved preferences](../../examples/gallery/src/scenarios/preferences.js). Reference: [`store`](../reference/core.md#store) ·
-[`ctx.state`](../reference/core.md#ctxstate) · [`watch`](../reference/core.md#watch). Stores that load with a route:
+[`state`](../reference/core.md#stateinit-key) · [`ref`](../reference/core.md#refinit-key) · [`watch`](../reference/core.md#watch). Stores that load with a route:
 [Code splitting](../guides/code-splitting.md#lazy-state).

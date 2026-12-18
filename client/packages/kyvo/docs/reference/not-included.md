@@ -16,7 +16,7 @@ someone would notice its absence on a realistic screen.
 | Server rendering and hydration | None. kyvo renders in the browser. |
 | Synthetic events | The browser's own events. |
 | `className` and `htmlFor` aliases | Write `class` and `for`. |
-| Object refs (`createRef`, `useRef`) | Callback refs; keep the element on `ctx`. |
+| Object refs (`createRef`, `useRef`) | Callback refs; keep the element in a [`ref`](core.md#refinit-key) object. |
 | `dangerouslySetInnerHTML` | Set `innerHTML` yourself in a ref, for HTML you trust. |
 | An unsubscribe for `watch` | Call `watch` once per store, at module level. |
 | An exported `update()` to force a render | Write to a store, or call `render()`. |

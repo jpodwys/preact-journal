@@ -5,8 +5,8 @@
 Keep the value in state and render it back:
 
 ```jsx
-function NameField(props, ctx) {
-  const s = ctx.state({ name: '' });
+function NameField(props) {
+  const s = state({ name: '' });
   return <input value={s.name} oninput={e => { s.name = e.currentTarget.value; }} />;
 }
 ```
@@ -60,8 +60,8 @@ Handle `onsubmit` on the form and call `e.preventDefault()`. A `<button>` inside
 does Enter in a text field.
 
 ```jsx
-function Signup(props, ctx) {
-  const s = ctx.state({ email: '', busy: false, error: null });
+function Signup(props) {
+  const s = state({ email: '', busy: false, error: null });
   const errors = () => (/.+@.+/.test(s.email) ? [] : ['Enter an email address']);
 
   const submit = async e => {
@@ -92,19 +92,20 @@ For a field that appears to edit something and goes away again, save on Enter an
 Browsers disagree about removing a focused input: some fire `blur` as kyvo removes it and others don't. Handle both.
 
 ```jsx
-function Title(props, ctx) {
-  const s = ctx.state({ editing: false });
+function Title(props) {
+  const s = state({ editing: false });
+  const r = ref(() => ({}));
   // Does nothing the second time, or after Escape.
   const save = () => {
     if (!s.editing) return;
     s.editing = false;
-    props.onSave(ctx.input.value);
+    props.onSave(r.input.value);
   };
   // Saves an edit still open when the component is removed, where no blur arrives.
-  ctx.effect(() => save);
+  effect(() => save);
   const edit = el => {
     if (!el) return;
-    ctx.input = el;
+    r.input = el;
     el.focus();
   };
   const keydown = e => {
@@ -126,7 +127,7 @@ The [TodoMVC example](../../examples/todomvc/src/app.js) does this for each row.
 To wait until the user pauses, wrap the handler with [`debounced`](../reference/helpers.md#debounced):
 
 ```jsx
-const search = debounced(ctx, e => { app.query = e.target.value; }, 200);
+const search = debounced(e => { app.query = e.target.value; }, 200);
 <input type="search" oninput={search} />
 ```
 
@@ -139,8 +140,8 @@ immediately. That makes it safe for saving drafts. Give each item its own key so
 save replace another's:
 
 ```jsx
-function NoteEditor({ note }, ctx) {
-  const save = debounced(ctx, (id, text) => saveNote(id, text), 500, String(note.id));
+function NoteEditor({ note }) {
+  const save = debounced((id, text) => saveNote(id, text), 500, String(note.id));
   return <textarea value={note.text} oninput={e => save(note.id, e.currentTarget.value)} />;
 }
 ```
@@ -151,11 +152,11 @@ A `contenteditable` element holds text the user is changing, so kyvo should rend
 when *you* change it, not on every keystroke:
 
 ```jsx
-function Entry({ entry }, ctx) {
-  const s = ctx.state({ id: undefined, text: '' });
+function Entry({ entry }) {
+  const s = state({ id: undefined, text: '' });
   // seed when the entry changes
   if (s.id !== entry.id) Object.assign(s, { id: entry.id, text: entry.text });
-  const save = debounced(ctx, (id, text) => updateEntry(id, text), 500, String(entry.id));
+  const save = debounced((id, text) => updateEntry(id, text), 500, String(entry.id));
 
   return (
     <div key={entry.id} contenteditable="true" oninput={e => save(entry.id, e.currentTarget.innerText)}>

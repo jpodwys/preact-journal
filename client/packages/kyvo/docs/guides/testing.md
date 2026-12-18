@@ -65,6 +65,42 @@ it('counts clicks', async () => {
 - **Let the last frame drain** in `afterEach` (the harness above does): a render scheduled at the end of a test would
   otherwise run during the next one.
 
+## Testing hooks and helpers
+
+`state`, `effect`, `ref` and the helpers built on them (`listen`, `debounced`) only work during a component's render,
+so a custom hook or helper would otherwise need a component written around it. `renderHook` from `kyvo/testing` is that
+component: it runs your function as the body of a throwaway component.
+
+```js
+import { renderHook } from 'kyvo/testing';
+import { debounced } from './kyvo/helpers.js';
+
+it('saves the latest call after the pause', () => {
+  const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const saved = [];
+  const hook = renderHook(props => debounced(text => saved.push([props.id, text]), 100), { id: 1 });
+
+  hook.result('a');
+  hook.result('ab');
+  clock.tick(100);
+  expect(saved).to.eql([[1, 'ab']]);
+
+  hook.unmount();   // cleanups run
+  clock.restore();
+});
+```
+
+`renderHook(fn, props?)` returns `{ result, rerender(props?), unmount() }`. `result` is what `fn` returned on the latest
+render, `rerender(props?)` renders again in the same instance (with no argument, the props it started with), and
+`unmount()` runs the cleanups.
+
+- **Several hooks may be live at once.** They share one throwaway tree, so a render of one is a render of all, as it is
+  for components in an app.
+- **Don't also `render()` an app in the same test.** kyvo has one root, so the app would replace the hooks' tree (or
+  the other way round). Mount components with the harness above in one test, and hooks with `renderHook` in another.
+- **Anything still mounted when a test ends is unmounted,** so a failing test can't leak a listener.
+- Nothing in app code imports `kyvo/testing`, so it is never bundled.
+
 ## Fake timers
 
 With sinon, fake only the timers your code uses and **leave `requestAnimationFrame` real**, or kyvo's render never runs:

@@ -1,5 +1,7 @@
 # Ideas from Preact 11's diff for kyvo's vdom
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 Status: **ideas 1, 2, 4a, 5 and 7 are applied to `core.js`. Idea 3 (lazy matching) was applied, measured, and then removed** (see its section) (24 new tests in `test/renderer.spec.js`; 145 tests pass in dev, 134 in the
 prod and mangled builds, where 11 dev-only tests are skipped by design). **Not applied:** idea 4b (longest increasing subsequence,
 +149 B, only for reorder-heavy lists) and idea 6 (rejected). Resulting size after the lazy matching was removed: `core.js` 1,580 B brotli (core + helpers 1,713 B) by `node test/size.js`. Every number below was measured on a copy of

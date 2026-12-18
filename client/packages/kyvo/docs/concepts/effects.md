@@ -3,10 +3,13 @@
 Displaying state needs no effects: every render re-runs every component. Effects are for **work that lives alongside a
 component**: a timer, a socket, a subscription, a fetch, a listener on `window`, another library's widget. Such work has
 to start when the component appears, stop when it goes, and sometimes restart when a value changes.
-[`ctx.effect`](../reference/core.md#ctxeffect) is how you say that.
+[`effect`](../reference/core.md#effectfn-deps) is how you say that. Import it from `core.js` and call it while a
+component renders.
 
 ```jsx
-ctx.effect(() => {
+import { effect } from './kyvo/core.js';
+
+effect(() => {
   // start
   const t = setInterval(() => props.onTick(), 1000);
   // stop
@@ -20,7 +23,7 @@ ctx.effect(() => {
 component is removed.
 
 ```jsx
-ctx.effect(() => {
+effect(() => {
   const socket = connect();
   socket.onmessage = m => props.onMessage(m);
   return () => socket.close();
@@ -31,7 +34,7 @@ ctx.effect(() => {
 (compared with `Object.is`). The previous run's cleanup runs first.
 
 ```jsx
-ctx.effect(() => {
+effect(() => {
   const socket = connect(props.roomId);
   socket.onmessage = m => props.onMessage(m);
   return () => socket.close();
@@ -64,8 +67,8 @@ This is the one place the rule is explained; other pages link here. An effect's 
 that ran it. `props.x` and store reads are live; a destructured prop or a local variable is that render's value:
 
 ```jsx
-function Room({ roomId, onMessage }, ctx) {
-  ctx.effect(() => {
+function Room({ roomId, onMessage }) {
+  effect(() => {
     // fine: roomId is in the list, so a change re-runs this
     const socket = connect(roomId);
     // STALE: the first render's onMessage, forever
@@ -85,15 +88,15 @@ checked, so the rule still applies to them.
 
 ## Effect order
 
-kyvo tells a component's effects apart by the order in which they're called, like React's hooks. Call them at the top
+kyvo tells a component's effects apart by the order in which they're called, the way React's hooks are matched. Call them at the top
 level of the component, in the same order every render: never inside an `if`, a loop, or after an early return.
 
 ```jsx
-function Panel(props, ctx) {
+function Panel(props) {
   // 1
-  ctx.effect(() => { ... });
-  // 2 (listen and debounced are built on ctx.effect, so they count)
-  listen(ctx, window, 'keydown', onKey);
+  effect(() => { ... });
+  // 2 (listen and debounced are built on effect, so they count)
+  listen(window, 'keydown', onKey);
   // early returns go after every effect
   if (!props.open) return null;
   return <div>...</div>;
@@ -116,9 +119,33 @@ An effect runs **after the render's changes are on the page, before the browser 
 1. every new ref runs, in tree order;
 2. then every effect that's due, in tree order: parent before child.
 
-So an effect can use an element its component captured with a ref (`ctx.el`). An effect that writes state causes a
+So an effect can use an element its component captured with a ref (kept in a [`ref`](../reference/core.md#refinit-key)). An effect that writes state causes a
 second render on the next frame, so the screen shows the old value for a frame; for state that should follow a prop,
 [derive it during render](state.md#state-from-props) or reset the component with a key.
+
+## Hooks of your own
+
+`effect`, `state`, `ref`, `listen` and `debounced` are plain functions that act on the component being rendered, so a
+function of yours that calls them can be shared between components. There is nothing to name it or register: call it from
+the component body, at the same place in the order every render.
+
+```jsx
+import { effect } from './kyvo/core.js';
+import { listen } from './kyvo/helpers.js';
+
+// reports the current path once on mount, then on back/forward
+const useNavigation = onChange => {
+  listen(window, 'popstate', () => onChange(location.pathname));
+  effect(() => { onChange(location.pathname); });
+};
+
+function Page(props) {
+  useNavigation(path => props.onNavigate(path));
+  return <main>{props.children}</main>;
+}
+```
+
+Like the built-ins, it works only during a render. A development build throws if one of them runs anywhere else.
 
 ## Cleanups
 
@@ -126,7 +153,7 @@ A function returned from the effect runs before the next run and when the compon
 is ignored, so an `async` function works, but it can't return a cleanup (it returns a promise). Use a flag instead:
 
 ```jsx
-ctx.effect(() => {
+effect(() => {
   let alive = true;
   api.notes(props.id).then(notes => { if (alive) s.notes = notes; });
   // a late response for an old id is ignored
@@ -142,9 +169,9 @@ they keep.
 
 ```jsx
 // 1. Restart only the work. State is kept, so the old data stays up until the new data arrives.
-function Notes(props, ctx) {
-  const s = ctx.state({ notes: null, error: null });
-  ctx.effect(() => {
+function Notes(props) {
+  const s = state({ notes: null, error: null });
+  effect(() => {
     let alive = true;
     api.notes(props.id).then(
       notes => { if (alive) Object.assign(s, { notes, error: null }); },
@@ -166,12 +193,12 @@ render's id.
 
 ## Global events
 
-[`listen(ctx, target, event, fn)`](../reference/helpers.md#listen) is a ready-made effect: it adds a listener when the
+[`listen(target, event, fn)`](../reference/helpers.md#listen) is a ready-made effect: it adds a listener when the
 component appears and removes it when it goes. Its `fn` is the first render's, so read `props.x` inside it.
 
 ## Effects or `watch`?
 
-- **`ctx.effect`** is for work tied to a component's lifetime: it exists while the component does.
+- **`effect`** is for work tied to a component's lifetime: it exists while the component does.
 - **[`watch`](state.md#watching-writes)** is for work tied to a value, whoever changes it, for the whole life of the
   app: saving to storage, syncing a class on `<body>`.
 
@@ -179,4 +206,4 @@ If you find an effect that copies one piece of state into another, it probably w
 
 Examples: the gallery's [stopwatch](../../examples/gallery/src/scenarios/stopwatch.js) (an interval reading live props)
 and [profile by id](../../examples/gallery/src/scenarios/profile.js) (fetching by key). Reference:
-[`ctx.effect`](../reference/core.md#ctxeffect), including what happens when an effect throws.
+[`effect`](../reference/core.md#effectfn-deps), including what happens when an effect throws.

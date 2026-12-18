@@ -14,7 +14,7 @@ The specs, in a development and then a production build, from this folder:
 |---|---|
 | `src/store.js` | the todos and the filter, saving with `watch`, and derived data |
 | `src/actions.js` | every change to the todos |
-| `src/app.js` | the components; edit mode is each row's `ctx.state`, the route comes from `listen` |
+| `src/app.js` | the components; edit mode is each row's `state`, the route comes from `listen` |
 
 The todos are saved in `localStorage` under `todos-kyvo`.
 

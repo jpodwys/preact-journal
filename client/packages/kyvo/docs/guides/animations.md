@@ -88,7 +88,7 @@ For animation driven frame by frame from JavaScript (a game loop, a physics simu
 `requestAnimationFrame` from an effect, and stop in the cleanup. Every write in a frame shares one render.
 
 ```jsx
-ctx.effect(() => {
+effect(() => {
   let id;
   const tick = t => { s.angle = (t / 10) % 360; id = requestAnimationFrame(tick); };
   id = requestAnimationFrame(tick);

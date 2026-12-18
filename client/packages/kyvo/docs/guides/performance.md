@@ -47,8 +47,8 @@ A virtual list renders a tall, empty spacer the height of the whole list, and on
 either side) positioned inside it. The scroll position is the only state:
 
 ```jsx
-function VirtualList({ items, rowHeight, height, Row }, ctx) {
-  const s = ctx.state({ top: 0 });
+function VirtualList({ items, rowHeight, height, Row }) {
+  const s = state({ top: 0 });
   const first = Math.max(0, Math.floor(s.top / rowHeight) - 5);
   const last = Math.min(items.length, Math.ceil((s.top + height) / rowHeight) + 5);
 

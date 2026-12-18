@@ -7,14 +7,14 @@ import { listen, debounced, lazy, Exit, classes } from './kyvo/helpers.js';
 | | Signature | What it does | Adds |
 |---|---|---|---:|
 | [`classes`](#classes) | `classes(...names)` | Joins the class names that apply. | about 30 B |
-| [`listen`](#listen) | `listen(ctx, target, event, fn, opts?)` | An event listener that exists while the component does. | about 40 B |
-| [`debounced`](#debounced) | `debounced(ctx, fn, ms, key?)` | A stable, debounced trigger whose pending call is never lost. | about 120 B |
+| [`listen`](#listen) | `listen(target, event, fn, opts?)` | An event listener that exists while the component does. | about 40 B |
+| [`debounced`](#debounced) | `debounced(fn, ms, key?)` | A stable, debounced trigger whose pending call is never lost. | about 120 B |
 | [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 160 B |
 | [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 420 B |
 
 Each is plain code built on the core, and costs nothing in a bundle that doesn't import it (sizes are brotli; see
 [Setup and builds](../guides/setup.md#size)). `listen`, `debounced` and `lazy` are built on
-[`ctx.effect`](core.md#ctxeffect), so they count as effects: call them unconditionally, at the top of the body.
+[`effect`](core.md#effectfn-deps) (and `debounced` on [`ref`](core.md#refinit-key)), so they count as effects: call them unconditionally, at the top of the body. Like the hooks, they work only [during a render](errors.md#called-outside-a-component-render), and you can call them from your own custom hooks.
 
 ## `classes`
 
@@ -32,13 +32,13 @@ only: there are no array or object forms.
 ## `listen`
 
 ```js
-listen(ctx, target, event, fn, opts?) → undefined
+listen(target, event, fn, opts?) → undefined
 ```
 
 ```jsx
-function Dialog(props, ctx) {
-  listen(ctx, document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
-  listen(ctx, window, 'resize', () => props.onResize(innerWidth), { passive: true });
+function Dialog(props) {
+  listen(document, 'keydown', e => { if (e.key === 'Escape') props.onClose(); });
+  listen(window, 'resize', () => props.onResize(innerWidth), { passive: true });
   return <div role="dialog">...</div>;
 }
 ```
@@ -57,11 +57,11 @@ the component's first render, and removes it when the component is removed. `opt
 ## `debounced`
 
 ```js
-debounced(ctx, fn, ms, key?) → trigger
+debounced(fn, ms, key?) → trigger
 ```
 
 ```jsx
-const search = debounced(ctx, e => { app.query = e.target.value; }, 200);
+const search = debounced(e => { app.query = e.target.value; }, 200);
 <input type="search" oninput={search} />
 ```
 
@@ -74,7 +74,7 @@ the **most recent** call's arguments.
 - **`key`** names an independent timer. A second `debounced` in one component needs one, and a development build throws
   if one is used twice in a render. A key may change between renders: give a save the id it belongs to
   (`String(entry.id)`) so one item's pending save never replaces another's.
-- `ms` is read when a key is first used. The timer lives on `ctx`, so it never causes a render by itself. There's no
+- `ms` is read when a key is first used. The timers live in a [`ref`](core.md#refinit-key), so firing one never causes a render by itself. There's no
   public flush or cancel.
 - **Events:** a debounced handler runs after dispatch, when `e.currentTarget` is `null`. Use `e.target`, or pass the
   value instead of the event.
@@ -133,3 +133,30 @@ has left `children` on the page until its exit animation finishes. When a keyed 
 ```
 
 Entering is plain CSS; see [Animations](../guides/animations.md).
+
+## Testing: `renderHook`
+
+```js
+import { renderHook } from 'kyvo/testing';
+```
+
+```js
+renderHook(fn, props?) → { result, rerender(props?), unmount() }
+```
+
+```js
+const hook = renderHook(props => debounced(() => save(props.id), 100), { id: 1 });
+hook.result;               // what fn returned on the latest render
+hook.rerender({ id: 2 });  // render again, same instance, new props
+hook.unmount();            // cleanups run
+```
+
+Not a helper for apps: it lives in `kyvo/testing`, nothing in app code imports it, and so it is never bundled. It runs
+`fn(props)` as the body of a throwaway component, so `state`, `effect`, `ref`, `listen`, `debounced` and your own
+custom hooks have an instance to work in.
+
+- **Several hooks may be live at once.** They share one throwaway tree, so a render of one renders all.
+- **Don't also `render()` an app in the same test:** kyvo has one root, and the app would replace it.
+- **Anything still mounted when a test ends is unmounted**, so a failing test cannot leak a listener.
+
+See [Testing](../guides/testing.md#testing-hooks-and-helpers).

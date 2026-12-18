@@ -7,7 +7,7 @@ builds them with your code, so one build decides how both are minified.
 
 ```
 src/kyvo/
-  core.js        render, store, watch (and ctx.state, ctx.effect on every component)
+  core.js        render, store, watch, state, effect, ref (h is the JSX factory)
   helpers.js     classes, listen, debounced, lazy, Exit (each costs nothing unless imported)
   jsx.js         export { h } from './core.js';   (one line you add, so JSX needs no import)
   core.d.ts      types: optional, never bundled
@@ -79,8 +79,8 @@ production build: code that works only with the checks in place, or only without
 ## `mangleProps`
 
 kyvo's internal fields start with `_`; `mangleProps: /^_/` shortens them. The names must agree across every file, so
-when code splitting, mangle only in the one build that produces every chunk. Avoid `_`-prefixed names of your own on
-`ctx`.
+when code splitting, mangle only in the one build that produces every chunk. Avoid `_`-prefixed property names of your
+own: the same pattern renames them too.
 
 ## Size
 
@@ -88,9 +88,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `ctx.state`, `ctx.effect` | 1,744 B |
-| Core, `_` fields mangled | 1,716 B |
-| Core and every helper, mangled | 2,413 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,749 B |
+| Core, `_` fields mangled | 1,720 B |
+| Core and every helper, mangled | 2,420 B |
 
 | Helper | Adds |
 |---|---:|
@@ -100,5 +100,5 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 | `lazy` | about 160 B |
 | `Exit` | about 420 B |
 
-A helper that's not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
+`state`, `effect` and `ref` are separate imports and tree-shake individually, so an app that only uses stores leaves them out (about 155 B less), and `ref` adds about 15 B to the core when it is used. A helper that's not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
 little more.

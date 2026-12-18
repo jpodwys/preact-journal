@@ -31,7 +31,7 @@ From the repository root:
 The type tests check three things: `positive.tsx` must compile cleanly; every `@ts-expect-error` line in `negative.tsx`
 (about 50 mistakes) must be a real error; and TypeScript's language service, the engine behind editor autocomplete, is
 driven at cursor positions to check completions, hovers and errors. A fourth run type-checks the journal app with
-seeded mistakes: 4 of 8 are caught in plain JavaScript, and 7 of 8 with one JSDoc line on each component that uses `ctx`.
+seeded mistakes: 7 of 8 are caught in plain JavaScript with no annotations at all.
 
 ## Changing the core
 
@@ -41,7 +41,7 @@ seeded mistakes: 4 of 8 are caught in plain JavaScript, and 7 of 8 with one JSDo
 - **Development checks** go behind `typeof __DEV__ === 'undefined' || __DEV__`, so production removes them. Each needs a
   spec that uses `devOnly`, and an entry in [Dev errors](reference/errors.md).
 - **Internal fields start with `_`**, so `mangleProps` can shorten them. Public names never do.
-- **Prefer a helper.** If a feature can be written as a function that takes `ctx`, it belongs in `helpers.js`, where an
+- **Prefer a helper.** If a feature can be written as a function that calls `state`, `effect` or `ref`, it belongs in `helpers.js`, where an
   app that doesn't import it pays nothing.
 - **Performance changes need a realistic case.** Use the dashboard and spreadsheet measurement scripts, on a phone if
   possible. Record ideas that aren't adopted in the [design notes](design/README.md).

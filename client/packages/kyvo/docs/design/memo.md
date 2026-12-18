@@ -1,5 +1,7 @@
 # Adding `memo` to this app (if you ever want it)
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 > Looking for memo without writing it by hand? An automatic version (record store reads, skip when props and reads are unchanged) was built and
 > measured; see [Render ideas](render-ideas.md). The other render optimizations we tried or considered are there too.
 
@@ -39,7 +41,7 @@ re-run, so anything else it depends on silently goes stale:
 
 - It must not read a store (`app`, `tasks`, ...). A store write re-renders the root, but the skipped component
   does not re-run, so it keeps showing old data. Pass what it needs as props from a parent that does read the store.
-- It must not hold `ctx.state`: its own writes could never re-render it.
+- It must not call `state`: its own writes could never re-render it.
 - It must not take `children` (new vnodes every render, so equality could never hold).
 - It should not depend on anything else that changes outside props (module variables, `Date.now()`, DOM reads).
 
@@ -52,7 +54,7 @@ store, so they must NOT be memoized.
 
 ### 1. `client/packages/kyvo/core.js`: skip an unchanged memo'd vnode
 
-As the first line of `diff`:
+As the first line of `diff` (before `const text = ...`):
 
 ```js
   if (i && i._vnode === vnode && vnode.m) return i; // a memo()'d vnode that is unchanged: skip its whole subtree
@@ -63,15 +65,15 @@ so an identity check alone would skip the whole app.
 
 ### 2. `client/packages/kyvo/core.js`: dev check against state in memo'd components
 
-At the top of the `__DEV__` block inside `proto.state`, before the `const u = ...` line:
+In `state`, in the `__DEV__` block that begins `const u = i._u || ...`, as its first line (`i` is the component being rendered):
 
 ```js
-      if (this._vnode.m) throw new Error('ctx.state: a memo() component cannot hold state (its writes would never re-render it)');
+    if (i._vnode.m) throw new Error('state: a memo() component cannot hold state (its writes would never re-render it)');
 ```
 
 ### 3. `client/packages/kyvo/helpers.js`: the helper
 
-Add `import { h } from './core';` at the top, and at the bottom:
+`helpers.js` already imports `h`, `ref` and `_current` from `./core.js`, so no import is needed. Add this at the bottom:
 
 ```js
 const shallow = (a, b) => {
@@ -82,19 +84,21 @@ const shallow = (a, b) => {
 // memo(Component, equal = shallow): skips re-running Component (and its whole
 // subtree) when its props are equal to the last render's. ONLY for components
 // whose output depends on props alone (see MEMO.md).
-export const memo = (C, equal = shallow) => (props, ctx) => {
-  const m = ctx[K];
-  if (m && equal(m.p, props)) return m.v;
+export const memo = (C, equal = shallow) => props => {
+  const m = ref(() => ({}));
+  if (m.v && equal(m.p, props)) return m.v;
   if ((typeof __DEV__ === 'undefined' || __DEV__) && props.children.length) throw new Error('memo(): a memoized component cannot take children');
   const v = h(C, props);
   v.m = 1;
-  ctx[K] = { p: { ...props }, v };
+  m.p = { ...props };
+  m.v = v;
   return v;
 };
 ```
 
-How it works: the wrapper keeps the last props snapshot and the vnode it produced on `ctx` (under the module's
-existing private `K` symbol). If the new props are equal it returns the **same vnode object**; the diff sees
+How it works: the wrapper keeps the last props snapshot and the vnode it produced in its `ref` (non-reactive storage,
+the same object on every render; the snapshot must be a copy because the wrapper's `props` is one live object that kyvo
+rewrites on each render). If the new props are equal it returns the **same vnode object**; the diff sees
 `old === vnode` with the flag set and returns without touching the subtree. Otherwise it builds a fresh vnode.
 Cost: about 84 B brotli when imported (tree-shaken when not), plus roughly 6 to 17 B for the core check.
 
@@ -125,10 +129,10 @@ Framework (`test/helpers.spec.js`, import `memo`, `store`, `devOnly`): these wer
 - In a keyed list, changing one row re-runs only that row (`runs` counter per id).
 - Keeps working through keyed reorders and removals.
 - Accepts a custom equality function.
-- Unmounting a memoized component still runs its `ctx.effect` cleanup.
+- Unmounting a memoized component still runs its `effect` cleanup.
 - **Pins the hazard on purpose:** a memoized component that reads a store does NOT update after `store.n = 5` (assert it still shows the old value).
 - A memoized component updates from props passed by a store-reading parent.
-- `devOnly`: throws for children and for `ctx.state`.
+- `devOnly`: throws for children and for `state`.
 
 App (`client/components/entries/index.spec.js`): after seeding entries, change one entry through the real
 `updateEntry`/`toggleFavorite` action and assert (a) the changed row's text/icon updates and (b) the other rows'

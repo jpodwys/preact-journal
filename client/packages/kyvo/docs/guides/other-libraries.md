@@ -11,19 +11,22 @@ with no children is never looked inside, so a library can fill it however it lik
 3. Pass prop changes in with a second effect that lists them.
 
 ```jsx
-function Map(props, ctx) {
-  ctx.effect(() => {
-    // props.onMove: always current
-    ctx.map = createMap(ctx.el, { onMove: center => props.onMove(center) });
-    return () => ctx.map.destroy();
-  });
-  ctx.effect(() => ctx.map.setCenter(props.center), [props.center]);
+import { effect, ref } from './kyvo/core.js';
 
-  return <div class="map" ref={el => { ctx.el = el; }} />;
+function Map(props) {
+  const r = ref(() => ({}));
+  effect(() => {
+    // props.onMove: always current
+    r.map = createMap(r.el, { onMove: center => props.onMove(center) });
+    return () => r.map.destroy();
+  });
+  effect(() => r.map.setCenter(props.center), [props.center]);
+
+  return <div class="map" ref={el => { r.el = el; }} />;
 }
 ```
 
-- Refs run before effects, so `ctx.el` is set when the first effect runs. Effects run in order, so `ctx.map` exists
+- Refs run before effects, so `r.el` is set when the first effect runs. Effects run in order, so `r.map` exists
   when the second one does.
 - On the first render both effects run: the second sets the initial center. After that, only a changed `center`
   re-runs it.

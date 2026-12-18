@@ -1,5 +1,7 @@
 # Render optimization ideas for kyvo: built, measured, and not built
 
+> Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
+
 **The patches here are against an older core**, with separate `createDom` and `diffInternal` functions; both are now
 one `diff`. Treat them as a description of each idea, not as something that will apply.
 
