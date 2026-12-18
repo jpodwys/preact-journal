@@ -71,7 +71,7 @@ function compress() {
     .pipe(gulp.dest('./dist'));
 }
 
-// Built from a variable part in components/dialog-wrapper (`modal-${mode}`), so they keep their names.
+// Built from a variable part in components/dialog (`modal-${type}`), so they keep their names.
 var KEEP_CLASSES = ['modal-menu', 'modal-modal'];
 
 // Shortens every hyphenated (or rotateNN) class name in the built CSS and JS; the source keeps the readable ones. In the JS it

@@ -1,28 +1,18 @@
+import Dialog, { closeDialog } from '../dialog';
 import Icon from '../icon';
-import { app, selected, loadAccounts } from '../../js/app-state';
+import { app, loadAccounts } from '../../js/app-state';
 import { route } from '../../js/navigation';
 import { toggleDarkMode } from '../../js/actions/global-actions';
-import { deleteEntry /* , toggleSort, exportEntries */ } from '../../js/actions/entry-actions';
-import { logout, switchAccount } from '../../js/actions/user-actions';
-
-const closeDialog = () => { app.dialogMode = ''; };
-
-const onSwitch = (userId) => {
-  var other = loadAccounts().find(a => a.id != userId);
-  if(!other) return;
-  closeDialog();
-  switchAccount(other.id);
-};
+// import { toggleSort, exportEntries } from '../../js/actions/entry-actions';   // switched off, see below
+import { switchAccount } from '../../js/actions/user-actions';
 
 export default () => {
   const { dialogMode, dark, /* view, sort, */ userId, accounts } = app;
-  if(!dialogMode) return;
-  const [entry] = selected();
+  if(dialogMode !== 'menu') return;
+  const hasOtherAccount = loadAccounts().some(a => a.id != userId);
 
-  let markup, mode = dialogMode;
-  if(dialogMode === 'menu'){
-    var hasOtherAccount = loadAccounts().some(a => a.id != userId);
-    markup = (
+  return (
+    <Dialog type="menu">
       <ul class={`menu ${dark ? '' : 'dark-fill'}`}>
         <li class="menu-username">{accounts.find(a => a.active)?.username}</li>
         <li onclick={toggleDarkMode}>
@@ -49,7 +39,7 @@ export default () => {
         }
         */}
         {hasOtherAccount
-          ? <li onclick={() => onSwitch(userId)}>
+          ? <li onclick={() => { closeDialog(); switchAccount(loadAccounts().find(a => a.id != userId)?.id); }}>
               <Icon icon="people"/>
               <span>Switch</span>
             </li>
@@ -58,36 +48,11 @@ export default () => {
               <span>Add</span>
             </li>
         }
-        <li onclick={() => { closeDialog(); setTimeout(() => { app.dialogMode = 'modal:logout'; }); }}>
+        <li onclick={() => { app.dialogMode = 'modal:logout'; }}>
           <Icon icon="logout"/>
           <span>Logout</span>
         </li>
       </ul>
-    );
-  } else {
-    const isDel = dialogMode.includes('delete');
-    if(isDel && !entry) return;
-    const message = isDel ? 'Delete this entry?' : 'Logout?';
-    const confirmText = isDel ? 'Delete' : 'Logout';
-    const onConfirm = isDel
-      ? () => deleteEntry(entry.id)
-      : logout;
-    markup = (
-      <div>
-        <div class="modal-message">{message}</div>
-        <div>
-          <button class="mdl-button" onclick={closeDialog}>Cancel</button>
-          <button class="mdl-button" onclick={onConfirm}>{confirmText}</button>
-        </div>
-      </div>
-    );
-    mode = 'modal';
-  }
-
-  return (
-    <div>
-      <div class={`modal-dialog modal-${mode} grow`}>{markup}</div>
-      <div class={`modal-overlay modal-${mode} fade-in`} onclick={closeDialog}></div>
-    </div>
+    </Dialog>
   );
 };

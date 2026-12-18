@@ -1,7 +1,7 @@
 import xhr from '../api';
 import { findObjectIndexById } from '../utils';
 import { get, set as idbSet } from '../idb';
-// import exportAllEntries from '../export-entries';   // export is switched off, see components/dialog-wrapper
+// import exportAllEntries from '../export-entries';   // export is switched off, see components/menu
 import { app, viewEntries, set, selected } from '../app-state';
 import { route } from '../navigation';
 

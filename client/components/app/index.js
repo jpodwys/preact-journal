@@ -1,7 +1,8 @@
 
 import Router from '../router';
 import Header from '../header';
-import DialogWrapper from '../dialog-wrapper';
+import Menu from '../menu';
+import Confirm from '../confirm';
 import useShortcuts from '../../js/shortcuts';
 
 export default (props, ctx) => {
@@ -12,7 +13,8 @@ export default (props, ctx) => {
       <main>
         <Router />
       </main>
-      <DialogWrapper />
+      <Menu />
+      <Confirm />
     </div>
   );
 };
