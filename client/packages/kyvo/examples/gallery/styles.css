@@ -102,9 +102,6 @@ body .read > p strong { color: #eef1f6; }
   [role=tablist] { display: flex; flex: none; border-top: 1px solid var(--line); background: var(--side); padding-bottom: env(safe-area-inset-bottom); }
   .away { display: none; }
   .read:not(.away), .panes > :not(.away) { animation: pane-in .18s ease-out; }
-  .code { overflow: visible; box-sizing: border-box; width: max-content; min-width: 100%; }
-  .code pre { overflow: visible; }
-  .files { position: sticky; left: 0; }
   .pager { margin-bottom: .5rem; }
 }
 @keyframes pane-in { from { opacity: 0; } }
