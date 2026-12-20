@@ -111,7 +111,7 @@ describe('entry-preview', () => {
       const entry = { id: 9, date: 'd', text: 't' };
       env = mountPreview(entry);
       fireEvent.click(env.getByRole('button', { name: 'Delete entry' }));
-      expect(app.dialogMode).to.equal('modal:delete');
+      expect(app.dialogMode).to.equal('delete');
       expect(app.entryId).to.equal(9);
     });
 

@@ -523,7 +523,7 @@ describe('entryActions', () => {
       seed({ entries: [entry] });
       showConfirmDeleteEntryModal(entry);
       expect(selected()[0]).to.equal(entry);
-      expect(app.dialogMode).to.equal('modal:delete');
+      expect(app.dialogMode).to.equal('delete');
     });
 
   });
@@ -532,7 +532,7 @@ describe('entryActions', () => {
 
     beforeEach(() => {
       const entry = { id: 0, date: '2018-01-01', text: 'doomed' };
-      seed({ view: '/entry', entry, entries: [entry], dialogMode: 'modal:delete' });
+      seed({ view: '/entry', entry, entries: [entry], dialogMode: 'delete' });
     });
 
     it('should do nothing when id is not passed', () => {
@@ -540,7 +540,7 @@ describe('entryActions', () => {
       deleteEntry();
       deleteEntry('0');
       expect(app.entries).to.equal(before);
-      expect(app.dialogMode).to.equal('modal:delete');
+      expect(app.dialogMode).to.equal('delete');
     });
 
     it('should do nothing when no entry with the given id exists', () => {

@@ -52,22 +52,22 @@ describe('confirm', () => {
   describe('modal mode: delete', () => {
     const entry = { id: 5, date: '2024-01-01', text: 'gone' };
 
-    it('renders the delete-entry confirmation when dialogMode is "modal:delete"', () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:delete', entry } });
+    it('renders the delete-entry confirmation when dialogMode is "delete"', () => {
+      env = mountConfirm({ state: { dialogMode: 'delete', entry } });
       expect(env.getByText('Delete this entry?')).to.exist;
       expect(env.getByText('Delete')).to.exist;
       expect(env.getByText('Cancel')).to.exist;
       expect(env.queryByRole('list')).to.not.exist;
     });
 
-    it('renders nothing for modal:delete when there is no entry', () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:delete', entry: undefined } });
+    it('renders nothing for delete when there is no entry', () => {
+      env = mountConfirm({ state: { dialogMode: 'delete', entry: undefined } });
       expect(env.queryByText('Delete this entry?')).to.be.null;
       expect(env.host.querySelector('.modal-dialog')).to.not.exist;
     });
 
     it('Cancel clears dialogMode and the modal disappears', async () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:delete', entry } });
+      env = mountConfirm({ state: { dialogMode: 'delete', entry } });
       fireEvent.click(env.getByText('Cancel'));
       expect(app.dialogMode).to.not.be.ok;
       await waitForElementToBeRemoved(() => env.queryByText('Delete this entry?'));
@@ -78,7 +78,7 @@ describe('confirm', () => {
       mockDeleteEntry(5);
       history.replaceState(null, '', '/entry/5');
       env = mountConfirm({
-        state: { view: '/entry', dialogMode: 'modal:delete', entry, entries: [entry] }
+        state: { view: '/entry', dialogMode: 'delete', entry, entries: [entry] }
       });
       fireEvent.click(env.getByText('Delete'));
 
@@ -94,15 +94,15 @@ describe('confirm', () => {
   });
 
   describe('modal mode: logout', () => {
-    it('renders the logout confirmation when dialogMode is "modal:logout"', () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:logout' } });
+    it('renders the logout confirmation when dialogMode is "logout"', () => {
+      env = mountConfirm({ state: { dialogMode: 'logout' } });
       expect(env.getByText('Logout?')).to.exist;
       expect(env.getByText('Logout')).to.exist;
       expect(env.getByText('Cancel')).to.exist;
     });
 
     it('Cancel hides the logout modal', async () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:logout' } });
+      env = mountConfirm({ state: { dialogMode: 'logout' } });
       fireEvent.click(env.getByText('Cancel'));
       await waitForElementToBeRemoved(() => env.queryByText('Logout?'));
     });
@@ -110,7 +110,7 @@ describe('confirm', () => {
     it('confirming Logout posts to the server, then logs the user out and routes to /', async () => {
       setAccounts([{ id: 1, username: 'testuser', active: true }]);
       mockLogout();
-      env = mountConfirm({ state: { dialogMode: 'modal:logout' } });
+      env = mountConfirm({ state: { dialogMode: 'logout' } });
       fireEvent.click(env.getByText('Logout'));
       expect(fetchMock.callHistory.called('/api/user/logout')).to.be.true;
 
@@ -126,7 +126,7 @@ describe('confirm', () => {
   describe('overlay', () => {
     it('closes the delete-confirm modal when the overlay is clicked', async () => {
       env = mountConfirm({
-        state: { dialogMode: 'modal:delete', entry: { id: 1, date: 'd', text: 't' } }
+        state: { dialogMode: 'delete', entry: { id: 1, date: 'd', text: 't' } }
       });
       fireEvent.click(env.host.querySelector('.modal-overlay'));
       await waitForElementToBeRemoved(() => env.queryByText('Delete this entry?'));
@@ -134,7 +134,7 @@ describe('confirm', () => {
     });
 
     it('closes the logout-confirm modal when the overlay is clicked', async () => {
-      env = mountConfirm({ state: { dialogMode: 'modal:logout' } });
+      env = mountConfirm({ state: { dialogMode: 'logout' } });
       fireEvent.click(env.host.querySelector('.modal-overlay'));
       await waitForElementToBeRemoved(() => env.queryByText('Logout?'));
       expect(env.host.querySelector('.modal-dialog')).to.not.exist;

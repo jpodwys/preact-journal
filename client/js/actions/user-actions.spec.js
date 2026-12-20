@@ -174,7 +174,7 @@ describe('userActions', () => {
       ] });
       await idbSet('entries_2', [{ id: 22, date: '2020-01-01', text: 'two' }]);
       localStorage.setItem('timestamp_2', '1234');
-      seed({ dialogMode: 'modal:switch' });
+      seed({ dialogMode: 'menu' });
       mockSyncEntries({ entries: [], timestamp: 4321 });
 
       switchAccount('2');

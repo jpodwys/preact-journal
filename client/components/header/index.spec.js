@@ -128,7 +128,7 @@ describe('header', () => {
     it('clicking delete opens the delete-confirm modal for this entry', () => {
       env = mountHeader({ userId: '1', view: '/entry', entry, entries: [entry] });
       fireEvent.click(env.getByRole('button', { name: 'Delete entry' }));
-      expect(app.dialogMode).to.equal('modal:delete');
+      expect(app.dialogMode).to.equal('delete');
       expect(selected()[0].id).to.equal(1);
     });
 

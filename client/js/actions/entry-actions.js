@@ -132,7 +132,7 @@ const put = (id, body) => {
 };
 
 export function showConfirmDeleteEntryModal (entry){
-  set({ entryId: entry?.id, dialogMode: 'modal:delete' });
+  set({ entryId: entry?.id, dialogMode: 'delete' });
 };
 
 export function deleteEntry (id){

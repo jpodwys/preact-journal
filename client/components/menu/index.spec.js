@@ -41,7 +41,7 @@ describe('menu', () => {
   }
 
   it('renders nothing unless dialogMode is "menu"', () => {
-    for(const dialogMode of ['', 'modal:delete', 'modal:logout']){
+    for(const dialogMode of ['', 'delete', 'logout']){
       env = mountMenu({ state: { dialogMode } });
       expect(env.host.querySelector('.modal-dialog')).to.not.exist;
       env.cleanup();
@@ -243,7 +243,7 @@ describe('menu', () => {
   it('clicking Logout closes the menu and asks for the logout confirmation', async () => {
     env = mountMenu();
     fireEvent.click(env.getByText('Logout'));
-    expect(app.dialogMode).to.equal('modal:logout');
+    expect(app.dialogMode).to.equal('logout');
     await waitForElementToBeRemoved(() => env.queryByRole('list'));
   });
 });

@@ -48,7 +48,7 @@ export default () => {
               <span>Add</span>
             </li>
         }
-        <li onclick={() => { app.dialogMode = 'modal:logout'; }}>
+        <li onclick={() => { app.dialogMode = 'logout'; }}>
           <Icon icon="logout"/>
           <span>Logout</span>
         </li>
