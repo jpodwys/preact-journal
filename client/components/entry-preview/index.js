@@ -16,18 +16,9 @@ export default ({ entry, filterText, fresh }) => {
 
   return (
     <div class={`entry-preview ${fadeRight}`}>
-      <a href={"/entry/" + entry.id}>
-        <div class="list-item">
-          <div class="first-row">
-            <span
-              class="entry-link">
-              {entry.date}
-            </span>
-
-          </div>
-
-          {getEntryText(entry, filterText)}
-        </div>
+      <a href={"/entry/" + entry.id} class="list-item">
+        <div class="first-row">{entry.date}</div>
+        {getEntryText(entry, filterText)}
       </a>
 
       <span class="nav-set dark-fill entry-preview--icons">

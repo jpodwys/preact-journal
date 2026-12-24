@@ -27,6 +27,14 @@ describe('entry-preview', () => {
       expect(env.getByRole('link').getAttribute('href')).to.equal('/entry/7');
     });
 
+    it('makes the whole row (date and text) one link, so the date is not a link of its own', () => {
+      env = mountPreview({ id: 7, date: '2024-05-04', text: 'Plain entry' });
+      const links = env.host.querySelectorAll('a');
+      expect(links).to.have.length(1);
+      expect(links[0].contains(env.getByText('2024-05-04'))).to.be.true;
+      expect(links[0].contains(env.getByText('Plain entry'))).to.be.true;
+    });
+
     it('highlights the matched substring inside previewText', () => {
       env = mountPreview(
         { id: 8, date: '2024-05-04', text: 'noise', previewText: 'before MATCH after' },

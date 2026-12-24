@@ -57,6 +57,22 @@ describe('header', () => {
       expect(env.queryByRole('form', { name: 'Search' })).to.not.exist;
     });
 
+    it('is the add button itself that links to /entry/new, with the icon inside it', () => {
+      env = mountHeader({ userId: '1', view: '/entries', viewEntries: [] });
+      const add = env.getByRole('link', { name: 'New entry' });
+      expect(add.classList.contains('add-entry')).to.be.true;
+      expect(add.getAttribute('href')).to.equal('/entry/new');
+      expect(add.querySelector('svg')).to.exist;
+    });
+
+    it('lays the count, search link and menu out as direct children of the banner', () => {
+      env = mountHeader({ userId: '1', view: '/entries', viewEntries: [{}] });
+      const banner = env.getByRole('banner');
+      expect(env.getByText('1 Entries').parentElement).to.equal(banner);
+      expect(env.getByRole('link', { name: 'Search' }).parentElement).to.equal(banner);
+      expect(env.getByRole('button', { name: 'Menu' }).parentElement).to.equal(banner);
+    });
+
     it('does not show a back link', () => {
       env = mountHeader({ userId: '1', view: '/entries', viewEntries: [] });
       expect(env.queryByRole('link', { name: 'Back' })).to.not.exist;
@@ -92,6 +108,15 @@ describe('header', () => {
       expect(env.getByText('2')).to.exist;
       expect(env.getByRole('button', { name: 'Clear filters' })).to.exist;
       expect(env.host.querySelector('.add-entry')).to.not.exist;
+    });
+
+    it('puts the filter toggle, input, count and clear control directly in the search form', () => {
+      env = mountHeader(SEARCH_VIEW_DEFAULTS);
+      const form = env.getByRole('form', { name: 'Search' });
+      expect(env.getByRole('button', { name: 'Toggle favorites filter' }).parentElement).to.equal(form);
+      expect(env.getByRole('textbox').parentElement).to.equal(form);
+      expect(env.getByRole('button', { name: 'Clear filters' }).parentElement).to.equal(form);
+      expect(form.querySelector('.search-entry-count').parentElement).to.equal(form);
     });
 
     it('uses star-empty when no filter is set', () => {
