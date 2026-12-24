@@ -49,28 +49,26 @@ export default () => {
             icon="left"
             key={entry.id + '-left'}
             onclick={() => shiftEntry(-1)}
-            class={index > 0 ? 'dark-fill' : 'hidden'}
+            class={index > 0 ? '' : 'hidden'}
             role="button"
             aria-label="Previous entry"/>
         }
-        <div class="entry-date-wrapper">
-          {/* Keyed like the text below: another entry gets a new element, so what was typed in (or done to) the old
-            one never shows for it. */}
-          <h1
-            id="ed"
-            key={'date-' + s.id}
-            contenteditable
-            onInput={onInput}
-            class="entry-date center-text">
-            {s.date}
-          </h1>
-        </div>
+        {/* Keyed like the text below: another entry gets a new element, so what was typed in (or done to) the old
+          one never shows for it. */}
+        <h1
+          id="ed"
+          key={'date-' + s.id}
+          contenteditable
+          onInput={onInput}
+          class="entry-date">
+          {s.date}
+        </h1>
         {view !== '/new' &&
           <Icon
             icon="left"
             key={entry.id + '-right'}
             onclick={() => shiftEntry(1)}
-            class={index < (viewEntries().length - 1) ? 'dark-fill rotate180' : 'hidden'}
+            class={index < (viewEntries().length - 1) ? 'rotate180' : 'hidden'}
             role="button"
             aria-label="Next entry"/>
         }

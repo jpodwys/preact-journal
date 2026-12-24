@@ -65,6 +65,14 @@ describe('login', () => {
     expect(env.host.firstElementChild.classList.contains('fade-up')).to.be.true;
   });
 
+  it('Cancel is a plain button inside the form, so pressing it never submits a login', () => {
+    env = mount(h(Login, { cancelable: true }));
+    const cancel = env.getByText('Cancel');
+    expect(cancel.getAttribute('type')).to.equal('button');
+    expect(env.getByRole('form').contains(cancel)).to.be.true;
+    expect(fetchMock.callHistory.called('/api/user/login')).to.be.false;
+  });
+
   it('clicking Cancel routes to /entries', () => {
     env = mount(h(Login, { cancelable: true }));
     const before = history.length;

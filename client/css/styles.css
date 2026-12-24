@@ -37,7 +37,7 @@ input {
   font-size: 20px;
 }
 
-a, a:visited {
+a {
   color: var(--theme-text);
   text-decoration: none;
 }
@@ -54,15 +54,11 @@ svg {
 
 .nav-set {
   display: flex;
-  height: inherit;
-  position: relative;
   align-items: center;
   justify-content: center;
 }
 
 .nav-set > * {
-  position: relative;
-  display: inline-block;
   margin: 0;
   padding: 0 12.5px;
   cursor: pointer;
@@ -77,33 +73,14 @@ svg {
   box-shadow: 0 5px 5px #c1c1c1;
 }
 
-.button--fab {
-  width: 48px;
-  height: 48px;
-  border-radius: 30px;
-}
-
-.button--fab svg {
-  fill: var(--theme-white);
-}
-
 .center-text {
   text-align: center;
-}
-
-.full-width {
-  width: 100%;
-}
-
-.full-width--all * {
-  width: 100%;
 }
 
 .mdl-button {
   background: 0 0;
   border: none;
   color: var(--theme-text);
-  position: relative;
   padding: 16px;
   font-size: 16px;
   outline: 0;
@@ -133,27 +110,31 @@ svg {
 
 /* Login */
 
-.login-form-wrapper {
+.login-form {
   max-width: 400px;
   margin: auto;
 }
 
-.login-form-wrapper fieldset {
+.login-form > *, .login-form fieldset * {
+  width: 100%;
+}
+
+.login-form fieldset {
   border: none;
   padding: 0;
 }
 
-.login-form-wrapper fieldset * {
+.login-form fieldset * {
   margin-bottom: 2px;
 }
 
-.login-form-wrapper legend {
+.login-form legend {
   padding: .3em 0;
   margin-bottom: 10px;
   border-bottom: 1px solid #e5e5e5;
 }
 
-.login-form-wrapper input {
+.login-form input {
   font-size: 16px;
   padding: .5em .6em;
   border: 1px solid #ccc;
@@ -162,7 +143,7 @@ svg {
   box-sizing: border-box;
 }
 
-.login-form-wrapper input[type=submit] {
+.login-form input[type=submit] {
   cursor: pointer;
   background-color: var(--theme-blue);
   color: var(--theme-white);
@@ -171,28 +152,26 @@ svg {
 }
 
 .login-cancel {
-  margin-top: 10px;
+  margin-top: 26px;
   border: 1px solid #ccc;
   border-radius: 4px;
 }
 
 /* Entry */
 
-.entry-date-wrapper {
-  display: inline-block;
-}
-
 .entry-date {
-  margin: 0;
+  margin: 0 12.5px;
+  padding: 0;
+  text-align: center;
   cursor: text;
 }
 
 .entry-header {
-  text-align: center;
   padding: 20px 0;
 }
 
-.entry-header > *:first-child, .entry-header > *:last-child {
+.entry-header > :first-child, .entry-header > :last-child {
+  margin-left: 0;
   padding-left: 0;
 }
 
@@ -227,10 +206,6 @@ svg {
   padding: 10px 12.5px 5px;
 }
 
-.entry-preview .entry-link {
-  color: var(--theme-blue);
-}
-
 .highlight {
   background-color: #ff0;
 }
@@ -238,68 +213,56 @@ svg {
 /* Header */
 
 header {
-  color: var(--theme-text);
   position: fixed;
   z-index: 1;
   left: 0;
   top: 0;
   right: 0;
   height: 50px;
+  padding: 0 calc(50% - 500px);
   background-color: var(--theme-white);
 }
 
-header > .inner-header {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-  max-width: 1000px;
-  height: 100%;
-  margin: 0 auto;
+header.nav-set > * {
+  padding: 12.5px 10px;
 }
 
-header .nav-set .h3 {
+/* Pushes everything after the first item to the right. */
+header > :first-child {
+  margin-right: auto;
+}
+
+header > .h3 {
   padding: 14px 15px;
   font-size: 22px;
 }
 
-header .nav-set > *:not(h1):not(form) {
-  padding: 12.5px 10px;
-}
-
-.flex-grow {
-  flex: 1 2;
-}
-
-.nav-search {
-  flex-shrink: 1000;
-}
-
-.search-form {
-  background-color:var(--theme-dark);
-  margin: 5.5px 0;
-  padding: 0;
+header > .search-form {
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  flex: 1;
+  padding: 0;
   border-radius: 10px;
-  width: 100%;
+  background-color: var(--theme-dark);
 }
 
-.search-form .nav-set > svg {
+.search-form svg {
   padding: 7.5px 8px;
+  cursor: pointer;
+  transition: all ease .2s;
   fill: var(--theme-dark-text);
 }
 
-.search-form .nav-set > .search-entry-count {
+.search-entry-count {
   padding: 10px;
   color: var(--theme-dark-text);
 }
 
 .search-form input {
-  flex: 10;
+  flex: 1;
+  width: 0;
   padding: 8px 0;
   margin: 0;
-  width: 60%;
   background: transparent;
   border: none;
   outline: 0;
@@ -310,52 +273,40 @@ header .nav-set > *:not(h1):not(form) {
   color: var(--theme-dark-text);
 }
 
-.button--fab.add-entry {
+header > .add-entry {
   position: fixed;
   bottom: 25px;
-  right: 25px;
-  background-color: var(--theme-blue);
-  transition: bottom linear .1s;
-}
-
-@media (min-width: 1049px) {
-  .button--fab.add-entry {
-    right: calc((100vw - 1000px) / 2);
-  }
-}
-
-.button--fab.add-entry a {
-  height: 25px;
-  width: 25px;
-  position: relative;
-  display: inline-block;
+  right: max(25px, 50vw - 500px);
+  height: 24px;
   padding: 12px;
-  border-radius: 30px;
+  border-radius: 50%;
+  background-color: var(--theme-blue);
+  transition: none;
+}
+
+.add-entry svg {
+  fill: var(--theme-white);
 }
 
 .list-item {
+  display: block;
   padding: 10px 0;
 }
 
-.list-item * {
-  margin: 0;
-}
-
-.list-item .first-row {
+.first-row {
+  color: var(--theme-blue);
   font-size: 20px;
   height: 24px;
 }
 
-.list-item .second-row {
-  position: relative;
+.second-row {
   height: 39px;
   overflow: hidden;
 }
 
 @media (min-width: 850px) {
-  .list-item .second-row {
-    left: 5px;
-    width: calc(100% - 5px);
+  .second-row {
+    margin-left: 5px;
   }
 }
 
@@ -375,11 +326,9 @@ header .nav-set > *:not(h1):not(form) {
 
 .menu-username {
   margin: -5px -5px 0;
-  padding: 10px 0;
   text-align: center;
   background-color: rgba(0, 0, 0, 0.06);
   border-radius: 5px 5px 0 0;
-  cursor: default;
 }
 
 body.dark .menu-username {
@@ -409,7 +358,6 @@ body.dark .menu-username {
 
 .modal-dialog {
   font-size: 18px;
-  display: inline-block;
   position: fixed;
   background-color: #fff;
   border-radius: 5px;
@@ -419,10 +367,6 @@ body.dark .menu-username {
 
 .modal-dialog ul {
   padding: 5px;
-}
-
-.modal-dialog p {
-  margin: 5px;
 }
 
 .modal-dialog.modal-modal {
@@ -463,7 +407,7 @@ body.dark header {
   background-color: var(--theme-dark);
 }
 
-body.dark .search-form {
+body.dark header > .search-form {
   background-color: #000;
 }
 
@@ -476,15 +420,11 @@ body.dark .dark-fill svg {
   fill: var(--theme-dark-text);
 }
 
-body.dark .mdl-button {
-  color: var(--theme-white);
-}
-
-body.dark *, svg {
+body.dark * {
   color: var(--theme-dark-text) !important;
 }
 
-body.dark .button--fab.add-entry {
+body.dark header > .add-entry {
   background-color: var(--theme-dark-blue);
 }
 
@@ -496,18 +436,17 @@ body.dark .highlight {
   background-color: var(--theme-dark-blue);
 }
 
-body.dark .login-form-wrapper input {
+body.dark .login-form input {
   background-color: #1a1a1a;
   border-color: #555;
   box-shadow: none;
-  color: var(--theme-dark-text) !important;
 }
 
-body.dark .login-form-wrapper input[type=submit] {
+body.dark .login-form input[type=submit] {
   background-color: var(--theme-dark-blue);
 }
 
-body.dark .login-form-wrapper legend {
+body.dark .login-form legend {
   border-bottom-color: #555;
 }
 
