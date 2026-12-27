@@ -716,6 +716,16 @@ describe('entryActions', () => {
       expect(replaceSpy.called).to.be.false;
     });
 
+    it('does nothing while a dialog is open', () => {
+      seed({ view: '/entry', entry: { id: 2 }, viewEntries: three });
+      for(const dialogMode of ['delete', 'menu', 'logout']) {
+        app.dialogMode = dialogMode;
+        shiftEntry(1);
+        shiftEntry(-1);
+      }
+      expect(replaceSpy.called).to.be.false;
+    });
+
     it('does nothing when count is 0', () => {
       seed({ view: '/entry', entry: { id: 1 }, viewEntries: [{ id: 1 }, { id: 2 }] });
       shiftEntry(0);

@@ -173,7 +173,8 @@ export function newEntry (){
 
 export function shiftEntry (count){
   const [current, i] = selected();
-  if(app.view !== '/entry' || !count || !current) return;
+  // Not under a dialog: "Delete this entry?" acts on whichever entry is open when it is confirmed.
+  if(app.view !== '/entry' || app.dialogMode || !count || !current) return;
   const entry = viewEntries()[i + count];
   if(entry) route('/entry/' + entry.id, true);
 };
