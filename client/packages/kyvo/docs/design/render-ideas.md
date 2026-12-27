@@ -10,7 +10,7 @@ root render is about 0.5 ms with 20,000 entries because `VirtualScroll` renders 
 idea we explored for making renders cheaper, what each cost, what it bought, and, for the ones we built, **how to put them back**.
 None of them is in `core.js`. Nothing here is a recommendation to add one; it is so the next person does not redo the work.
 
-All measurements: Apple M4 Mac mini, headless Chrome 157, one run at a time. `x4` = Chrome CPU throttling rate 4 (a rough
+All measurements except those in section 6: Apple M4 Mac mini, headless Chrome 157, one run at a time. `x4` = Chrome CPU throttling rate 4 (a rough
 stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Single runs differ by about 5%.
 
 ## Summary
@@ -23,7 +23,9 @@ stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Sin
 | **Subscription tracking** (store write re-renders only its readers) | **never built as one thing** (section 4) | estimate +300 to 450 B | O(changed) instead of O(rows) per update | needs unsubscribe, ordering, and the read-tracking footgun |
 | **Kyvo rewritten on signals** (no vdom) | built as a prototype and a full journal port, not adopted (section 4) | framework +20% | 2 to 3x less main-thread time on big stable grids | silent staleness without `() =>` thunks and more |
 | **Selector memo** `memo(C, select)` | design only (section 5) | estimate +130 to 170 B | store-aware memo, you list the dependencies | a forgotten dependency means stale UI |
-| **Build-time auto memo** (static analysis) | design only (section 5) | estimate +130 B runtime plus the compiler | none over runtime recording | can only prove the easy cases |
+| **Compiled memo** (a build step caches JSX) | prototype, not adopted (section 6) | +78 B (rows only) to +275 B in the journal | about 10x when little changes in 1,000 rows; half the time in the journal | a compiler mistake shows stale UI |
+| **Calling components directly** (a build step) | prototype, not adopted (section 6) | **-9 B** | 10 to 20% on lists | an error in a component takes its parent down |
+| **Small changes to `core.js`** | measured, not adopted (section 6) | -1 to +22 B each | at most 8 to 9% on large lists | |
 
 Rule of thumb from all of it: none of these matter until an app **renders thousands of elements at once** (about 1,000 plain rows on
 a fast desktop, about 300 on a phone-speed CPU). Virtualize first (it caps a list at about 60 rows), then `memo` the rows. Everything
@@ -325,11 +327,89 @@ leaned no and stayed on vdom kyvo.
   selectors: `memo(Row, ({ row }) => [app.selected === row.id])`. Brute force, no proxy tracking, store-aware. Estimated +130 to 170 B
   (the old memo plus a selector parameter). The footgun is a store read missing from the selector; a dev-only "render anyway and compare"
   check (as in section 2's `verify`) would catch it.
-- **Build-time auto memo**: a Babel pass that finds `app.x` reads and emits the selector for you, applying memo only to components used
-  as keyed list items. It must be conservative (any unknown call, function prop called during render, `children`, or `app` passed as
-  an argument means no memo), so it covers the easy leaf rows you could memoize by hand. It gives key-level granularity only, not derived
-  booleans. An **advisory** version (a report of "these components are safe and worth memoizing") has no soundness risk and no runtime cost.
-  Section 2 does the same job at runtime with fewer limits.
+- **Build-time auto memo**: this was designed here as a compiler that writes the selector. A version that caches JSX instead was later
+  built as a prototype: section 6.
+
+## 6. At build time (prototypes, December 2026, not adopted)
+
+Three compilers over the app's code, and a set of small changes to `core.js`. What was adopted from the same work is
+[`specialize.js`](../guides/setup.md), which changes neither the app's code nor how kyvo renders.
+
+**How it was measured.** Headless Chrome on a shared cloud machine, not a phone; mostly script time only, without layout and paint.
+Differences under about 5% are noise. Page sizes are the journal's served page, 8,707 B at the time. In every variant the DOM matched
+the control in scripted checks. The prototypes are not kept; the descriptions here are enough to build them again.
+
+### Caching JSX (compiled memo)
+
+A Babel pass finds each JSX subtree made only of elements and pure components, collects what it reads, and keeps it in a slot of the
+component's instance. The component itself still runs, so its store reads are checked on every render:
+
+```js
+// <EntryPreview entry={e} selected={app.id === e.id}/> becomes, with `c` the instance's slots:
+c[0] && c[1] === e && c[2] === (app.id === e.id) ? c[0] : (c[0] = mark(h(...)), c[1] = e, c[2] = app.id === e.id, c[0])
+// and at the top of diff():
+if (i && i._vnode === vnode && vnode._memo) return i;
+```
+
+A subtree that reads nothing moves out of the component altogether. What a handler
+inside it closes over counts as read, except stores and `state`, which are the same object every time.
+
+| Script time in ms, 4x CPU slowdown | Plain | Compiled |
+|---|---:|---:|
+| Journal list, nothing changed | 1.48 | 0.69 |
+| Journal list, toggle a favorite | 2.96 | 2.04 |
+| 1,000 journal rows, one changed | 38.6 | 2.9 |
+| 1,000 table rows, move the selection | 21.8 | 1.7 |
+| 1,000 table rows, all changed | 24.4 | 26.0 |
+| Journal list, first render | 10.4 | 10.0 |
+
+| What is compiled | Journal page |
+|---|---:|
+| Everything | +275 B |
+| Only the list row | +78 B (nothing changed: 0.76 ms) |
+| Only subtrees that read nothing, moved out of the components | +107 B, no gain in the journal |
+
+**Verdict.** The only thing here that gives 10x, and only on large lists that are not virtualized. Unlike hand-written `memo` it is safe
+in a component that reads a store. Not adopted: the journal does not need it, it adds bytes, and a mistake in the compiler shows stale UI.
+The prototype was told by hand which components and functions are pure and which objects are stores; proving that is most of the work
+that is left. If it is ever built: rows only by default, and the line in `diff()` behind a build flag.
+
+### Calling components directly
+
+`<Icon icon="menu"/>` becomes `Icon({ icon: 'menu' })` for components without hooks. That saves the instance, the props copy and one level
+of `diff`. The page gets **9 B smaller**, and list renders were 10 to 20% faster at full speed (7 to 13% at 4x slowdown).
+
+**Verdict.** Not adopted, because it changes behavior:
+- an error in the component takes its parent down too, where kyvo now contains it;
+- two components with the same root tag that take turns update one element instead of replacing it, so an entrance animation does not
+  run and what was typed in an input stays;
+- a component with a `key` needs a wrapper that puts the key on the result.
+
+A real plugin also has to detect hooks, including those reached through helpers.
+
+### Small changes to `core.js`
+
+| Idea | Size | Result |
+|---|---:|---|
+| Every instance gets the same fields, in the same order | +13 B | 8 to 9% faster list updates, nothing in the journal. The one to take if large lists matter: `const make = (_dom, _kids, _props) => ({ _dom, _kids, _props, _vnode: 0, _c: 0, _k: 0 })`, used in the three places where `diff()` makes an instance |
+| Do not check a child's position while no key has moved | +9 B | 3 to 7% faster, but kyvo no longer puts back what other code (a drag and drop library) reordered |
+| Numbers instead of `'#' + j` as the keys of unkeyed children | -1 B | no clear gain |
+| `value` and `checked` in a loop of their own; a `for` loop in `diffChildren`; skipping unchanged text early | +8 to +22 B each | no clear gain |
+| Flattening children by hand instead of `flat(Infinity).map()` | +22 B | slower first render and journal |
+| No copy of the props in `h()` | +19 B | slower journal renders |
+
+### What `specialize.js` leaves in, and why
+
+Measured by deleting the code by hand; brotli bytes of the journal's page, each alone. Everything the plugin does leave out is listed in
+[setup](../guides/setup.md).
+
+| Part of the core | Size | Why it stays |
+|---|---:|---|
+| Putting a child back that something else moved, and the `moveBefore` that keeps its focus | 52 B | only code outside kyvo (a drag and drop library, `contenteditable`, an extension) makes it necessary, and the plugin cannot see that |
+| Clearing a component's props that are no longer given | 10 B | needs every pair of call sites that can take each other's place; possible |
+| Clearing an element's attributes that are no longer given | 7 B | the same |
+| `state` slots by key | 4 B | too little |
+| `toLowerCase` on event names, the check for a removed handler, nested arrays, attributes that are `true` | 1 to 2 B each | too little |
 
 ## Where the raw data lives
 

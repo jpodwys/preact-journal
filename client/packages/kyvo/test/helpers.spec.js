@@ -266,6 +266,14 @@ describe('lazy()', () => {
     expect(host.querySelector('section')).to.exist;
   });
 
+  if (typeof __DEV__ === 'undefined' || __DEV__) it('dev: says so when what loaded is not a component', async () => {
+    for (const [got, said] of [['ul', /"ul", not a component/], [{ default: 'ul' }, /"ul", not a component/], [{ Page }, /without a default export/]]) {
+      let error;
+      await lazy(() => Promise.resolve(got)).preload().catch(e => { error = e; });
+      expect(error && error.message).to.match(said);
+    }
+  });
+
   it('renders nothing while loading when there is no Loading component', () => {
     const d = deferred();
     const L = lazy(d.load);

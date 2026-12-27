@@ -4,6 +4,23 @@
 // Dev-only code is guarded inline by `typeof __DEV__ === 'undefined' || __DEV__`
 // so a build that defines __DEV__ as false drops it.
 
+// Features an app may not use. They stay true here, and the minifier folds them away; specialize.js (the build plugin) sets one to
+// false when it can prove the app never needs it, and the code behind it is then dropped.
+//   EFFECT_DEPS    effect(fn, deps): without it an effect runs once
+//   ANY_STYLE      a style that is a string, or has custom properties; without it every style is an object of plain properties
+//   LATE_VALUES    `value` and `checked` are applied after the children and the other attributes
+//   SPECIAL_ATTRS  list, form, innerHTML and outerHTML
+//   LOOSE_STYLES   an element's style can go away, lose a key or hold null; without it each styled element always has the same keys
+//   MOVES          a keyed child can change position; without it a child is only ever compared with the one that was in its place
+//   INITS          state(() => ...) and ref({...}); without it state gets an object and ref a function
+//   SVG            <svg> and what is in it
+//   WATCH          watch(store, fn)
+//   ROOTS          render() called in several places, with nothing (to unmount) or with different elements; without it, one call
+//   REF_CHANGES    a ref that goes away while its element stays; without it a ref is there for as long as its element
+//   ODD_KEYS       a key that is null or NaN, or could be; without it every key is known to be a string or a number
+const EFFECT_DEPS = true, ANY_STYLE = true, LATE_VALUES = true, SPECIAL_ATTRS = true, LOOSE_STYLES = true, MOVES = true, INITS = true,
+  SVG = true, WATCH = true, ROOTS = true, REF_CHANGES = true, ODD_KEYS = true;
+
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
 // was expected cannot carry this symbol, so it cannot become markup. h() checks children; run() checks what a component returns.
 // The same private symbol also keys a watcher's registration on a store and the default `state` slot.
@@ -51,7 +68,7 @@ export function store(obj, notify) {
   let fns;
   return new Proxy(obj, {
     set(t, k, v) {
-      if (k === V) { (fns || (fns = [])).push(v); return true; }
+      if (WATCH && k === V) { (fns || (fns = [])).push(v); return true; }
       const prev = t[k];
       if (Object.is(prev, v)) return true;
       if (typeof __DEV__ === 'undefined' || __DEV__) freeze(v);
@@ -61,7 +78,7 @@ export function store(obj, notify) {
         if ((typeof __DEV__ === 'undefined' || __DEV__) && rendering) wrote = { k };
         schedule();
       }
-      if (fns) for (const f of fns) f(k, v, prev);
+      if (WATCH && fns) for (const f of fns) f(k, v, prev);
       return true;
     }
   });
@@ -93,6 +110,8 @@ const queue = (s, fn, deps) => mountQueue.push(() => {
     s.u = typeof r == 'function' && r;
   }
 });
+// The same without EFFECT_DEPS: it runs once, so there is nothing to clean up before it.
+const once = (s, fn) => mountQueue.push(() => { const r = fn(); s.u = typeof r == 'function' && r; });
 // Dev: the hooks need a component to belong to.
 const needInstance = name => { if (!cur) throw new Error(name + ': called outside a component render'); };
 // Hooks. `cur` is the component being rendered (run() sets it), so `state`, `effect` and `ref` are plain functions: imported,
@@ -112,7 +131,7 @@ export function state(init, key = V) {
     const make = init, was = rendering;
     init = () => { rendering = 0; try { return make(); } finally { rendering = was; } };
   }
-  return s[key] ||= store(typeof init == 'function' ? init() : init, () => cur == i || schedule());
+  return s[key] ||= store(INITS && typeof init == 'function' ? init() : init, () => cur == i || schedule());
 }
 // Runs `fn` after the commit of the render that first called it, and again after a render where a value in `deps`
 // changed (Object.is; a different length counts as changed). Without `deps` it runs once. A function `fn` returns runs
@@ -131,7 +150,8 @@ export function effect(fn, deps) {
   }
   // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
   // this function: one created in here is paid for on every call, even one that returns early.)
-  if (cur._ok && !deps) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p); return; }
+  if (cur._ok && (!EFFECT_DEPS || !deps)) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p); return; }
+  if (!EFFECT_DEPS) { once((cur._e ||= [])[p] = {}, fn); return; }
   const s = (cur._e ||= [])[p] ||= { d: 0 }, o = s.d;
   deps ||= [];
   if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
@@ -151,7 +171,7 @@ export function ref(init, key = V) {
       cur._v = 1;
     }
   }
-  const v = (cur._m ||= {})[key] ||= typeof init == 'function' ? init() : init;
+  const v = (cur._m ||= {})[key] ||= !INITS || typeof init == 'function' ? init() : init;
   if ((typeof __DEV__ === 'undefined' || __DEV__) && (!v || typeof v != 'object' && typeof v != 'function')) {
     delete cur._m[key];
     throw new Error('ref: init must be, or make, an object (a primitive or null would not be remembered between renders)');
@@ -164,7 +184,7 @@ export { cur as _current };
 // ---------------------------------------------------------------- renderer
 // setStyle and the style diff in setAttr are adapted from Preact (MIT, Copyright (c) 2015-present Jason Miller):
 // see THIRD-PARTY-NOTICES.md.
-const setStyle = (st, k, v) => (typeof __DEV__ === 'undefined' || __DEV__) ? setStyleDev(st, k, v) : (k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v));
+const setStyle = (st, k, v) => (typeof __DEV__ === 'undefined' || __DEV__) ? setStyleDev(st, k, v) : (ANY_STYLE && k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = LOOSE_STYLES && v == null ? '' : v));
 // Dev only: the browser drops a value it cannot parse (`top: 40` without a unit, a bad colour) and does not know a misspelled name
 // (a write would just add a property to the object, so the name is checked first).
 function setStyleDev(st, k, v) {
@@ -175,12 +195,21 @@ function setStyleDev(st, k, v) {
 }
 function setAttr(dom, name, value, old, svg) {
   if (name == 'style') {
-    // A string, a missing style, or a switch between string and object starts from scratch (one cssText write, so no intermediate
-    // style recalculation). Between two objects only the keys that changed are written, and removed keys are cleared.
-    const str = typeof value == 'string', fresh = str || !value || !old || typeof old == 'string';
-    if (fresh) dom.style.cssText = str ? value : '';
-    else for (const k in old) if (!(k in value)) setStyle(dom.style, k, '');
-    if (!str && value) for (const k in value) if (fresh || value[k] !== old[k]) setStyle(dom.style, k, value[k]);
+    if (ANY_STYLE) {
+      // A string, a missing style, or a switch between string and object starts from scratch (one cssText write, so no intermediate
+      // style recalculation). Between two objects only the keys that changed are written, and removed keys are cleared.
+      const str = typeof value == 'string', fresh = str || !value || !old || typeof old == 'string';
+      if (fresh) dom.style.cssText = str ? value : '';
+      else for (const k in old) if (!(k in value)) setStyle(dom.style, k, '');
+      if (!str && value) for (const k in value) if (fresh || value[k] !== old[k]) setStyle(dom.style, k, value[k]);
+    } else {
+      // Both are objects, or missing (without LOOSE_STYLES the new one is there, with the keys the old one had).
+      if (LOOSE_STYLES) {
+        value ||= {};
+        for (const k in old) if (!(k in value)) setStyle(dom.style, k, '');
+      }
+      for (const k in value) if (!old || value[k] !== old[k]) setStyle(dom.style, k, value[k]);
+    }
   } else if (name[0] == 'o' && name[1] == 'n') {
     const e = name.slice(2).toLowerCase();
     // One stable listener per event name; the current handler lives in a table, so a new inline function on every render is a
@@ -188,11 +217,11 @@ function setAttr(dom, name, value, old, svg) {
     const l = dom._l ||= {};
     if (!(e in l)) dom.addEventListener(e, ev => l[e] && l[e](ev));
     l[e] = value;
-  } else if (name != 'children' && name != 'key' && name != 'ref' && name != 'innerHTML' && name != 'outerHTML') {
+  } else if (name != 'children' && name != 'key' && name != 'ref' && (!SPECIAL_ATTRS || name != 'innerHTML' && name != 'outerHTML')) {
     // innerHTML and outerHTML are skipped so that data spread into props cannot create markup. Set trusted HTML through a ref.
     // Property when the element has one (value, checked, disabled, href, ...), else attribute.
     const gone = value == null || value === false;
-    if (!svg && name in dom && name != 'list' && name != 'form') dom[name] = gone ? '' : value;
+    if (!(SVG && svg) && name in dom && (!SPECIAL_ATTRS || name != 'list' && name != 'form')) dom[name] = gone ? '' : value;
     else if (!gone) dom.setAttribute(name, value === true ? '' : value);
     if (gone) dom.removeAttribute(name);
   }
@@ -201,8 +230,8 @@ function setAttr(dom, name, value, old, svg) {
 // `value` and `checked` are applied after the children exist (a select needs its options) and after type/min/max (a range clamps).
 const late = k => +(k == 'value' || k == 'checked');
 function diffAttrs(dom, next, prev, svg, pass = 0) {
-  for (const k in prev) if (!(k in next) && late(k) == pass) setAttr(dom, k, null, prev[k], svg);
-  for (const k in next) if (next[k] !== prev[k] && late(k) == pass) setAttr(dom, k, next[k], prev[k], svg);
+  for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, null, prev[k], svg);
+  for (const k in next) if (next[k] !== prev[k] && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, next[k], prev[k], svg);
 }
 
 const rootDom = i => i._c ? rootDom(i._c) : i._dom;
@@ -260,12 +289,12 @@ function diff(i, vnode, svg) {
   const text = typeof vnode != 'object';
   let old = i && i._vnode, dead;
   // The key is compared here too: a component's result and the root have no parent list to match keys for them.
-  if (!i || !(text ? typeof old != 'object' : old.type === vnode.type && Object.is(old.key ?? null, vnode.key ?? null))) {
+  if (!i || !(text ? typeof old != 'object' : old.type === vnode.type && (ODD_KEYS ? Object.is(old.key ?? null, vnode.key ?? null) : old.key === vnode.key))) {
     if (i) { unmount(i); dead = rootDom(i); }
     old = { props: {} };
     if (text) i = { _dom: document.createTextNode(vnode) }, old = vnode;
     else if (typeof vnode.type == 'function') i = { _props: {} };
-    else i = { _dom: svg || vnode.type == 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type), _kids: [] };
+    else i = { _dom: SVG && (svg || vnode.type == 'svg') ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type), _kids: [] };
   }
   i._vnode = vnode;
   if (text) {
@@ -277,12 +306,13 @@ function diff(i, vnode, svg) {
     // a component that threw keeps what it was showing; a new one shows nothing
     if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
   } else {
-    const s = svg || vnode.type == 'svg', o = old.props.ref, n = vnode.props.ref;
+    const s = SVG && (svg || vnode.type == 'svg'), o = old.props.ref, n = vnode.props.ref;
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
-    if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
+    if (!REF_CHANGES) { if (n && !o) refQueue.push(() => n(i._dom)); }
+    else if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
-    diffAttrs(i._dom, vnode.props, old.props, s, 1);
+    if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
   }
   if (dead) dead.replaceWith(rootDom(i));
   return i;
@@ -508,17 +538,17 @@ function diffChildren(i, kids, svg) {
   // it, creating and replacing lists was 15 to 50% slower.
   if (!was.length) return void (i._kids = kids.map((v, j) => {
     const r = diff(0, v, svg);
-    r._k = keyOf(v, j);
+    if (MOVES) r._k = keyOf(v, j);
     dom.appendChild(rootDom(r));
     return r;
   }));
   let prev, old;
   kids.forEach((v, j) => {
-    const k = keyOf(v, j);
+    const k = MOVES && keyOf(v, j);
     // The usual case: the old child for this key is at this position. At the first one that is not, map the rest by key;
     // every earlier position matched, so the unmatched old children are exactly those from here on.
     let o = was[j];
-    if (old || !o || o._k !== k) {
+    if (MOVES && (old || !o || o._k !== k)) {
       if (!old) {
         old = new Map(was.slice(j).map(x => [x._k, x]));
         // Take out what is going away now: left in place, it would sit in front of every row after it and force each to move.
@@ -530,7 +560,7 @@ function diffChildren(i, kids, svg) {
       old.delete(k);
     }
     const r = diff(o, v, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
-    r._k = k;
+    if (MOVES) r._k = k;
     // `at` is read after the child is diffed, so a node that swapped itself into place is not moved again. A new node is
     // inserted and one already here is moved; one a user's edit (contenteditable) took out stays out.
     // moveBefore keeps focus, selection and CSS animations that a remove + insert would reset.
@@ -538,7 +568,7 @@ function diffChildren(i, kids, svg) {
     next.push(r);
     prev = d;
   });
-  for (const o of old ? old.values() : was.slice(kids.length)) remove(o);
+  for (const o of MOVES && old ? old.values() : was.slice(kids.length)) remove(o);
   i._kids = next;
 }
 
@@ -555,11 +585,11 @@ export function render(vnode, el) {
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
   try {
     const t = el._t;
-    el._t = diff(t, vnode || '');
-    if (el._t !== t && !rootDom(el._t).parentNode) el.appendChild(rootDom(el._t));
+    el._t = diff(t, ROOTS ? vnode || '' : vnode);
+    if (ROOTS ? el._t !== t && !rootDom(el._t).parentNode : !t) el.appendChild(rootDom(el._t));
   }
   catch (e) { mountQueue = []; refQueue = []; throw e; }
   finally { if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
-  root = vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
+  root = !ROOTS || vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
   drain();
 }

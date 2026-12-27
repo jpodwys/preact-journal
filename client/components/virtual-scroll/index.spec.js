@@ -79,6 +79,25 @@ describe('virtual-scroll', () => {
     expect(inner().style.top).to.equal(60 * ROW + 'px');
   });
 
+  it('renders only when the scroll reaches another chunk', async () => {
+    const spy = sinon.spy(renderer);
+    env = mount(h(ScrollViewport, { items: makeItems(1000), renderer: spy, rowHeight: ROW }));
+    await measured();
+    scrollListTo(40 * ROW);
+    await firstRowIs('item 40');
+
+    const before = spy.callCount;
+    for(const row of [45, 52, 59]) {
+      scrollListTo(row * ROW + 10);
+      await nextRender();
+    }
+    expect(spy.callCount, 'same chunk').to.equal(before);
+
+    scrollListTo(60 * ROW + 10);
+    await firstRowIs('item 60');
+    expect(spy.callCount, 'next chunk').to.equal(before + 1);
+  });
+
   it('clamps the offset at 0 when the list is below the top of the viewport', async () => {
     env = mountList(1000);
     await measured();

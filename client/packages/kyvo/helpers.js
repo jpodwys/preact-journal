@@ -53,7 +53,10 @@ export function debounced(fn, ms, key = '') {
 // returns the promise. A write is what triggers a render, so each instance writes to its own state when the load settles.
 export function lazy(load, Loading, Failed) {
   let C, err, p;
-  const go = () => p ||= new Promise(r => r(load())).then(m => { C = m.default || m; }, x => { err = { x }; });
+  const go = () => p ||= new Promise(r => r(load())).then(m => {
+    C = m.default || m;
+    if ((typeof __DEV__ === 'undefined' || __DEV__) && typeof C != 'function') { const c = C; C = 0; throw new Error(`lazy: the load gave ${typeof c == 'string' ? `"${c}"` : 'a module without a default export'}, not a component`); }
+  }, x => { err = { x }; });
   const L = props => {
     const s = state({ n: 0 }), wake = () => { s.n++; };
     effect(() => { if (!C) go().then(wake); });

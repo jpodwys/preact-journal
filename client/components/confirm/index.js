@@ -5,8 +5,9 @@ import { logout } from '../../js/actions/user-actions';
 
 export default () => {
   const { dialogMode } = app;
-  const isDel = dialogMode === 'delete', [entry] = selected();
+  const isDel = dialogMode === 'delete';
   if(!isDel && dialogMode !== 'logout') return;
+  const [entry] = selected();
   if(isDel && !entry) return;
 
   return (

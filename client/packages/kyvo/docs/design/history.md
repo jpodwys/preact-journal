@@ -19,7 +19,10 @@ Virtualize first (about 60 rows), then `memo` the rows.
 | Component-level re-render for `ctx.state` | built and measured, not adopted | +110 B | 1 of 1,000 stateful rows: 4.4 to 0.1 ms; scroll work 4.3 to 1.5 ms | other components no longer refreshed by a local write |
 | Subscription tracking | **never built as one thing** (its two halves are the two rows above) | est. +300 to 450 B | O(changed) per update | unsubscribe, ordering, read-tracking hazard |
 | Kyvo rewritten on signals | prototype and journal port, not adopted | framework +20% | 2 to 3x less main-thread time on big stable grids | silent staleness without thunks |
-| Selector memo, build-time auto memo | designed only | est. +130 to 170 B | | missing selector entries; conservative analysis |
+| Selector memo | designed only | est. +130 to 170 B | | missing selector entries |
+| Compiled memo (a build step caches JSX) | prototype, not adopted | +78 to +275 B | about 10x when little changes in 1,000 rows; the journal's list 1.48 to 0.69 ms at 4x slowdown | stale UI from a compiler mistake |
+| Calling components without hooks directly (a build step) | prototype, not adopted | -9 B | 10 to 20% on lists | an error takes the parent down too; components with one root tag share an element |
+| Small changes to `core.js` (same fields on every instance, and six more) | measured, not adopted | -1 to +22 B each | 8 to 9% on large lists at best | |
 
 **Automatic memo, the data.** Journalize: 388 of 388 unit tests pass (dev build), 383 of 386 prod (the 3 failures count calls of a probe component).
 kyvo's own suite: 130 of 134 prod, and all 4 failures assert brute-force re-running. Benchmark (js-framework-benchmark, median ms, geometric mean over

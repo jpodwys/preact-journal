@@ -23,11 +23,11 @@ how does route-based code splitting work, and what happens to state that lives i
 
 | | bytes |
 |---|---|
-| first download (`main.js` and the chunks it imports) | 2,813 in 3 files |
-| the same app as one file | 3,558 |
-| every page visited (7 files) | 4,295 |
+| first download (`main.js` and the chunks it imports) | 2,855 in 3 files |
+| the same app as one file | 3,574 |
+| every page visited (7 files) | 4,348 |
 
-Splitting trades total bytes (+737 if you visit everything) and requests for a smaller first download (-21%). For an app this size that is not a win worth having;
+Splitting trades total bytes (+774 if you visit everything) and requests for a smaller first download (-20%). For an app this size that is not a win worth having;
 it pays off when a page is large or rarely used. `lazy()` itself costs about 160 B in a bundle that uses it.
 
 ## What the tests check

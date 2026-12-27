@@ -59,7 +59,7 @@ export default () => {
           id="ed"
           key={'date-' + s.id}
           contenteditable
-          onInput={onInput}
+          oninput={onInput}
           class="entry-date">
           {s.date}
         </h1>
@@ -77,7 +77,7 @@ export default () => {
         id="et"
         contenteditable="plaintext-only"
         class="entry-text"
-        onInput={onInput}
+        oninput={onInput}
         ref={focusIfNew}
         key={'entry-' + s.id}>
         {s.text}

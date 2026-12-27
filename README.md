@@ -1,8 +1,8 @@
 # preact-journal
 
-9 kB offline-capable journaling PWA using [kyvo](client/packages/kyvo), a tiny UI framework that lives in this repo, plus node, MySQL, and IndexedDB.
+8 kB offline-capable journaling PWA using [kyvo](client/packages/kyvo), a tiny UI framework that lives in this repo, plus node, MySQL, and IndexedDB.
 
-The repo name predates the framework: the front end was originally built on Preact 8 and now runs on kyvo (1.7 KB brotli, against 3.1 KB for Preact 8 alone). Served as a single inlined `index.html`, the app is about 9 KB brotli.
+The repo name predates the framework: the front end was originally built on Preact 8 and now runs on kyvo (1.7 KB brotli, against 3.1 KB for Preact 8 alone, and less once [its build plugin](client/packages/kyvo/docs/guides/setup.md#leaving-out-what-an-app-does-not-use) has left out what the app does not use: a basic app ships with about 1.2 KB of it). Served as a single inlined `index.html`, the app is about 8.2 KB brotli.
 
 ## Layout
 
@@ -14,6 +14,14 @@ The repo name predates the framework: the front end was originally built on Prea
 
 - `npm run go` builds the front end and starts the server (the server reads `.env`).
 - `npm test` runs the app's specs in headless Chrome. `npm run test:all` also runs the minified bundle, the boot smoke tests, the server middleware spec, the built-artifact test, the framework's specs, the example app and the type checks.
+
+## Performance ideas not adopted
+
+What was tried for the app itself in December 2026. (For kyvo, see its [render ideas](client/packages/kyvo/docs/design/render-ideas.md).) Times are main-thread ms of the built page in headless Chrome at 4x CPU slowdown, on a shared cloud machine, not a phone.
+
+- **Saving only the entries that changed** (not built). Every change writes the whole list to IndexedDB, and an edit does that twice: when it is made and when the server confirms it. This is the largest cost left in an edit. With the write switched off, which is the best case, toggling a favorite went from 49 to 33 ms with 2,000 entries and from 269 to 47 ms with 20,000. It needs a data migration, and care with offline edits and switching accounts. Worth it only if people have many thousands of entries.
+- **Searching with a case-insensitive regex** instead of `toLowerCase().indexOf()`. About twice as fast for whole words, slower for a single letter, which is where every search starts.
+- **Sorting less** is not worth it: the server sends the entries sorted, and sorting a sorted list is cheap. (Benchmarks with shuffled entries say otherwise.)
 
 ## Build notes
 
