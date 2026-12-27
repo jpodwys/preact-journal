@@ -266,6 +266,23 @@ describe('lazy()', () => {
     expect(host.querySelector('section')).to.exist;
   });
 
+  if (typeof __DEV__ === 'undefined' || __DEV__) it('dev: what loaded but is not a component is a failed load', async () => {
+    const logged = [], error = console.error;
+    console.error = x => logged.push(x);
+    try {
+      for (const [got, said] of [['ul', /"ul", not a component/], [{ default: 'ul' }, /"ul", not a component/], [{ Page }, /without a default export/]]) {
+        let seen;
+        const L = lazy(() => Promise.resolve(got), () => <p>loading</p>, p => { seen = p; return <p role="alert">failed</p>; });
+        const host = mount(<L />);
+        await L.preload();
+        await frame();
+        expect(host.querySelector('[role=alert]')).to.exist;
+        expect(seen.error.message).to.match(said);
+        expect(logged[logged.length - 1]).to.equal(seen.error);
+      }
+    } finally { console.error = error; }
+  });
+
   it('renders nothing while loading when there is no Loading component', () => {
     const d = deferred();
     const L = lazy(d.load);

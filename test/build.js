@@ -6,6 +6,7 @@ const path = require('path');
 const esbuild = require('esbuild');
 const { esbuildOptions } = require('../build-options');
 const minifyLikeProduction = require('./minify-like-production');
+const specialize = require('../client/packages/kyvo/specialize');
 
 const root = path.resolve(__dirname, '..');
 const client = path.join(root, 'client');
@@ -24,6 +25,10 @@ function specEntry (outDir) {
   fs.writeFileSync(entry, ['../../fetch-setup.js', ...files].map(f => `import ${JSON.stringify(f)};`).join('\n') + '\n');
   return entry;
 }
+
+// The prod bundles get kyvo cut down for the app, not for what the specs use. One difference: the entry read is not the one
+// built, so ROOTS stays on here (specs mount and unmount). Only tests of the real build run the app's own core.
+const appKyvo = specialize({ entryPoints: [path.join(client, 'js/index.js')] });
 
 // BOOT_ENTRY=<abs path> swaps the app's entry module for another (used to prove the boot test can fail).
 const bootEntry = {
@@ -56,7 +61,7 @@ module.exports = async function build (suite, mode) {
     outfile,
     define: { ...shipped.define, SW_SOURCE: JSON.stringify(sw) },
     reserveProps: /^__karma__$/,   // boot.spec.js reads window.__karma__, which karma itself defines
-    plugins: [bootEntry],
+    plugins: [bootEntry, ...(prod ? [appKyvo] : [])],
     logLevel: 'warning'
   });
   if(prod) await minifyLikeProduction(outfile);

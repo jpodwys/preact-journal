@@ -7,7 +7,7 @@ apply to today's `core.js`. Several refer to the journal app, the first app buil
 | Note | What it covers |
 |---|---|
 | [History](history.md) | Render optimizations tried and not adopted, how one `effect` came to replace `ctx.mount`, and the port of the journal app from Preact 8, with the bugs it found |
-| [Render ideas](render-ideas.md) | Every idea for rendering less: hand-written memo, automatic memo by read recording, component-level re-render, subscriptions, a signals rewrite. Data, patches, and how to put each back |
+| [Render ideas](render-ideas.md) | Every idea for rendering less: hand-written memo, automatic memo by read recording, component-level re-render, subscriptions, a signals rewrite, compiled memo and direct calls. Data, patches, and how to put each back |
 | [The memo recipe](memo.md) | How to add `memo` back: three framework edits, the app edit, the tests, and how to tell whether you need it |
 | [Ideas from Preact 11](preact11-ideas.md) | Which techniques from Preact 11's diff were adopted (handler table, per-key style diff, `moveBefore`, `value` after children, `list` and `form`), which were not, and their measurements |
 | [Opt-in features](opt-in-features.md) | A design, not built, for core features that cost nothing unless an app turns them on |

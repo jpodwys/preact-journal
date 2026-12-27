@@ -30,7 +30,8 @@ render(<div><Add /><Badge /></div>, document.body);
 
 [How kyvo works](concepts/how-kyvo-works.md) explains why that's enough.
 
-- **Small enough to read.** The whole core is [432 lines](../core.js) and 1.7 KB.
+- **Small enough to read.** The whole core is [443 lines](../core.js) and 1.7 KB. An optional build plugin
+  [leaves out what your app doesn't use](guides/setup.md#the-smallest-apps): a counter ships with 1.2 KB of kyvo.
 - **Fast where it counts.** A [10,000-item list](../examples/dashboard/README.md#an-app-screen) and a
   [million-cell spreadsheet](../examples/spreadsheet/README.md) scroll at 60 fps on mobile.
 - **Never in your way.** Re-renders maintain typing, focus and selection, and other libraries can

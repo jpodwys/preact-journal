@@ -24,3 +24,27 @@ measure('kyvo core + ref()', `import { h, render, store, watch, state, effect, r
 measure('kyvo core + classes()', `import { h, render, store, watch, state, effect } from './core.js'; import { classes } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, classes];`);
 measure('kyvo core + lazy()', `import { h, render, store, watch, state, effect } from './core.js'; import { lazy } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, lazy];`);
 measure('kyvo core + Exit()', `import { h, render, store, watch, state, effect } from './core.js'; import { Exit } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, Exit];`);
+
+// kyvo's share of the smallest apps: what each imports, alone, first as it is and then as specialize.js leaves it for that app.
+const fs = require('fs'), specialize = require('../specialize'), core = path.join(root, 'core.js');
+const APPS = {
+  'a static <h1>': ['h, render', `render(<h1>Hello</h1>, document.body);`],
+  'a counter with store': ['h, render, store', `const s = store({ n: 0 }); const App = () => <button onclick={() => s.n++}>{s.n}</button>; render(<App/>, document.body);`],
+  'a counter with state': ['h, render, state', `const App = () => { const s = state({ n: 0 }); return <button onclick={() => s.n++}>{s.n}</button>; }; render(<App/>, document.body);`],
+  'store, state, effect and ref': ['h, render, store, state, effect, ref', `const g = store({ n: 0 }); const App = () => { const s = state({ n: 0 }), r = ref(() => ({})); effect(() => { r.a = 1; }); return <button onclick={() => s.n++}>{s.n + g.n}</button>; }; render(<App/>, document.body);`]
+};
+(async () => {
+  const options = { bundle: true, minify: true, mangleProps: /^_/, format: 'esm', write: false, define: { __DEV__: 'false' }, jsxFactory: 'h', logLevel: 'error' };
+  console.log('\nkyvo alone, mangled _, in an app that is        plain   with specialize.js (brotli)');
+  for (const [name, [names, app]] of Object.entries(APPS)) {
+    let need;
+    await esbuild.build({ ...options, stdin: { contents: `import { ${names} } from './core.js'; ${app}`, resolveDir: root, loader: 'jsx' }, plugins: [specialize({ log: n => { need = n; } })] });
+    const size = async source => {
+      const only = { name: 'core', setup(b) { b.onLoad({ filter: /[\\/]core\.js$/ }, () => ({ contents: source, loader: 'js' })); } };
+      const r = await esbuild.build({ ...options, stdin: { contents: `export { ${names} } from './core.js';`, resolveDir: root }, plugins: [only] });
+      return br(Buffer.from(r.outputFiles[0].text.replace(/export\s*\{[^}]*\};?\s*$/, '')));   // the export list is not kyvo's
+    };
+    const source = fs.readFileSync(core, 'utf8');
+    console.log(name.padEnd(46), String(await size(source)).padStart(6), String(await size(specialize.specialized(source, need))).padStart(10));
+  }
+})();

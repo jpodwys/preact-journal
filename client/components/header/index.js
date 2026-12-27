@@ -20,13 +20,15 @@ const onBack = e => {
 export default () => {
 	// Only on /search: leaving it clears the text, and a write still pending must not bring it back.
 	const search = debounced(e => { if(app.view === '/search') app.filterText = e.target.value; }, 100);
-	const { view, userId, filter, filterText } = app, [entry] = selected();
+	const { view, userId, filter, filterText } = app;
 	if(!userId || view === '/switch') return;
 	const entryCount = viewEntries().length;
 	const filterIcon = filter === '' ? 'star-empty' : 'star-filled';
 	const filterTo = filter === '' ? 'favorites' : '';
-	const favoriteIcon = entry && entry.favorited ? 'star-filled' : 'star-empty';
 	const isEntry = view === '/entry' || view === '/new';
+	// selected() scans every entry, so only look when an entry is on screen.
+	const [entry] = isEntry ? selected() : [];
+	const favoriteIcon = entry && entry.favorited ? 'star-filled' : 'star-empty';
 
 	return (
 		<header class="nav-set dark-fill">
@@ -59,13 +61,13 @@ export default () => {
 					<Icon icon="search" onclick={() => setTimeout(() => document.getElementById('fi').focus(), 200)} key="header-search" class="fade-down"/>
 				</a>
 			}
-			{entry && !entry.newEntry && isEntry &&
+			{entry && !entry.newEntry &&
 				<Icon icon="delete" key="header-delete" onclick={() => showConfirmDeleteEntryModal(entry)} class="fade-up" role="button" aria-label="Delete entry"/>
 			}
-			{entry && isEntry && navigator.share &&
+			{entry && navigator.share &&
 				<Icon icon="share" key="header-share" onclick={() => shareEntry(entry)} class="fade-up" role="button" aria-label="Share entry"/>
 			}
-			{entry && !entry.newEntry && isEntry &&
+			{entry && !entry.newEntry &&
 				<Icon icon={favoriteIcon} onclick={() => toggleFavorite(entry)} class="fade-up" role="button" aria-label="Toggle favorite"/>
 			}
 			<Icon icon="menu" key="header-menu" onclick={() => { app.dialogMode = 'menu'; }} class="fade-down" role="button" aria-label="Menu"/>

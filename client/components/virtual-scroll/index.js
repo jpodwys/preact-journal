@@ -17,14 +17,16 @@ const EVENT_OPTS = {
 const OVERSCAN = 20;
 
 export default ({ items, renderer, rowHeight }) => {
-	const s = state({ offset: 0, height: 0 }), me = ref(() => /** @type {{ el?: HTMLElement | null }} */ ({}));
+	const s = state({ start: 0, height: 0 }), me = ref(() => /** @type {{ el?: HTMLElement | null }} */ ({}));
 
 	const resized = () => {
 		if (innerHeight !== s.height) s.height = innerHeight;
 	};
 
 	const scrolled = () => {
-		s.offset = Math.max(0, me.el && -me.el.getBoundingClientRect().top || 0);
+		const row = Math.max(0, me.el && -me.el.getBoundingClientRect().top || 0) / rowHeight | 0;
+		// Only the aligned row is state: a scroll within the same chunk writes the same value, so it renders nothing.
+		s.start = row - row % OVERSCAN;
 	};
 
 	listen(window, 'resize', resized, EVENT_OPTS);
@@ -32,11 +34,8 @@ export default ({ items, renderer, rowHeight }) => {
 	// Refs run before effects, so me.el is set by the time this measures.
 	effect(() => { resized(); scrolled(); });
 
-	let start = (s.offset / rowHeight)|0;
-	let visibleRowCount = (s.height / rowHeight)|0;
-
-	start = Math.max(0, start - (start % OVERSCAN));
-	visibleRowCount += OVERSCAN;
+	const { start } = s;
+	const visibleRowCount = ((s.height / rowHeight)|0) + OVERSCAN;
 
 	const visible = items.slice(start, start + 1 + visibleRowCount);
 

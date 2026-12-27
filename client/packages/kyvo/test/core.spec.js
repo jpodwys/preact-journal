@@ -1321,3 +1321,14 @@ describe('destructured state: reading the source text (dev)', () => {
     }
   });
 });
+
+describe('dev: an element\'s props and style do not change once made', () => {
+  devOnly('throws on a write through another name, which specialize.js cannot see', () => {
+    const own = { top: '1px' }, el = h('i', { style: own });
+    const style = el.props.style, props = el.props;
+    expect(() => { style['--x'] = '1'; }).to.throw(TypeError);
+    expect(() => { style.top = '2px'; }).to.throw(TypeError);
+    expect(() => { props.style = 'color: red'; }).to.throw(TypeError);
+    expect(() => h('i', { style: 'top: 0' })).to.not.throw();
+  });
+});

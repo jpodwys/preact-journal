@@ -14,7 +14,7 @@ one karma config (`test/karma.conf.js`), in two modes: `dev` and `prod`. `npm ru
 | `npm run test:server` | `server/middleware/precompressed-static.js` on a real express app: content-hash ETags, `no-cache`, 304 handling, fall-through. Lives in `test/server/`. |
 | `npm run test:build` | The name shortening step in `build-options.js`. Lives in `test/build/`. |
 | `npm run test:artifact` | The real `gulp build` output, served with the real CSP header and service worker. |
-| `npm run test:kyvo` | The framework's own specs (dev, minified, mangled). Lives in `client/packages/kyvo/test/`. |
+| `npm run test:kyvo` | The framework's own specs (dev, minified, mangled) and its build plugin, which is also checked on random apps (`specialize-random.js`) and against harmless changes to the markup (`specialize-edits.js`). Lives in `client/packages/kyvo/test/`. |
 | `npm run test:examples` | The example app on kyvo (`client/packages/kyvo/examples/tasks`). |
 | `npm run test:types` | The TypeScript declarations. |
 
@@ -84,7 +84,7 @@ Chrome with `--disable-ipc-flooding-protection`.
     npm run test:prod                         # node test/run.js specs prod
 
 The same specs built as the shipped bundle is: the esbuild options from `build-options.js` (including `_` property
-mangling), then `test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class
+mangling, and the kyvo that `specialize.js` cuts down to what the app uses, except that `ROOTS` stays on because the specs mount and unmount), then `test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class
 map comes from a real build in `.test-artifact/`, so selectors in the specs are renamed along with the app's. Bundles go
 to `test/.build/` (generated, git-ignored). The esbuild iife output is sloppy-mode, as the shipped bundle is.
 CSS and HTML processing are not part of these bundles; `npm run test:artifact` covers the real output.

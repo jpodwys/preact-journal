@@ -12,6 +12,7 @@ on:
       - 'client/packages/kyvo/examples/gallery/**'
       - 'client/packages/kyvo/core.js'
       - 'client/packages/kyvo/helpers.js'
+      - 'client/packages/kyvo/specialize.js'
       - '.github/workflows/kyvo-docs.yml'
   workflow_dispatch:
 
@@ -36,11 +37,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # Both sites need esbuild (the docs for their live examples) and nothing else, so install just that, at the version the lock file has.
-      - name: Install esbuild
+      # Both sites need esbuild (the docs for their live examples), and the gallery's build needs acorn (for specialize.js). Install just
+      # those, at the versions the lock file has.
+      - name: Install esbuild and acorn
         run: |
-          version=$(node -p "require('./package-lock.json').packages['node_modules/esbuild'].version")
-          npm install --prefix "$RUNNER_TEMP/esbuild" "esbuild@$version"
+          version() { node -p "require('./package-lock.json').packages['node_modules/$1'].version"; }
+          npm install --prefix "$RUNNER_TEMP/esbuild" "esbuild@$(version esbuild)" "acorn@$(version acorn)"
       - run: node client/packages/kyvo/site/build.js _site /preact-journal/
         env:
           NODE_PATH: ${{ runner.temp }}/esbuild/node_modules
