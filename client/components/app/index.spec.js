@@ -3,6 +3,7 @@ import fetchMock from 'fetch-mock';
 import { clear as idbClear, get as idbGet, set as idbSet } from 'idb-keyval';
 import { mount, within, fireEvent, waitFor, networkIdle } from '../../../test/mount';
 import App from './index';
+import { app } from '../../js/app-state';
 import { loadEntries } from '../../js/load';
 import { saveAccounts } from '../../../test/accounts';
 import {
@@ -299,6 +300,99 @@ describe('App — integration journeys', () => {
 
         await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/5', { method: 'delete' }), 'queued DELETE replayed').to.be.true);
       });
+    });
+  });
+
+  describe('delete from a list row', () => {
+    const rows = [
+      { id: 1, date: '2024-01-03', text: 'first row', favorited: false },
+      { id: 2, date: '2024-01-02', text: 'second row', favorited: false },
+      { id: 3, date: '2024-01-01', text: 'third row', favorited: false }
+    ];
+    const row = id => env.host.querySelector(`a[href="/entry/${id}"]`);
+    const clickRowButton = async (id, name) => {
+      const link = await env.findBySelector(`a[href="/entry/${id}"]`);
+      fireEvent.click(within(link.closest('.entry-preview')).getByRole('button', { name }));
+    };
+    const confirmDelete = async () => {
+      await env.findByText('Delete this entry?');
+      await clickText('Delete');
+    };
+    const expectOnlyDeleted = async (id) => {
+      await waitFor(() => expect(fetchMock.callHistory.called(`/api/entry/${id}`, { method: 'delete' }), 'DELETE fired').to.be.true);
+      await networkIdle();
+      await waitFor(() => expect(row(id), 'row gone').to.be.null);
+      const left = rows.map(r => r.id).filter(i => i !== id);
+      expect(app.entries.map(e => e.id)).to.deep.equal(left);
+      expect(fetchMock.callHistory.calls().filter(({ args: [, o] }) => o && o.method === 'DELETE').length).to.equal(1);
+    };
+
+    beforeEach(async () => {
+      await seedEntries(rows);
+      mockSyncEntries();
+    });
+
+    it('deletes the row that was clicked, not another', async () => {
+      mockDeleteEntry(2);
+      await bootApp();
+
+      await clickRowButton(2, 'Delete entry');
+      await confirmDelete();
+
+      await expectOnlyDeleted(2);
+      expect(location.pathname).to.equal('/entries');
+    });
+
+    it('deletes the clicked row after another entry was open', async () => {
+      mockDeleteEntry(3);
+      await bootApp();
+
+      await click('a[href="/entry/1"]');
+      await env.findBySelector('#et');
+      await goBack();
+      await clickRowButton(3, 'Delete entry');
+      await confirmDelete();
+
+      await expectOnlyDeleted(3);
+    });
+
+    it('keeps the entry on Cancel, then deletes a different one', async () => {
+      mockDeleteEntry(2);
+      await bootApp();
+
+      await clickRowButton(1, 'Delete entry');
+      await env.findByText('Delete this entry?');
+      await clickText('Cancel');
+      await waitFor(() => expect(env.queryByText('Delete this entry?')).to.be.null);
+      await clickRowButton(2, 'Delete entry');
+      await confirmDelete();
+
+      await expectOnlyDeleted(2);
+    });
+
+    it('deletes from search results', async () => {
+      mockDeleteEntry(2);
+      await bootApp();
+
+      await click('a[href="/search"]');
+      fireEvent.input(await env.findBySelector('#fi'), 'second');
+      await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
+      await clickRowButton(2, 'Delete entry');
+      await confirmDelete();
+
+      await expectOnlyDeleted(2);
+      expect(location.pathname).to.equal('/entries');
+    });
+
+    it('favorites the row that was clicked', async () => {
+      mockUpdateEntry(2);
+      await bootApp();
+
+      await clickRowButton(2, 'Toggle favorite');
+
+      await waitFor(() => expect(fetchMock.callHistory.called('/api/entry/2', { method: 'patch' })).to.be.true);
+      await networkIdle();
+      expect(app.entries.map(e => !!e.favorited)).to.deep.equal([false, true, false]);
     });
   });
 

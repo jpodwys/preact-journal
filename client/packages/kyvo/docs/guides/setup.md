@@ -110,6 +110,11 @@ plugins: [require('./src/kyvo/specialize')()],
 Each part goes only when the plugin can prove it's unused. Code it can't follow, such as a spread of parsed data or a
 component looked up in a table, keeps the part in. It can follow props through your own components, `Exit` and `lazy`. To see what was kept and why, pass `specialize({ log: console.log })`.
 
+The plugin follows changes made to props by name (`props.style.top = x`), not through another name for part of them
+(`const s = props.style; s.top = x`, or the same with an element's `.props`). Don't change props that way.
+
+To read the app it builds it once more, with your other plugins. Their `onStart`, `onResolve` and `onLoad` run in that pass too; `onEnd` and `onDispose` don't.
+
 One visible difference: a styled element whose values are all `null` has no `style` attribute, where the full core leaves an
 empty one. Only a CSS selector such as `[style]` could tell.
 

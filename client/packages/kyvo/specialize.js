@@ -17,6 +17,7 @@ const PLACES = ['LOOSE_STYLES', 'MOVES', 'REF_CHANGES'], ATTRS = ['ANY_STYLE', '
 // Input types whose value does not depend on another attribute (a range clamps to min and max) and is not a checked state.
 const PLAIN_INPUT = ['text', 'search', 'password', 'email', 'tel', 'url', 'submit', 'reset', 'button', 'hidden'];
 
+const MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$/;
 const isFn = n => /^(Arrow)?Function/.test(n.type);
 const keyName = p => p.computed ? undefined : p.key.type == 'Identifier' ? p.key.name : String(p.key.value);
 const strip = n => n && n.type == 'ChainExpression' ? n.expression : n;
@@ -129,9 +130,26 @@ function analyze(code) {
     if (up == scope || up.type == 'RestElement' || up.type == 'SpreadElement' && parent.get(up).type == 'ObjectExpression') return true;
     if (up.type == 'VariableDeclarator' && up.init == u && up.id.type == 'ObjectPattern') return true;
     if (up.type == 'CallExpression' && refersTo(up.callee, local.h) && up.arguments[1] == u) return true;
-    const over = up.type == 'MemberExpression' && up.object == u && parent.get(up);
-    return !!over && !(over.type == 'AssignmentExpression' && over.left == up) && !/^(Update|Unary)Expression$/.test(over.type) && !(over.type == 'CallExpression' && over.callee == up);
+    return up.type == 'MemberExpression' && up.object == u && !written(up);
   });
+  // Is `field` (a `props.x`), or anything reached through it (`props.x.y`), changed here? Only what is done to the chain itself is
+  // seen: not a change made through another name for part of it.
+  const written = field => {
+    let top = field, over = parent.get(top);
+    for (; over.type == 'ChainExpression' || over.type == 'MemberExpression' && over.object == top; over = parent.get(top)) top = over;
+    switch (over.type) {
+      case 'AssignmentExpression': case 'AssignmentPattern': case 'ForInStatement': case 'ForOfStatement': return over.left == top;
+      case 'UpdateExpression': case 'ArrayPattern': case 'RestElement': return true;
+      case 'UnaryExpression': return top == field || over.operator == 'delete';
+      case 'Property': return parent.get(over).type == 'ObjectPattern' && over.value == top;
+      case 'CallExpression': {
+        const c = over.callee;
+        if (c == top) return top == field || MUTATORS.test(strip(top).property.name);
+        return over.arguments[0] == top && c.type == 'MemberExpression' && /^(Object|Reflect)$/.test(c.object.name) && /^(assign|set|define|delete)/.test(c.property.name);
+      }
+    }
+    return false;
+  };
   // A component's own props (`props`, or `rest` in `({ a, ...rest })`): whatever its call sites pass, if each of them is an h() call.
   const fromParam = (id, seen) => {
     const r = resolve(id), f = r && r.node;
@@ -456,6 +474,10 @@ function specialized(source, need) {
   return source;
 }
 
+// The scan is a second build with the app's plugins, so that it reads what the app builds. It is not the app's build: what a
+// plugin does with a finished one (a size report, writing files) must not happen to it.
+const quiet = p => ({ name: p.name, setup: b => p.setup({ ...b, onEnd() {}, onDispose() {} }) });
+
 // `entryPoints`: analyze these instead of the build's own (a test bundle can then get the core.js the app ships with).
 // `log`: called with the result, { SWITCH: false or the reason it was kept }, and the code it was read from.
 module.exports = ({ entryPoints, log } = {}) => ({
@@ -479,12 +501,14 @@ module.exports = ({ entryPoints, log } = {}) => ({
     let need;
     const scan = async () => {
       const { outputFiles } = await build.esbuild.build({
-        ...o, ...(entryPoints && { entryPoints, stdin: undefined }), plugins: [external, ...(o.plugins || []).filter(p => p.name != NAME)],
-        write: false, outfile: undefined, outdir: 'out', format: 'esm', splitting: false, target: 'esnext', logLevel: 'silent',
+        ...o, ...(entryPoints && { entryPoints, stdin: undefined }), plugins: [external, ...(o.plugins || []).filter(p => p.name != NAME).map(quiet)],
+        write: false, outfile: undefined, outdir: 'out', outExtension: undefined, format: 'esm', splitting: false, target: 'esnext', logLevel: 'silent',
         minify: false, minifyWhitespace: false, minifySyntax: false, minifyIdentifiers: false, sourcemap: false, metafile: false,
         mangleProps: undefined, reserveProps: undefined, mangleCache: undefined, banner: undefined, footer: undefined
       });
       const code = outputFiles.filter(f => /\.m?js$/.test(f.path)).map(f => f.text), each = code.map(analyze);
+      // With nothing read, nothing is proven: every switch would go off.
+      if (!code.length) throw new Error(`${NAME}: the analysis build produced no JavaScript`);
       const all = Object.fromEntries(SWITCHES.map(s => [s, each.map(n => n[s]).find(Boolean) || false]));
       if (each.filter(n => n.renders).length > 1) all.ROOTS = all.ROOTS || 'more than one entry point calls render';
       if (elsewhere) all.ROOTS = all.ROOTS || 'the entry that is built, which calls render, is not the one that was read';

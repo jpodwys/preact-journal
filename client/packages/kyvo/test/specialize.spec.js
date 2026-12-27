@@ -354,7 +354,28 @@ test('looks in every file, lazily loaded pages and every entry included', async 
   }
 });
 
+// ---- writes further down than the props object
+for (const [name, body] of Object.entries({
+  'a key of a prop': "p.style['--x'] = '1'",
+  'a key of a prop, deleted': 'delete p.style.top',
+  'a prop taken apart into': '[p.style] = window.a',
+  'a key taken apart into': '({ a: p.style.top } = window.a)',
+  'a prop assigned into': "Object.assign(p.style, window.a)",
+  'a list in a prop': 'p.items.reverse()'
+})) test(name + ' is a write', async () => { const { need } = await build(`const A = p => { ${body}; return <i {...p}/>; };` + app('<A style={{ top: "0" }}/>')); assert.ok(need.ANY_STYLE); });
+keeps('reading further down is not', 'const A = p => { window.a = p.entry.date.slice(1) + !p.entry.ok; return <i {...p}/>; };' + app('<A entry={window.e}/>'), []);
+
 // ---- the build itself
+test('it reads the app whatever the output files are called', async () => {
+  const { need } = await build(app('<i style="top:0"/>'), { outExtension: { '.js': '.cjs' } });
+  assert.ok(need.ANY_STYLE);
+});
+test('another plugin does not see the analysis build finish', async () => {
+  const seen = [];
+  const report = { name: 'report', setup(b) { b.onEnd(r => { seen.push(Object.keys(r.metafile.outputs).length); }); } };
+  await build(app('<i/>'), { metafile: true, plugins: [report] });
+  assert.deepEqual(seen, [1]);
+});
 test('an unused feature leaves the bundle, a used one stays', async () => {
   const plain = await build(app('<i/>')), styled = await build(app('<i style="top:0"/>'));
   assert.ok(!plain.code.includes('setProperty')); assert.ok(styled.code.includes('setProperty'));

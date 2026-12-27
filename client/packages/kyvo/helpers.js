@@ -55,7 +55,12 @@ export function lazy(load, Loading, Failed) {
   let C, err, p;
   const go = () => p ||= new Promise(r => r(load())).then(m => {
     C = m.default || m;
-    if ((typeof __DEV__ === 'undefined' || __DEV__) && typeof C != 'function') { const c = C; C = 0; throw new Error(`lazy: the load gave ${typeof c == 'string' ? `"${c}"` : 'a module without a default export'}, not a component`); }
+    if ((typeof __DEV__ === 'undefined' || __DEV__) && typeof C != 'function') {
+      // A failed load, so that Failed shows it and can try again; logged too, for when there is no Failed.
+      err = { x: new Error(`lazy: the load gave ${typeof C == 'string' ? `"${C}"` : 'a module without a default export'}, not a component`) };
+      C = 0;
+      console.error(err.x);
+    }
   }, x => { err = { x }; });
   const L = props => {
     const s = state({ n: 0 }), wake = () => { s.n++; };
