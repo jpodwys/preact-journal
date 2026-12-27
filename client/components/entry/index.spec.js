@@ -64,6 +64,17 @@ describe('entry', () => {
     expect($et().getAttribute('contenteditable')).to.equal('plaintext-only');
   });
 
+  it('puts the date and both arrows side by side in one header row', () => {
+    env = mountEntry({
+      entry: { id: 2, date: '2024-01-02', text: 'two' },
+      viewEntries: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      entryIndex: 1
+    });
+    const row = $ed().parentElement;
+    expect(env.getByRole('button', { name: 'Previous entry' }).parentElement).to.equal(row);
+    expect(env.getByRole('button', { name: 'Next entry' }).parentElement).to.equal(row);
+  });
+
   describe('navigation arrows on /entry', () => {
     const items = [{ id: 1, date: '2024-01-03', text: 'one' }, { id: 2, date: '2024-01-02', text: 'two' }, { id: 3, date: '2024-01-01', text: 'three' }];
 
