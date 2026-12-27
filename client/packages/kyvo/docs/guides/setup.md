@@ -111,7 +111,8 @@ Each part goes only when the plugin can prove it's unused. Code it can't follow,
 component looked up in a table, keeps the part in. It can follow props through your own components, `Exit` and `lazy`. To see what was kept and why, pass `specialize({ log: console.log })`.
 
 The plugin follows changes made to props by name (`props.style.top = x`), not through another name for part of them
-(`const s = props.style; s.top = x`, or the same with an element's `.props`). Don't change props that way.
+(`const s = props.style; s.top = x`, or the same with an element's `.props`). Don't change props that way. A development build
+freezes each element's props and style, so there such a write throws in strict code (ES modules), and is ignored in other code.
 
 To read the app it builds it once more, with your other plugins. Their `onStart`, `onResolve` and `onLoad` run in that pass too; `onEnd` and `onDispose` don't.
 

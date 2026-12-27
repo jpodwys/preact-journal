@@ -34,7 +34,10 @@ export function h(type, props, ...children) {
   if (typeof __DEV__ === 'undefined' || __DEV__) for (const c of children.flat(Infinity)) checkChild(type, c);
   // Anything that renders nothing becomes '' (an empty text node) rather than being dropped, so that `{cond && <X/>}` keeps
   // its position and the unkeyed siblings after it still match their previous nodes.
-  return { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(child) }, key: props.key };
+  const el = { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(child) }, key: props.key };
+  // Dev: an element's props and style do not change once made. The build plugin counts on it, and cannot see every such write.
+  if (typeof __DEV__ === 'undefined' || __DEV__) { freeze(el.props.style); Object.freeze(el.props); }
+  return el;
 }
 
 // ---------------------------------------------------------------- scheduling
