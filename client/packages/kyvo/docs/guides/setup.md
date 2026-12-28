@@ -85,73 +85,72 @@ own: the same pattern renames them too.
 
 ## Leaving out what an app does not use
 
-**Experimental.** The plugin decides from your source what your app can need, and that is a best guess: more than one review has found
-programs where it left out something it should not have. Run your tests against a [development build](#development-with-the-plugin),
-and remove the plugin if anything behaves differently with it.
+**It is only as reliable as your tests are thorough.** A part of the core is left out when no test needed it. Code your tests never run,
+or data they never give it, is not counted, and can behave wrongly in production without an error.
 
-[`specialize.js`](../../specialize.js) is an optional esbuild plugin that makes builds smaller. It reads the
-whole app and drops the parts of the core the app cannot reach. The app's code doesn't change. It needs `acorn`:
+[`record.js`](../../record.js) has two esbuild plugins. `record()` goes in a test build: the whole core, which logs the parts that run
+needs. `leaveOut(names)` goes in the build you ship. They need `acorn`. The app's code doesn't change.
+
+### 1. Record
+
+Build your tests with `__DEV__` defined as `true` and `plugins: [record()]`, and run them. The first time a part is needed, the page
+logs `KYVO_USED <SWITCH> <why>`. Collect the runner's output and write down the parts that never appeared:
 
 ```js
-plugins: [require('./src/kyvo/specialize')()],
+const { SWITCHES } = require('./src/kyvo/specialize');
+const used = new Set([...output.matchAll(/KYVO_USED (\w+)/g)].map(m => m[1]));
+fs.writeFileSync('kyvo-left-out.json', JSON.stringify(SWITCHES.filter(n => !used.has(n)), null, 2) + '\n');
 ```
 
-| Left out when the app never | Switch in `core.js` |
+Take `ROOTS` only from a test that starts the app the way it ships: specs that mount and unmount always need it.
+
+### 2. Build
+
+```js
+plugins: [require('./src/kyvo/record').leaveOut(require('./kyvo-left-out.json'))],
+```
+
+Commit the file. A change in what you ship then shows up in a diff, and the machine that builds needs no browser.
+
+### 3. Test what you ship
+
+Give your ordinary test builds `leaveOut` too (without `ROOTS`, if specs mount and unmount). In a development build each part left out
+has a check, and a test that needs one throws:
+
+```
+kyvo: watch is called, but this build leaves out WATCH, which that needs. ...
+```
+
+Record again when that happens. To save having to remember, record before each push (from a git `pre-push` hook) or in CI, and fail if
+the file changes.
+
+| Left out when no test | Switch in `core.js` |
 |---|---|
 | gives an effect deps | `EFFECT_DEPS` |
-| uses a style that isn't an object literal of plain properties | `ANY_STYLE` |
-| sets `checked`, or `value` on anything but a plain text input or button input | `LATE_VALUES` |
+| uses a string style, or a custom property in a style object | `ANY_STYLE` |
+| sets a `value` or `checked` that depends on the order it is applied in | `LATE_VALUES` |
 | sets `list`, `form`, `innerHTML` or `outerHTML` | `SPECIAL_ATTRS` |
-| has an element whose style can go away, lose a key or hold `null` | `LOOSE_STYLES` |
-| has a keyed child that can change position (as in any keyed list), or keyed siblings with refs or effects | `MOVES` |
+| takes a style object, or part of one, off an element, or gives it a `null` | `LOOSE_STYLES` |
+| moves a keyed child | `MOVES` |
 | passes `state` a function or `ref` a plain value | `INITS` |
-| has an `<svg>` | `SVG` |
+| renders an `<svg>` | `SVG` |
 | calls `watch` | `WATCH` |
-| calls `render` in more than one place, or with anything but one fixed element (`render(null, el)` to unmount, say) | `ROOTS` |
-| has an element whose ref can go away while the element stays | `REF_CHANGES` |
-| has a key that is, or could be, `null` or `NaN` (as `key={item.id}` could) | `ODD_KEYS` |
+| calls `render` with nothing, or with a second element | `ROOTS` |
+| takes a ref off an element that stays | `REF_CHANGES` |
+| gives a key that is `null` or `NaN` | `ODD_KEYS` |
 
-Each part goes only when the plugin concludes that it's unused. Code it can't follow, such as a spread of parsed data or a
-component looked up in a table, keeps the part in. It can follow props through your own components, `Exit` and `lazy`. To see what was kept and why, pass `specialize({ log: console.log })`.
+### What to watch
 
-The plugin follows changes made to props by name (`props.style.top = x`), not through another name for part of them
-(`const s = props.style; s.top = x`, or the same with an element's `.props`). Don't change props that way. A development build
-freezes each element's props and style, so there such a write throws in strict code (ES modules), and is ignored in other code.
+- **The check for keyed reordering is incomplete.** It sees an element change position, but not every case where the order of effects,
+  cleanups or browser events differs. If your app reorders lists or keys siblings, keep `MOVES` unless a test does that with them.
+- **Some parts depend on data.** `ODD_KEYS` (a key from saved or fetched data that is `null`) and `LOOSE_STYLES` (a style value that is
+  sometimes `null`) are needed only if a test supplies such data. When unsure, delete the name from the file and keep it deleted.
+- **It saves little, and not always anything.** A few hundred bytes at most, and compression can move the result by some tens of bytes
+  either way.
+- **The whole app must be in the test run's reach.** Code that arrives separately, from a script tag say, has to be exercised too.
 
-To read the app it builds it once more, with your other plugins. Their `onStart`, `onResolve` and `onLoad` run in that pass too; `onEnd` and `onDispose` don't.
-
-One visible difference: a styled element whose values are all `null` has no `style` attribute, where the full core leaves an
-empty one. Only a CSS selector such as `[style]` could tell.
-
-`test/specialize-random.js` checks all of this by running random apps on both cores and comparing what they do.
-
-How you write the markup should not matter: wrapping, unwrapping, conditions, variables, arrays of fixed length and components
-of your own are all followed, and `test/specialize-edits.js` checks that. One thing does matter. A bare `{value}` in front of
-an element with a key could be an array, which would shift that element, so the code that moves keys stays in. If it is text,
-say so: `` {`${value}`} ``.
-
-It reads the whole app on every build. For generated apps on a cloud machine that took about 0.1 s more at 100 components
-and 0.3 to 0.7 s at 1,000. What a large app saves is another matter: one use anywhere keeps a part in, so expect less as an app
-grows. Spreading unknown data onto an element, `<div {...data}>`, keeps the most (seven parts), and that includes a component library's.
-
-### Development with the plugin
-
-A development build (`__DEV__` defined as `true`) gets the same core as production, with a check for each part left out. If the app turns
-out to need one, it throws:
-
-```
-kyvo: the element with key "2" moves, but specialize.js left out MOVES, which that needs. ...
-```
-
-A check only sees code that runs. The check for keyed reordering is also incomplete: it sees an element change position, but not every
-case where the order of effects, cleanups or browser events differs, so some of those change behaviour without an error.
-
-The plugin decides from the app as production builds it, so code that only exists in development can't bring a part back; if only such
-code needs it, it throws too. Without a `__DEV__` definition nothing is left out.
-
-A test bundle should get the core the app ships with, so pass the app's entry: `specialize({ entryPoints: ['src/main.js'] })`. The plugin
-needs esbuild's `build` or `context`; `buildSync` has no plugins. If your code isn't bundled in one build (a component arrives from a
-script tag, say), don't use it: it can only see what esbuild bundles.
+[`specialize.js`](../../specialize.js) is an older way to choose the parts, by analyzing the source. It is not recommended: reviews kept
+finding programs where it left out something they needed. `record.js` still uses it to switch parts off.
 
 ## Size
 
@@ -176,15 +175,15 @@ little more.
 
 ### The smallest apps
 
-How much of an app is kyvo, not counting the app's own code (`_` fields mangled). The last column is with
-[`specialize.js`](#leaving-out-what-an-app-does-not-use):
+How much of an app is kyvo, not counting the app's own code (`_` fields mangled). The last column has the
+[unused parts left out](#leaving-out-what-an-app-does-not-use); it was measured with `specialize.js`, not from a recorded list:
 
-| App | kyvo alone | With the plugin |
+| App | kyvo alone | Unused parts left out |
 |---|---:|---:|
 | A static `<h1>` | 1,409 B | 1,085 B |
 | A counter with `store` | 1,528 B | **1,182 B** |
 | A counter with `state` | 1,564 B | 1,206 B |
 | `store`, `state`, `effect` and `ref` together | 1,697 B | 1,306 B |
 
-These apps need none of the parts the plugin can leave out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
+These apps need none of the parts that can be left out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
 keyed list, for one, needs the code that moves keyed children.

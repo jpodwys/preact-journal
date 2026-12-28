@@ -1,0 +1,23 @@
+#!/bin/sh
+# Stops a push when kyvo-left-out.json no longer matches what the tests need. Once per clone:
+#   git config core.hooksPath .githooks
+# The tests run on the working tree. `git push --no-verify` skips this.
+
+# Nothing to check when the push only deletes branches.
+pushing=
+while read -r _ sha _; do
+  case $sha in *[!0]*) pushing=1 ;; esac
+done
+[ -n "$pushing" ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# A branch from before the recorder has nothing to check.
+[ -f test/record.js ] || exit 0
+
+echo "pre-push: recording which parts of kyvo the tests need..."
+node test/record.js || exit 1
+if ! git diff --quiet HEAD -- kyvo-left-out.json; then
+  git --no-pager diff HEAD -- kyvo-left-out.json
+  echo "pre-push: kyvo-left-out.json has changed. Commit it, then push again."
+  exit 1
+fi

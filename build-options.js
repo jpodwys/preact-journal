@@ -1,7 +1,7 @@
 // How the production JavaScript is built. gulpfile.js and the production-shaped test builds (test/build.js,
 // test/minify-like-production.js) both read it, so a flag or transform changed here is changed in the tests too.
 var browserslist = require('browserslist');
-var specialize = require('./client/packages/kyvo/specialize');
+var { leaveOut } = require('./client/packages/kyvo/record');
 
 var esbuildOptions = {
   bundle: true,
@@ -14,7 +14,7 @@ var esbuildOptions = {
   loader: { '.js': 'jsx' },
   mangleProps: /^_/, // kyvo's internal fields (_dom, _kids, ...) become short names
   define: { __DEV__: 'false' }, // strips kyvo's dev-only checks from the production bundle
-  plugins: [specialize()], // strips the parts of kyvo the app does not use
+  plugins: [leaveOut(require('./kyvo-left-out.json'))], // the parts of kyvo no test needed: npm run record:kyvo
   target: browserslist('last 2 versions, not dead, not ie > 0')
     .filter(b => ['chrome', 'firefox', 'safari', 'edge', 'opera'].some(name => b.startsWith(name)))
     .map(b => b.replace(' ', ''))

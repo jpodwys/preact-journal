@@ -41,9 +41,9 @@ export function h(type, props, ...children) {
   return el;
 }
 
-// Dev: what specialize.js left out, the app must not need. These say so where the difference would only have shown in
+// Dev: what the build leaves out, the app must not need. These say so where the difference would only have shown in
 // production, where none of this is.
-const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but specialize.js left out ${name}, which that needs. It decides from the app as production builds it, so either this code only runs in development or a test, or the plugin is wrong (please report it; the app works without the plugin).`); };
+const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but this build leaves out ${name}, which that needs. No test recorded it; record again, or remove it from the list of parts left out.`); };
 
 // ---------------------------------------------------------------- scheduling
 let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
@@ -329,7 +329,7 @@ function diff(i, vnode, svg) {
       if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`);
       if (!LOOSE_STYLES) {
         const was = old.props.style, is = vnode.props.style;
-        if (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
+        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
       }
     }
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).

@@ -13,6 +13,7 @@
     "serve": "gulp serve",
     "go": "npm run build && npm run serve",
     "test": "node test/run.js specs dev",
+    "record:kyvo": "node test/record.js",
     "test:prod": "node test/run.js specs prod",
     "test:boot": "node test/run.js boot dev",
     "test:boot-prod": "node test/run.js boot prod",
