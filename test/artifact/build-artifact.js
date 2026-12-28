@@ -46,7 +46,7 @@ function build () {
   fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   // Read-only sources from the repo root; we only copy them.
   // The gulpfile is this app's own (it defines __DEV__ as false); package.json comes from the repo.
-  for(const f of ['gulpfile.js', 'build-options.js']) fs.copyFileSync(path.join(APP, f), path.join(ARTIFACT_ROOT, f));
+  for(const f of ['gulpfile.js', 'build-options.js', 'kyvo-left-out.json']) fs.copyFileSync(path.join(APP, f), path.join(ARTIFACT_ROOT, f));
   fs.copyFileSync(path.join(repo, 'package.json'), path.join(ARTIFACT_ROOT, 'package.json'));
   copyTree(clientSrc, path.join(ARTIFACT_ROOT, 'client'));
   fs.symlinkSync(path.join(repo, 'node_modules'), path.join(ARTIFACT_ROOT, 'node_modules'), 'dir');

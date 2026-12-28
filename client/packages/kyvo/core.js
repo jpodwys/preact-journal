@@ -329,7 +329,7 @@ function diff(i, vnode, svg) {
       if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`);
       if (!LOOSE_STYLES) {
         const was = old.props.style, is = vnode.props.style;
-        if (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
+        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
       }
     }
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
