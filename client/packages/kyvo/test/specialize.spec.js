@@ -398,3 +398,9 @@ test('it can analyze other entries than the ones it builds', async () => {
   assert.ok(need.ROOTS);   // the entry that is built is not the one that was read, and it may call render differently
 });
 test('a core.js without the switches is an error, not a silent no-op', () => assert.throws(() => specialize.specialized('const x = 1;', {}), /does not have the switch/));
+
+// Only a <details> with a name is closed by another, so only that one holds the reordering code in.
+const pair = attrs => `const x = window.x;` + app(`<i><details ${attrs} key={'a' + x}/><details ${attrs} key={'b' + x}/></i>`);
+keeps('keyed details of one name', pair('name="d"'), ['LOOSE_STYLES', 'MOVES']);
+keeps('keyed details without a name', pair('class="d"'), []);
+

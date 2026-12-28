@@ -58,6 +58,7 @@ const CASES = [
   ["8 inputs", "TYPE upper", "const App = () => { return <input value=\"300\" TYPE=\"range\" max=\"500\" title={s.n}/> };"],
   ["8 inputs", "Type upper before", "const App = () => { return <input Type=\"range\" value=\"300\" max=\"500\" title={s.n}/> };"],
   ["8 inputs", "selectionStart", "const App = () => { return <input value=\"hello\" selectionStart={2} title={s.n}/> };act=[()=>L.push(root.querySelector('input').selectionStart)]"],
+  ["9 select", "exclusive details that swap which is open", "const App = () => { return <div><details name=\"d\" key={'a'+s.n} open={s.n%2==0}><summary>a</summary></details><details name=\"d\" key={'b'+s.n} open={s.n%2==1}><summary>b</summary></details></div> };"],
   ["9 select", "select options", "const App = () => { return <select><option key={'a'+s.n}>a{s.n}</option><option key={'b'+s.n}>b{s.n}</option><option>c</option></select> };"],
   ["10 keys and __proto__", "key # like a position", "const App = () => { return <div>{s.n%2?<b key=\"#1\">x</b>:'t'}{s.n%2?'u':<b>y</b>}</div> };"],
   ["10 keys and __proto__", "key # built", "const App = () => { return <div><b key={'#'+(s.n%2)}>x</b>{s.n>1&&<b>y</b>}</div> };"],

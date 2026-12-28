@@ -458,9 +458,10 @@ function analyze(code) {
     const [type, props, ...children] = c.arguments;
     if (!type || type.type == 'SpreadElement' || props && props.type == 'SpreadElement') return false;
     if (isHost(c)) {
-      // Taking an <option> out makes its <select> choose another.
+      // Taking an <option> out makes its <select> choose another, and putting in an open <details> while another of the same
+      // name is still open closes it.
       const all = !literal(type).includes('-') && !/^opt(ion|group)$/.test(literal(type)) && propsOf(props);
-      return !!all && !(hears && (FOCUS.test(literal(type)) || all.some(p => FOCUS_BY.test(p.key)))) && !all.some(p => p.key == 'ref' || /^on(blur|focusout|change)$/i.test(p.key)) && children.every(a => silent(a, met));
+      return !!all && !(literal(type) == 'details' && all.some(p => /^name$/i.test(p.key))) && !(hears && (FOCUS.test(literal(type)) || all.some(p => FOCUS_BY.test(p.key)))) && !all.some(p => p.key == 'ref' || /^on(blur|focusout|change)$/i.test(p.key)) && children.every(a => silent(a, met));
     }
     const f = type.type == 'Identifier' && (fnOf(type) || {}).f;
     if (!f || !effectful || effectful.has(f)) return false;
