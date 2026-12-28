@@ -17,7 +17,7 @@ describe('virtual-scroll', () => {
   });
 
   const makeItems = n => Array.from({ length: n }, (_, i) => ({ id: i, text: `item ${i}` }));
-  const renderer = items => items.map(i => h('div', { class: 'row', key: i.id }, i.text));
+  const renderer = items => items.map(i => h('div', { class: 'row' }, i.text));
   const rows = () => env.host.querySelectorAll('.row');
   const outer = () => env.host.firstElementChild;
   const inner = () => outer().querySelector('.fade-down');

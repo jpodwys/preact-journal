@@ -35,10 +35,15 @@ export function h(type, props, ...children) {
   // Anything that renders nothing becomes '' (an empty text node) rather than being dropped, so that `{cond && <X/>}` keeps
   // its position and the unkeyed siblings after it still match their previous nodes.
   const el = { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(child) }, key: props.key };
-  // Dev: an element's props and style do not change once made. The build plugin counts on it, and cannot see every such write.
-  if (typeof __DEV__ === 'undefined' || __DEV__) { freeze(el.props.style); Object.freeze(el.props); }
+  // Dev: an element, its props and its style do not change once made. The build plugin counts on it, and cannot see every such write.
+  if (typeof __DEV__ === 'undefined' || __DEV__) { freeze(el.props.style); Object.freeze(el.props); Object.freeze(el); }
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!ODD_KEYS && (el.key === null || el.key !== el.key)) leftOut('ODD_KEYS', `an element has the key ${el.key}`);
   return el;
 }
+
+// Dev: what specialize.js left out, the app must not need. These say so where the difference would only have shown in
+// production, where none of this is.
+const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but specialize.js left out ${name}, which that needs. It decides from the app as production builds it, so either this code only runs in development or a test, or the plugin is wrong (please report it; the app works without the plugin).`); };
 
 // ---------------------------------------------------------------- scheduling
 let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
@@ -88,6 +93,7 @@ export function store(obj, notify) {
 }
 
 export const watch = (px, fn) => {
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!WATCH) leftOut('WATCH', 'watch is called');
   if ((typeof __DEV__ === 'undefined' || __DEV__) && rendering) throw new Error('watch: called during a render, which adds another listener every time; call it outside components');
   px[V] = fn;
 };
@@ -122,6 +128,7 @@ const needInstance = name => { if (!cur) throw new Error(name + ': called outsid
 // instance record are internal.
 export function state(init, key = V) {
   if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('state');
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!INITS && typeof init == 'function') leftOut('INITS', 'state is given a function');
   const i = cur;
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     const u = i._u || (i._u = new Set());
@@ -142,6 +149,7 @@ export function state(init, key = V) {
 // them unconditionally and in the same order every render, like `listen` and `debounced` (which are built on this).
 export function effect(fn, deps) {
   if (typeof __DEV__ === 'undefined' || __DEV__) needInstance('effect');
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!EFFECT_DEPS && deps) leftOut('EFFECT_DEPS', 'an effect has deps');
   const p = cur._i++;
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     cur._l = cur._w; cur._w = 0;   // `listen`'s handler, if `listen` made this effect: the stale-prop check reads it
@@ -167,6 +175,7 @@ export function effect(fn, deps) {
 // be an object: a falsy value would not be remembered, so dev builds throw. Two unkeyed calls in one render would share one
 // object, which dev builds also catch (a helper passes its own key, so it never trips this).
 export function ref(init, key = V) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!INITS && typeof init != 'function') leftOut('INITS', 'ref is given something other than a function');
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     needInstance('ref');
     if (key === V) {
@@ -197,6 +206,10 @@ function setStyleDev(st, k, v) {
   if (check && st[k] === '') throw new Error(`style: the browser ignored ${k}: ${JSON.stringify(v)}${typeof v == 'number' ? ' (numbers need units: write ' + JSON.stringify(v + 'px') + ')' : ''}`);
 }
 function setAttr(dom, name, value, old, svg) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) {
+    if (!ANY_STYLE && name == 'style' && value && (typeof value == 'string' || Object.keys(value).some(k => k[0] == '-'))) leftOut('ANY_STYLE', 'a style is a string or has a custom property');
+    if (!SPECIAL_ATTRS && /^(list|form|innerHTML|outerHTML)$/.test(name)) leftOut('SPECIAL_ATTRS', `an element has the attribute ${name}`);
+  }
   if (name == 'style') {
     if (ANY_STYLE) {
       // A string, a missing style, or a switch between string and object starts from scratch (one cssText write, so no intermediate
@@ -208,6 +221,7 @@ function setAttr(dom, name, value, old, svg) {
     } else {
       // Both are objects, or missing (without LOOSE_STYLES the new one is there, with the keys the old one had).
       if (LOOSE_STYLES) {
+        if (!value || !old) dom.style.cssText = '';   // also what others have set, as above
         value ||= {};
         for (const k in old) if (!(k in value)) setStyle(dom.style, k, '');
       }
@@ -310,12 +324,22 @@ function diff(i, vnode, svg) {
     if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
   } else {
     const s = SVG && (svg || vnode.type == 'svg'), o = old.props.ref, n = vnode.props.ref;
+    if (typeof __DEV__ === 'undefined' || __DEV__) {
+      if (!SVG && vnode.type == 'svg') leftOut('SVG', 'there is an <svg>');
+      if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`);
+      if (!LOOSE_STYLES) {
+        const was = old.props.style, is = vnode.props.style;
+        if (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
+      }
+    }
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
     if (!REF_CHANGES) { if (n && !o) refQueue.push(() => n(i._dom)); }
     else if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
     if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
+    if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && ('checked' in vnode.props || 'value' in vnode.props && !(i._dom.nodeName == 'INPUT' && /^(text|search|password|email|tel|url|submit|reset|button|hidden)$/.test(i._dom.type))))
+      leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`);
   }
   if (dead) dead.replaceWith(rootDom(i));
   return i;
@@ -537,6 +561,13 @@ function checkKeys(kids) {
 function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(kids);
   const dom = i._dom, was = i._kids, next = [];
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && was.length) {
+    const at = new Map(was.map((x, m) => [keyOf(x._vnode, m), m]));
+    kids.forEach((v, n) => {
+      const m = at.get(keyOf(v, n));
+      if (m !== undefined && m != n && was[m]._vnode.type === v.type) leftOut('MOVES', `the element with key "${String(v.key)}" moves`);
+    });
+  }
   // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
   // it, creating and replacing lists was 15 to 50% slower.
   if (!was.length) return void (i._kids = kids.map((v, j) => {
@@ -585,6 +616,7 @@ function drain() {
 }
 
 export function render(vnode, el) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!ROOTS && !vnode) leftOut('ROOTS', 'render is called with nothing');
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
   try {
     const t = el._t;

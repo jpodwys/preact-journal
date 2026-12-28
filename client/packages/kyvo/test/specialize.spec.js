@@ -381,9 +381,8 @@ test('an unused feature leaves the bundle, a used one stays', async () => {
   assert.ok(!plain.code.includes('setProperty')); assert.ok(styled.code.includes('setProperty'));
   assert.ok(!plain.code.includes('outerHTML')); assert.ok(plain.code.length < styled.code.length);
 });
-test('a development build is left alone', async () => {
-  for (const define of [{}, { __DEV__: 'true' }]) assert.equal((await build(app('<i/>'), { define })).need, undefined);
-});
+test('without a __DEV__ define nothing is left out', async () => assert.equal((await build(app('<i/>'), { define: {} })).need, undefined));
+test('a development build gets what production gets', async () => assert.deepEqual((await build(app('<i/>'), { define: { __DEV__: 'true' } })).kept, (await build(app('<i/>'))).kept));
 test('files that only another plugin knows are left to it', async () => {
   const virtual = { name: 'virtual', setup(b) { b.onResolve({ filter: /^virtual/ }, () => ({ path: '/nowhere/core.js', namespace: 'v' })); b.onLoad({ filter: /./, namespace: 'v' }, () => ({ contents: 'text', loader: 'text' })); } };
   const { code } = await build(`import t from 'virtual'; window.t = t;` + app('<i/>'), { plugins: [virtual] });

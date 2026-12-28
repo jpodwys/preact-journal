@@ -61,7 +61,7 @@ module.exports = async function build (suite, mode) {
     outfile,
     define: { ...shipped.define, SW_SOURCE: JSON.stringify(sw) },
     reserveProps: /^__karma__$/,   // boot.spec.js reads window.__karma__, which karma itself defines
-    plugins: [bootEntry, ...(prod ? [appKyvo] : [])],
+    plugins: [bootEntry, appKyvo],
     logLevel: 'warning'
   });
   if(prod) await minifyLikeProduction(outfile);
