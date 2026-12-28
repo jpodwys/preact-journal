@@ -32,10 +32,9 @@ const CHECKS = [
   ["!SVG && vnode.type == 'svg'", "vnode.type == 'svg'"],
   ['!REF_CHANGES && o && !n', 'o && !n'],
   ['if (!LOOSE_STYLES) {\n        const was', '{\n        const was'],
-  ["!LATE_VALUES && ('checked'", "('checked'"],
+  ['!LATE_VALUES && orderMatters', 'orderMatters'],
   ['!MOVES && was.length', 'was.length'],
-  // More than the check core.js has: a second element to render into needs ROOTS too.
-  ['!ROOTS && !vnode', '(!vnode || root && root[1] != el)']
+  ['!ROOTS && (!vnode', '(!vnode']
 ];
 const LEFT_OUT = /const leftOut = \(name, what\) => .*\n/;
 
