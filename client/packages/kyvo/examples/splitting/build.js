@@ -4,7 +4,7 @@
 //        node build.js test         the specs as ONE bundle (no splitting) -> test/bundle.spec.js, for karma
 const esbuild = require('esbuild'), path = require('path'), specialize = require('../../specialize');
 const root = __dirname;
-// Production builds leave out what the app does not use of kyvo (a dev build is not touched). The specs get the core the app ships with.
+// Builds leave out what the app does not use of kyvo; a dev build checks that nothing left out is needed. The specs get the app's core.
 const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')] });
 // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing. (The split build is ESM already.)
 const common = prod => ({ bundle: true, loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', inject: [path.join(__dirname, '../jsx.js')],

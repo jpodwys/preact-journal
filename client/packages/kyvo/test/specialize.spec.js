@@ -381,9 +381,8 @@ test('an unused feature leaves the bundle, a used one stays', async () => {
   assert.ok(!plain.code.includes('setProperty')); assert.ok(styled.code.includes('setProperty'));
   assert.ok(!plain.code.includes('outerHTML')); assert.ok(plain.code.length < styled.code.length);
 });
-test('a development build is left alone', async () => {
-  for (const define of [{}, { __DEV__: 'true' }]) assert.equal((await build(app('<i/>'), { define })).need, undefined);
-});
+test('without a __DEV__ define nothing is left out', async () => assert.equal((await build(app('<i/>'), { define: {} })).need, undefined));
+test('a development build gets what production gets', async () => assert.deepEqual((await build(app('<i/>'), { define: { __DEV__: 'true' } })).kept, (await build(app('<i/>'))).kept));
 test('files that only another plugin knows are left to it', async () => {
   const virtual = { name: 'virtual', setup(b) { b.onResolve({ filter: /^virtual/ }, () => ({ path: '/nowhere/core.js', namespace: 'v' })); b.onLoad({ filter: /./, namespace: 'v' }, () => ({ contents: 'text', loader: 'text' })); } };
   const { code } = await build(`import t from 'virtual'; window.t = t;` + app('<i/>'), { plugins: [virtual] });
@@ -399,3 +398,9 @@ test('it can analyze other entries than the ones it builds', async () => {
   assert.ok(need.ROOTS);   // the entry that is built is not the one that was read, and it may call render differently
 });
 test('a core.js without the switches is an error, not a silent no-op', () => assert.throws(() => specialize.specialized('const x = 1;', {}), /does not have the switch/));
+
+// Only a <details> with a name is closed by another, so only that one holds the reordering code in.
+const pair = attrs => `const x = window.x;` + app(`<i><details ${attrs} key={'a' + x}/><details ${attrs} key={'b' + x}/></i>`);
+keeps('keyed details of one name', pair('name="d"'), ['LOOSE_STYLES', 'MOVES']);
+keeps('keyed details without a name', pair('class="d"'), []);
+

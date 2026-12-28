@@ -1,4 +1,5 @@
-// An esbuild plugin that leaves out the parts of core.js an app cannot reach. Production builds only; see docs/guides/setup.md.
+// Experimental. An esbuild plugin that leaves out the parts of core.js an app cannot reach; see docs/guides/setup.md. A
+// development build gets the same core.js as production, with checks that throw if the app needs something that was left out.
 //
 //   plugins: [require('./src/kyvo/specialize')()]
 //
@@ -26,10 +27,12 @@ const strip = n => n && n.type == 'ChainExpression' ? n.expression : n;
 function analyze(code) {
   const need = Object.fromEntries(SWITCHES.map(s => [s, false]));
   const keep = (names, why) => { for (const s of [].concat(names)) need[s] = need[s] || why; };
-  const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true });
+  let ast;
+  try { ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true }); }
+  catch (e) { keep(SWITCHES, `the app could not be read: ${e.message}`); return need; }   // syntax newer than acorn, decorators say
 
   // ---- one walk: parents, the names each function (or the module) declares, and every use of each name
-  const declared = new Map([[ast, new Map()]]), uses = new Map(), calls = [], returns = new Map(), copies = [], parent = new Map();
+  const declared = new Map([[ast, new Map()]]), uses = new Map(), calls = [], returns = new Map(), copies = [], parent = new Map(), types = new Set();
   const declare = (scope, name, node) => { const m = declared.get(scope); m.set(name, (m.get(name) || []).concat(node)); };
   const bind = (scope, p, node) => {
     if (!p) return;
@@ -58,6 +61,15 @@ function analyze(code) {
     if (n.type == 'CallExpression') calls.push(n);
     if (n.type == 'ReturnStatement') returns.set(scope, (returns.get(scope) || []).concat(n.argument || []));
     if (n.type == 'ArrowFunctionExpression' && n.body.type != 'BlockStatement') returns.set(n, [n.body]);
+    // A component taken out of its element and called gets props that no h() call shows.
+    if (n.type == 'MemberExpression' && (n.computed ? n.property.value : n.property.name) == 'type') {
+      let at = n, over = up;
+      if (over.type == 'ChainExpression') { at = over; over = parent.get(at); }
+      if (over.type == 'CallExpression' && over.callee == at || over.type == 'MemberExpression' && over.object == at && /^(call|apply|bind)$/.test(over.property.name)) keep(ATTRS, 'something calls a .type');
+      if (over.type == 'VariableDeclarator') types.add(over.id.name);
+      if (over.type == 'AssignmentExpression' && over.right == at) types.add(over.left.name);
+    }
+    if (n.type == 'Property' && up.type == 'ObjectPattern' && keyName(n) == 'type') types.add((n.value.left || n.value).name);
     // Code that looks inside an element could take its children out and put them somewhere else.
     if (n.type == 'MemberExpression' && !n.computed && n.property.name == 'props' || n.type == 'Literal' && n.value === 'props' || n.type == 'Property' && up.type == 'ObjectPattern' && keyName(n) == 'props') keep(PLACES, 'something reads the props of an element');
     // An element's props changed after h() made it, or an element copied with other props.
@@ -68,6 +80,9 @@ function analyze(code) {
     for (let t = strip(target); t && t.type == 'MemberExpression'; t = strip(t.object)) if (!t.computed && t.property.name == 'props') keep(ATTRS, 'something writes to a .props object');
     if (n.type == 'ObjectExpression' && n.properties.some(p => p.type == 'SpreadElement') && n.properties.some(p => p.key && keyName(p) == 'props')) keep(ATTRS, 'an object is copied with new props');
     if (n.type == 'ObjectExpression' && n.properties.some(p => p.type == 'SpreadElement') && n.properties.some(p => p.key && /^(key|type)$/.test(keyName(p)))) copies.push(n);
+    // `Reflect` says nothing when an element is frozen, as it is in development; other writes to it throw there.
+    if (n.type == 'CallExpression' && n.callee.type == 'MemberExpression' && n.callee.object.name == 'Reflect' && /^(set|define|delete)/.test(n.callee.property.name)
+      && !(n.arguments[1] && n.arguments[1].type == 'Literal' && !/^(key|type|props)$/.test(n.arguments[1].value))) keep(ELEMENTS, 'Reflect may change an element');
     if (n.type == 'Literal' && n.value === EXTERNAL && up.type != 'ImportDeclaration') keep(SWITCHES, 'kyvo is re-exported, or loaded with import() or require()');
     for (const k in n) {
       const v = n[k];
@@ -91,12 +106,27 @@ function analyze(code) {
     return m;
   });
   const refs = (name, scope) => { const m = byScope(name), open = m.get(null), own = m.get(scope) || []; return open.length ? own.concat(open) : own; };
+  // Does this use of a name (or this `a.b`) give it a new value? Patterns and loops do it too: `[X] = [Y]`, `for (X of all)`.
+  const assigned = u => {
+    const up = parent.get(u);
+    switch (up.type) {
+      case 'AssignmentExpression': case 'AssignmentPattern': case 'ForInStatement': case 'ForOfStatement': return up.left == u;
+      case 'UpdateExpression': case 'ArrayPattern': case 'RestElement': return true;
+      case 'Property': return parent.get(up).type == 'ObjectPattern' && up.value == u;
+    }
+    return false;
+  };
   // The function a component name stands for: `function X() {}` or `const X = () => {}`, never reassigned.
   const fnOf = once(id => {
     const r = resolve(id), f = r && (r.node.type == 'VariableDeclarator' && r.node.id.type == 'Identifier' ? r.node.init : r.node);
     if (!f || !isFn(f) || r.scope == f) return;
-    return refs(id.name, r.scope).some(u => { const up = parent.get(u); return up.type == 'AssignmentExpression' && up.left == u; }) ? undefined : { f, name: id.name, scope: r.scope };
+    // `const f = function g() { g() }`: the uses of g are uses of f that `refs` does not find.
+    if (f.type == 'FunctionExpression' && f.id && refs(f.id.name, f).some(u => u != f.id)) return;
+    return refs(id.name, r.scope).some(assigned) ? undefined : { f, name: id.name, scope: r.scope };
   });
+
+  if (calls.some(c => c.callee.name == 'eval')) keep(SWITCHES, 'eval is called');
+  if (calls.some(c => c.callee.type == 'Identifier' && types.has(c.callee.name))) keep(ATTRS, 'something calls a type taken out of an object');
 
   // ---- the imports
   const local = { h: new Set(), effect: new Set(), state: new Set(), ref: new Set(), render: new Set(), watch: new Set() };
@@ -120,7 +150,7 @@ function analyze(code) {
     if (n.type == 'LogicalExpression' && n.operator == '&&') return list(n.right, true, seen);
     if (n.type != 'ObjectExpression') return null;
     return join(n.properties.map(p => p.type == 'SpreadElement' ? list(p.argument, true, seen)
-      : keyName(p) === undefined ? null : [{ key: keyName(p), value: p.value, via }]));
+      : keyName(p) === undefined || keyName(p) == '__proto__' || p.kind != 'init' ? null : [{ key: keyName(p), value: p.value, via }]));
   };
   const join = parts => parts.includes(null) ? null : parts.flat();
   const propsOf = once(n => list(n, false, new Set()));
@@ -138,18 +168,17 @@ function analyze(code) {
     let top = field, over = parent.get(top);
     for (; over.type == 'ChainExpression' || over.type == 'MemberExpression' && over.object == top; over = parent.get(top)) top = over;
     switch (over.type) {
-      case 'AssignmentExpression': case 'AssignmentPattern': case 'ForInStatement': case 'ForOfStatement': return over.left == top;
-      case 'UpdateExpression': case 'ArrayPattern': case 'RestElement': return true;
       case 'UnaryExpression': return top == field || over.operator == 'delete';
-      case 'Property': return parent.get(over).type == 'ObjectPattern' && over.value == top;
       case 'CallExpression': {
         const c = over.callee;
         if (c == top) return top == field || MUTATORS.test(strip(top).property.name);
         return over.arguments[0] == top && c.type == 'MemberExpression' && /^(Object|Reflect)$/.test(c.object.name) && /^(assign|set|define|delete)/.test(c.property.name);
       }
     }
-    return false;
+    return assigned(top);
   };
+  // The functions that use `arguments`, through which props can be reached and changed too.
+  const usesArguments = once(() => new Set((uses.get('arguments') || []).map(u => { while (u != ast && !(isFn(u) && u.type != 'ArrowFunctionExpression')) u = parent.get(u); return u; })));
   // A component's own props (`props`, or `rest` in `({ a, ...rest })`): whatever its call sites pass, if each of them is an h() call.
   const fromParam = (id, seen) => {
     const r = resolve(id), f = r && r.node;
@@ -163,7 +192,7 @@ function analyze(code) {
     if (!f || !isFn(f) || r.scope != f || f.params.length != 1) return null;
     const p = f.params[0], whole = p.type == 'Identifier' && p.name == id.name;
     if (!whole && !(p.type == 'ObjectPattern' && p.properties.some(q => q.type == 'RestElement' && q.argument.name == id.name))) return null;
-    if (!onlyRead(id.name, f)) return null;
+    if (!onlyRead(id.name, f) || usesArguments().has(f)) return null;
     if (seen.has(f)) return [];
     seen = new Set(seen).add(f);
     const holder = f.type == 'FunctionDeclaration' ? f.id : parent.get(f).type == 'VariableDeclarator' && parent.get(f).id;
@@ -197,8 +226,7 @@ function analyze(code) {
   const initOf = id => {
     const r = resolve(id), v = r && r.node;
     if (!v || v.type != 'VariableDeclarator' || v.id.type != 'Identifier' || !v.init) return;
-    return refs(id.name, r.scope).every(u => u == v.id || !/^(AssignmentExpression|AssignmentPattern|UpdateExpression|ForInStatement|ForOfStatement|ArrayPattern|RestElement|Property)$/.test(parent.get(u).type)
-      || parent.get(u).type == 'AssignmentExpression' && parent.get(u).right == u || parent.get(u).type == 'Property' && parent.get(parent.get(u)).type == 'ObjectExpression' || /^For/.test(parent.get(u).type) && parent.get(u).right == u) ? v.init : undefined;
+    return refs(id.name, r.scope).every(u => u == v.id || !assigned(u)) ? v.init : undefined;
   };
   // The h() calls an expression can evaluate to, or null if it can also be an element or an array from somewhere else.
   const outcomes = (n, seen = []) => {
@@ -231,7 +259,7 @@ function analyze(code) {
     if (array != at && isChild(array)) return [n];
     if (up.type == 'CallExpression') { const i = up.arguments.indexOf(at); return i == 0 && refersTo(up.callee, local.render) || isChild(at) ? [n] : null; }
     // Kept in a variable, or in an object or array that is itself only read: `const pages = { a: <A/> }`, then `pages[x]`.
-    const inside = up.type == 'Property' && up.value == at && parent.get(up).type == 'ObjectExpression' ? parent.get(up) : up.type == 'ArrayExpression' ? up : undefined;
+    const inside = up.type == 'Property' && up.value == at && parent.get(up).type == 'ObjectExpression' && parent.get(up).properties.every(p => p.kind != 'get') ? parent.get(up) : up.type == 'ArrayExpression' ? up : undefined;
     const v = inside ? parent.get(inside) : up, r = v.type == 'VariableDeclarator' && v.init == (inside || at) && v.id.type == 'Identifier' && resolve(v.id);
     if (!r || r.node != v) return null;
     return join(refs(v.id.name, r.scope).filter(u => u != v.id).map(u => {
@@ -266,7 +294,7 @@ function analyze(code) {
     const there = !p ? null : p.root == local.render ? join(renders.map(r => r.arguments[0] ? outcomes(r.arguments[0]) : null))
       : p.root ? join((returns.get(p.root) || []).map(r => outcomes(r)))
       : parents && join(parents.map(q => { const kids = childrenOf(q); return !kids.slice(0, p.index).every(fixed) ? null : kids[p.index] ? outcomes(kids[p.index]) : []; }));
-    const all = there && there.every(r => isHost(r) || r.arguments[0].type == 'Identifier' && !!fnOf(r.arguments[0])) ? [...new Set(there)].filter(r => isHost(r) && literal(r.arguments[0]) == literal(c.arguments[0])) : null;
+    const all = there && there.every(r => isHost(r) || r.arguments[0] && r.arguments[0].type == 'Identifier' && !!fnOf(r.arguments[0])) ? [...new Set(there)].filter(r => isHost(r) && literal(r.arguments[0]) == literal(c.arguments[0])) : null;
     known.set(c, all);
     return all;
   };
@@ -325,6 +353,7 @@ function analyze(code) {
   }
 
   const keyed = [], styled = [], refd = [];
+  let valued, odd;   // an <input> with a value, and one that such a value cannot simply be put on or taken off
   for (const n of copies) if (!(isH(parent.get(n)) && parent.get(n).arguments[1] == n)) keep([...PLACES, 'ODD_KEYS', 'SVG'], 'an object is copied with a new key or type');
   for (const c of calls) {
     const [type, props] = c.arguments;
@@ -342,21 +371,29 @@ function analyze(code) {
     const component = type.type == 'Identifier' && (type.name == LOADED ? { name: 'a lazy component' } : fnOf(type));
     if (!all) { keep(component ? ['MOVES', 'ODD_KEYS'] : ATTRS, `${component ? component.name : name} gets props that cannot be followed`); continue; }
     const keys = all.filter(a => a.key == 'key');
+    // It may be a component, which can hand its key on.
+    if (!tags && keys.length) keep(['MOVES', 'ODD_KEYS'], `${name} has a key`);
     if (!keys.every(a => plainKey(a.value))) keep('ODD_KEYS', `the key of ${component ? component.name : name} may not be a string or a number`);
     if (keys.length) {
       const place = placeOf(c);
+      const shape = keys.length == 1 && keyShape(keys[0].value);
+      if (shape && String(shape.is ?? shape.start)[0] == '#') keep('MOVES', `the key of ${component ? component.name : name} may be one that core.js gives to a child without a key`);
       if (!place) keep('MOVES', `an element with a key (${component ? component.name : name}) is not always in one place: it is in a list, is used twice, or comes after something that may be an array`);
       else if (place.list) keyed.push({ ...place, call: c, shape: keys.length == 1 ? keyShape(keys[0].value) : undefined });
     }
     if (component) continue;
     if (hasRef(c)) refd.push([c, name]);
     else if (all.some(a => a.key == 'ref')) keep('REF_CHANGES', `the ref of ${name} may not always be there`);
+    if (tag === undefined || tag == 'input') {
+      if (all.some(a => a.key == 'value')) valued = name;
+      if (all.some(a => a.key == 'type' ? !PLAIN_INPUT.includes(a.value.value) : /^(type|multiple|defaultvalue|selection.*)$/i.test(a.key))) odd = true;
+    }
     const styles = all.filter(a => a.key == 'style');
     if (styles.length && !(styles.length == 1 && !styles[0].via && styles[0].value.type == 'ObjectExpression' && styles[0].value.properties.every(p => p.value && notNull(p.value))))
       keep('LOOSE_STYLES', `${name} can lose its style or part of it`);
     else if (styles.length) styled.push([c, name]);
     all.forEach(({ key, value, via }, j) => {
-      if (key == 'style' && !(value.type == 'ObjectExpression' && value.properties.every(p => p.type == 'Property' && keyName(p) !== undefined && keyName(p)[0] != '-')))
+      if (key == 'style' && !(value.type == 'ObjectExpression' && value.properties.every(p => p.type == 'Property' && keyName(p) !== undefined && keyName(p) != '__proto__' && keyName(p)[0] != '-')))
         keep('ANY_STYLE', `${name} has a style that is not an object literal of plain properties`);
       if (/^(list|form|innerHTML|outerHTML)$/.test(key)) keep('SPECIAL_ATTRS', `${name} has the attribute ${key}`);
       if (key == 'checked') keep('LATE_VALUES', `${name} has checked`);
@@ -366,6 +403,8 @@ function analyze(code) {
       }
     });
   }
+  // One <input> can become another. A value then comes or goes together with a type or a default that changes what it does.
+  if (valued && odd) keep('LATE_VALUES', `${valued} has a value, and an <input> has a type, multiple or defaultValue that it may depend on`);
   // ---- what can be removed without running any of the app's code: no refs, no effects, no custom elements, nothing listening for
   // the blur a removal can cause. Three questions: which functions can run an effect, where can an element made here end up, and
   // so what can be behind an expression that is not an h() call.
@@ -373,7 +412,8 @@ function analyze(code) {
   // called by name or given to h(): then a call through a variable could be a call to it.
   const effectful = (() => {
     const found = new Set(), todo = [];
-    const add = u => { const f = enclosing(u); if (f && !found.has(f)) { found.add(f); todo.push(f); } return !!f; };
+    const inClass = u => { for (u = parent.get(u); u != ast && !isFn(u); u = parent.get(u)) if (/^(PropertyDefinition|StaticBlock)$/.test(u.type)) return true; };
+    const add = u => { const f = !inClass(u) && enclosing(u); if (f && !found.has(f)) { found.add(f); todo.push(f); } return !!f; };
     for (const name of local.effect) for (const u of uses.get(name) || []) if (refersTo(u, local.effect) && !(parent.get(u).type == 'CallExpression' && parent.get(u).callee == u && add(u))) return;
     for (const f of todo) {
       const c = nameOf(f);
@@ -392,6 +432,9 @@ function analyze(code) {
     if (!ends) loose.push(c);
     else for (const n of ends) if (n != c) landed.set(n, (landed.get(n) || []).concat(c));
   }
+  // Taking out a focused element fires these, and an ancestor or the document may be listening.
+  const hears = [...parent.keys()].some(n => n.type == 'Literal' && /^(blur|focusout|change)$/.test(n.value) || n.type == 'Property' && /^on(blur|focusout|change)$/i.test(keyName(n)));
+  const FOCUS = /^(a|area|audio|button|details|embed|iframe|input|object|select|summary|textarea|video)$/, FOCUS_BY = /^(tabindex|contenteditable)$/i;
   // An expression that is not followed gives text, or one of the elements that got loose. (An element holds only what was put in it,
   // so while the loose ones are being checked, what is unknown inside them can be taken to be all right.)
   let looseSilent;
@@ -407,6 +450,7 @@ function analyze(code) {
     if (n.type == 'ConditionalExpression') return silent(n.consequent, met) && silent(n.alternate, met);
     if (n.type == 'LogicalExpression') return silent(n.left, met) && silent(n.right, met);
     if (n.type == 'SpreadElement') return silent(n.argument, met);
+    if (n.type == 'ArrayExpression') return n.elements.every(e => !e || silent(e, met));
     return /^(Literal|TemplateLiteral)$/.test(n.type) || (landed.get(n) || []).every(c => silentCall(c, met)) && unknownSilent();
   };
   const silentCall = (c, met) => {
@@ -415,8 +459,10 @@ function analyze(code) {
     const [type, props, ...children] = c.arguments;
     if (!type || type.type == 'SpreadElement' || props && props.type == 'SpreadElement') return false;
     if (isHost(c)) {
-      const all = !literal(type).includes('-') && propsOf(props);
-      return !!all && !all.some(p => p.key == 'ref' || /^on(blur|focusout|change)$/i.test(p.key)) && children.every(a => silent(a, met));
+      // Taking an <option> out makes its <select> choose another, and putting in an open <details> while another of the same
+      // name is still open closes it.
+      const all = !literal(type).includes('-') && !/^opt(ion|group)$/.test(literal(type)) && propsOf(props);
+      return !!all && !(literal(type) == 'details' && all.some(p => /^name$/i.test(p.key))) && !(hears && (FOCUS.test(literal(type)) || all.some(p => FOCUS_BY.test(p.key)))) && !all.some(p => p.key == 'ref' || /^on(blur|focusout|change)$/i.test(p.key)) && children.every(a => silent(a, met));
     }
     const f = type.type == 'Identifier' && (fnOf(type) || {}).f;
     if (!f || !effectful || effectful.has(f)) return false;
@@ -450,7 +496,7 @@ function analyze(code) {
     // From here on a child can come or go with the length of the list. (Before `a` too: what is an array there goes on past it.)
     const steady = Math.min(...kids.map(k => { const u = k.findIndex(n => !fixed(n)); return u < 0 ? k.length : u; }));
     for (let j = Math.min(a.index + 1, steady); j < Math.max(...kids.map(k => k.length)); j++)
-      if ((j >= steady && (kids.length > 1 || !fixed(kids[0][j])) || near.some(b => b.index == j)) && !silentAt(j)) keep('MOVES', 'an element after one with a key may have a ref or an effect to clean up');
+      if ((j >= steady || near.some(b => b.index == j)) && !silentAt(j)) keep('MOVES', 'an element after one with a key may have a ref or an effect to clean up');
   }
   // ---- refs: an element with one is only compared with others that have one
   for (const [c, name] of refd) if (!(peers(c) || [undefined]).every(p => p && hasRef(p))) keep('REF_CHANGES', `${name} with a ref may take the place of one without, or it cannot be told what it is compared with`);
@@ -484,7 +530,7 @@ module.exports = ({ entryPoints, log } = {}) => ({
   name: NAME,
   setup(build) {
     const o = build.initialOptions;
-    if (!o.bundle || !o.define || String(o.define.__DEV__) != 'false') return;   // development keeps everything
+    if (!o.bundle || !o.define || !/^(true|false)$/.test(String(o.define.__DEV__))) return;   // development keeps everything
     const core = fs.realpathSync(CORE), isCore = p => path.basename(p) == 'core.js' && fs.realpathSync(p) == core;
     const helpers = path.join(path.dirname(core), 'helpers.js');
     // Recognized by the file it is, not by how it is imported, so an alias cannot hide it. In its place goes a module that only
@@ -501,7 +547,7 @@ module.exports = ({ entryPoints, log } = {}) => ({
     let need;
     const scan = async () => {
       const { outputFiles } = await build.esbuild.build({
-        ...o, ...(entryPoints && { entryPoints, stdin: undefined }), plugins: [external, ...(o.plugins || []).filter(p => p.name != NAME).map(quiet)],
+        ...o, define: { ...o.define, __DEV__: 'false' }, ...(entryPoints && { entryPoints, stdin: undefined }), plugins: [external, ...(o.plugins || []).filter(p => p.name != NAME).map(quiet)],
         write: false, outfile: undefined, outdir: 'out', outExtension: undefined, format: 'esm', splitting: false, target: 'esnext', logLevel: 'silent',
         minify: false, minifyWhitespace: false, minifySyntax: false, minifyIdentifiers: false, sourcemap: false, metafile: false,
         mangleProps: undefined, reserveProps: undefined, mangleCache: undefined, banner: undefined, footer: undefined
