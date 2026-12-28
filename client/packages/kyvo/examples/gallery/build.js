@@ -13,7 +13,7 @@ const source = {
   }
 };
 
-// Production builds leave out what the app does not use of kyvo (a dev build is not touched). The specs get the core the app ships with.
+// Builds leave out what the app does not use of kyvo; a dev build checks that nothing left out is needed. The specs get the app's core.
 const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')] });
 
 const entry = mode === 'test'

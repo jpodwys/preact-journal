@@ -1,4 +1,5 @@
-// An esbuild plugin that leaves out the parts of core.js an app cannot reach. Production builds only; see docs/guides/setup.md.
+// Experimental. An esbuild plugin that leaves out the parts of core.js an app cannot reach; see docs/guides/setup.md. A
+// development build gets the same core.js as production, with checks that throw if the app needs something that was left out.
 //
 //   plugins: [require('./src/kyvo/specialize')()]
 //

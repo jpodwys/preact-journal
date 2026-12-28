@@ -4,6 +4,26 @@ Every error a development build throws, and its one warning: what causes each an
 the mistake then fails silently, as noted under each. Errors thrown while rendering are rethrown after the render
 finishes: from `render()`, or for a scheduled render, as an uncaught error in the console.
 
+## Left out of the build
+
+```
+kyvo: <what the app did>, but specialize.js left out <SWITCH>, which that needs. ...
+```
+
+**Cause:** with [`specialize.js`](../guides/setup.md#leaving-out-what-an-app-does-not-use), the running code used something the app's
+production build leaves out. Either it only runs in development or in a test, or the plugin is wrong.
+**Fix:** if only a test or development code does this, make it match what the app does. Otherwise remove the plugin, and report it.
+
+## Changing an element
+
+```
+TypeError: Cannot assign to read only property 'type' of object '#<Object>'
+```
+
+**Cause:** an element, its props or its style was changed after `h()` made it (`el.key = x`, `el.props.title = x`).
+**Fix:** make a new element. In production the write is not stopped, and the [build plugin](../guides/setup.md#leaving-out-what-an-app-does-not-use)
+may not see it.
+
 ## Mutating a stored value
 
 ```

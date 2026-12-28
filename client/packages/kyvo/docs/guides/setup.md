@@ -85,7 +85,11 @@ own: the same pattern renames them too.
 
 ## Leaving out what an app does not use
 
-[`specialize.js`](../../specialize.js) is an optional esbuild plugin that makes production builds smaller. It reads the
+**Experimental.** The plugin decides from your source what your app can need, and that is a best guess: more than one review has found
+programs where it left out something it should not have. Run your tests against a [development build](#development-with-the-plugin),
+and remove the plugin if anything behaves differently with it.
+
+[`specialize.js`](../../specialize.js) is an optional esbuild plugin that makes builds smaller. It reads the
 whole app and drops the parts of the core the app cannot reach. The app's code doesn't change. It needs `acorn`:
 
 ```js
@@ -107,7 +111,7 @@ plugins: [require('./src/kyvo/specialize')()],
 | has an element whose ref can go away while the element stays | `REF_CHANGES` |
 | has a key that is, or could be, `null` or `NaN` (as `key={item.id}` could) | `ODD_KEYS` |
 
-Each part goes only when the plugin can prove it's unused. Code it can't follow, such as a spread of parsed data or a
+Each part goes only when the plugin concludes that it's unused. Code it can't follow, such as a spread of parsed data or a
 component looked up in a table, keeps the part in. It can follow props through your own components, `Exit` and `lazy`. To see what was kept and why, pass `specialize({ log: console.log })`.
 
 The plugin follows changes made to props by name (`props.style.top = x`), not through another name for part of them
@@ -126,13 +130,27 @@ of your own are all followed, and `test/specialize-edits.js` checks that. One th
 an element with a key could be an array, which would shift that element, so the code that moves keys stays in. If it is text,
 say so: `` {`${value}`} ``.
 
-It reads the whole app on every production build. For generated apps on a cloud machine that took about 0.1 s more at 100 components
+It reads the whole app on every build. For generated apps on a cloud machine that took about 0.1 s more at 100 components
 and 0.3 to 0.7 s at 1,000. What a large app saves is another matter: one use anywhere keeps a part in, so expect less as an app
 grows. Spreading unknown data onto an element, `<div {...data}>`, keeps the most (seven parts), and that includes a component library's.
 
-Development builds are never touched: the plugin does nothing unless `__DEV__` is defined as `false`. A test bundle should
-get the core the app ships with, so pass the app's entry: `specialize({ entryPoints: ['src/main.js'] })`. It needs
-esbuild's `build` or `context`; `buildSync` has no plugins. If your code isn't bundled in one build (a component arrives from a
+### Development with the plugin
+
+A development build (`__DEV__` defined as `true`) gets the same core as production, with a check for each part left out. If the app turns
+out to need one, it throws:
+
+```
+kyvo: the element with key "2" moves, but specialize.js left out MOVES, which that needs. ...
+```
+
+A check only sees code that runs. The check for keyed reordering is also incomplete: it sees an element change position, but not every
+case where the order of effects, cleanups or browser events differs, so some of those change behaviour without an error.
+
+The plugin decides from the app as production builds it, so code that only exists in development can't bring a part back; if only such
+code needs it, it throws too. Without a `__DEV__` definition nothing is left out.
+
+A test bundle should get the core the app ships with, so pass the app's entry: `specialize({ entryPoints: ['src/main.js'] })`. The plugin
+needs esbuild's `build` or `context`; `buildSync` has no plugins. If your code isn't bundled in one build (a component arrives from a
 script tag, say), don't use it: it can only see what esbuild bundles.
 
 ## Size
@@ -142,8 +160,8 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 | Bundle | Brotli |
 |---|---:|
 | Core: `render`, `store`, `watch`, `state`, `effect` | 1,738 B |
-| Core, `_` fields mangled | 1,711 B |
-| Core and every helper, mangled | 2,415 B |
+| Core, `_` fields mangled | 1,715 B |
+| Core and every helper, mangled | 2,420 B |
 
 | Helper | Adds |
 |---|---:|
@@ -163,10 +181,10 @@ How much of an app is kyvo, not counting the app's own code (`_` fields mangled)
 
 | App | kyvo alone | With the plugin |
 |---|---:|---:|
-| A static `<h1>` | 1,415 B | 1,078 B |
-| A counter with `store` | 1,535 B | **1,178 B** |
-| A counter with `state` | 1,566 B | 1,209 B |
-| `store`, `state`, `effect` and `ref` together | 1,693 B | 1,308 B |
+| A static `<h1>` | 1,409 B | 1,085 B |
+| A counter with `store` | 1,528 B | **1,182 B** |
+| A counter with `state` | 1,564 B | 1,206 B |
+| `store`, `state`, `effect` and `ref` together | 1,697 B | 1,306 B |
 
 These apps need none of the parts the plugin can leave out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
 keyed list, for one, needs the code that moves keyed children.

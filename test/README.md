@@ -84,7 +84,7 @@ Chrome with `--disable-ipc-flooding-protection`.
     npm run test:prod                         # node test/run.js specs prod
 
 The same specs built as the shipped bundle is: the esbuild options from `build-options.js` (including `_` property
-mangling, and the kyvo that `specialize.js` cuts down to what the app uses, except that `ROOTS` stays on because the specs mount and unmount), then `test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class
+mangling, and the kyvo that `specialize.js` cuts down to what the app uses, except that `ROOTS` stays on because the specs mount and unmount; the dev specs get the same kyvo, with checks that throw if it is missing something), then `test/minify-like-production.js` runs terser with the shipped flags and shortens class names. The class
 map comes from a real build in `.test-artifact/`, so selectors in the specs are renamed along with the app's. Bundles go
 to `test/.build/` (generated, git-ignored). The esbuild iife output is sloppy-mode, as the shipped bundle is.
 CSS and HTML processing are not part of these bundles; `npm run test:artifact` covers the real output.
