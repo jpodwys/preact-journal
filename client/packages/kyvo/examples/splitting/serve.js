@@ -22,7 +22,8 @@ function createServer(dir, port = 0) {
     requests,
     fail: (pattern, status = 503) => { failing.push({ pattern, status }); },
     heal: () => { failing.length = 0; },
-    close: () => new Promise(r => server.close(r))
+    // Browsers open spare connections, and close() alone would wait for one that was never used.
+    close: () => new Promise(r => { server.close(r); server.closeAllConnections(); })
   })));
 }
 
