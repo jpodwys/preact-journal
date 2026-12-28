@@ -1,0 +1,27 @@
+# Fails when kyvo-left-out.json, which the build reads, no longer matches what the tests need. Heroku deploys master; with its
+# "Wait for CI to pass before deploy" setting on, a failure here holds the deploy.
+name: kyvo left-out parts
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Runs the specs and boot tests in the runner's Chrome, so a failing test fails this too.
+      - run: npm run record:kyvo
+      - name: Check that kyvo-left-out.json is up to date
+        run: git diff --exit-code -- kyvo-left-out.json
