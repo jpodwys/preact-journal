@@ -4,7 +4,7 @@
 > published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
 > retired.
 
-A tiny UI framework (1.7 KB brotli, 2.4 KB with every helper, or as little as 1.2 KB with its experimental build plugin; see [Size](#size)) built on one idea: **brute force**. Any
+A tiny UI framework (1.7 KB brotli, 2.4 KB with every helper, or as little as 1.2 KB with unused parts left out; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
@@ -99,10 +99,11 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 `mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.4 KB mangled.
 `Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
 
-With the optional, experimental build plugin, [`specialize.js`](docs/guides/setup.md#leaving-out-what-an-app-does-not-use), a production build leaves out the parts
-of the core the app cannot reach. kyvo's share of the smallest apps, not counting the app's own code (brotli, mangled):
+A production build can also [leave out the parts of the core](docs/guides/setup.md#leaving-out-what-an-app-does-not-use) that none of
+your tests needed. It is only as reliable as your tests are thorough. The last column, measured with an earlier method that analyzed
+the source:
 
-| App | kyvo alone | With the plugin |
+| App | kyvo alone | Unused parts left out |
 |---|---:|---:|
 | A static `<h1>` | 1,415 B | 1,078 B |
 | A counter with `store` | 1,535 B | **1,178 B** |

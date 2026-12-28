@@ -7,12 +7,12 @@ finishes: from `render()`, or for a scheduled render, as an uncaught error in th
 ## Left out of the build
 
 ```
-kyvo: <what the app did>, but specialize.js left out <SWITCH>, which that needs. ...
+kyvo: <what the app did>, but this build leaves out <SWITCH>, which that needs. ...
 ```
 
-**Cause:** with [`specialize.js`](../guides/setup.md#leaving-out-what-an-app-does-not-use), the running code used something the app's
-production build leaves out. Either it only runs in development or in a test, or the plugin is wrong.
-**Fix:** if only a test or development code does this, make it match what the app does. Otherwise remove the plugin, and report it.
+**Cause:** the build [leaves out parts of the core](../guides/setup.md#leaving-out-what-an-app-does-not-use), and the running code needs
+one of them: nothing recorded it.
+**Fix:** record again, so the part comes back. If only a test does this, make the test match what the app does.
 
 ## Changing an element
 
@@ -21,8 +21,7 @@ TypeError: Cannot assign to read only property 'type' of object '#<Object>'
 ```
 
 **Cause:** an element, its props or its style was changed after `h()` made it (`el.key = x`, `el.props.title = x`).
-**Fix:** make a new element. In production the write is not stopped, and the [build plugin](../guides/setup.md#leaving-out-what-an-app-does-not-use)
-may not see it.
+**Fix:** make a new element. In production the write is not stopped.
 
 ## Mutating a stored value
 

@@ -109,11 +109,11 @@ const bundle = async (code, plugin, dev = false) => (await esbuild.build({ stdin
 const inPage = jobs => Promise.all(jobs.map(async ({ js, writes }) => {
   const frame = document.body.appendChild(document.createElement('iframe')), w = frame.contentWindow, seen = [];
   w.log = [];
-  const note = (what, e) => w.log.push(/specialize.js left out/.test(e?.message) ? 'left out' : what);
+  const note = (what, e) => w.log.push(/this build leaves out/.test(e?.message) ? 'left out' : what);
   w.addEventListener('error', e => { note('error', e.error); e.preventDefault(); });
   const root = w.document.body.appendChild(w.document.createElement('div')), ids = new Map();
   let store;
-  try { w.eval(js); store = w.start(root); } catch (e) { frame.remove(); return ['threw: ' + e.message + (/specialize.js left out/.test(e.message) ? ', left out' : '')]; }
+  try { w.eval(js); store = w.start(root); } catch (e) { frame.remove(); return ['threw: ' + e.message + (/this build leaves out/.test(e.message) ? ', left out' : '')]; }
   for (const write of [...writes, null]) {
     await new Promise(r => w.requestAnimationFrame(() => setTimeout(r)));
     const nodes = [], html = [];
