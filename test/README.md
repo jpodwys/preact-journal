@@ -14,7 +14,7 @@ one karma config (`test/karma.conf.js`), in two modes: `dev` and `prod`. `npm ru
 | `npm run test:server` | `server/middleware/precompressed-static.js` on a real express app: content-hash ETags, `no-cache`, 304 handling, fall-through. Lives in `test/server/`. |
 | `npm run test:build` | The name shortening step in `build-options.js`. Lives in `test/build/`. |
 | `npm run test:artifact` | The real `gulp build` output, served with the real CSP header and service worker. |
-| `npm run test:kyvo` | The framework's own specs (dev, minified, mangled) and its build plugin, which is also checked on random apps (`specialize-random.js`), on apps written to break it (`specialize-attacks.js`) and against harmless changes to the markup (`specialize-edits.js`). Lives in `client/packages/kyvo/test/`. |
+| `npm run test:kyvo` | The framework's own specs (dev, minified, mangled) and its build plugin, which is also checked on random apps (`specialize-random.js`), on apps written to break it (`specialize-attacks.js`; with `--record` and `--random` the same is asked of `record.js`) and against harmless changes to the markup (`specialize-edits.js`). Lives in `client/packages/kyvo/test/`. |
 | `npm run test:examples` | The example app on kyvo (`client/packages/kyvo/examples/tasks`). |
 | `npm run test:types` | The TypeScript declarations. |
 

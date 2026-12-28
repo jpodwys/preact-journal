@@ -205,9 +205,11 @@ function setStyleDev(st, k, v) {
   k[0] == '-' ? st.setProperty(k, v == null ? '' : v) : (st[k] = v == null ? '' : v);
   if (check && st[k] === '') throw new Error(`style: the browser ignored ${k}: ${JSON.stringify(v)}${typeof v == 'number' ? ' (numbers need units: write ' + JSON.stringify(v + 'px') + ')' : ''}`);
 }
+// Dev only. As setAttr reads a style, so inherited names count.
+const customProperty = style => { for (const k in style) if (k[0] == '-') return true; };
 function setAttr(dom, name, value, old, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) {
-    if (!ANY_STYLE && name == 'style' && value && (typeof value == 'string' || Object.keys(value).some(k => k[0] == '-'))) leftOut('ANY_STYLE', 'a style is a string or has a custom property');
+    if (!ANY_STYLE && name == 'style' && value && (typeof value == 'string' || customProperty(value))) leftOut('ANY_STYLE', 'a style is a string or has a custom property');
     if (!SPECIAL_ATTRS && /^(list|form|innerHTML|outerHTML)$/.test(name)) leftOut('SPECIAL_ATTRS', `an element has the attribute ${name}`);
   }
   if (name == 'style') {
@@ -249,6 +251,17 @@ const late = k => +(k == 'value' || k == 'checked');
 function diffAttrs(dom, next, prev, svg, pass = 0) {
   for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, null, prev[k], svg);
   for (const k in next) if (next[k] !== prev[k] && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, next[k], prev[k], svg);
+}
+
+// Dev only: could it matter that LATE_VALUES applies `value` and `checked` last? Not for the value of an <input> of an ordinary text type
+// that keeps its type and has only attributes known to have nothing to do with the value. Anything else counts as yes.
+const PLAIN_TYPE = /^(text|search|password|email|tel|url|submit|reset|button|hidden)$/i;
+const PLAIN_ATTR = /^(on.*|data-.*|aria-.*|class|classname|id|name|style|title|placeholder|disabled|readonly|required|autocomplete|autocorrect|autocapitalize|autofocus|maxlength|minlength|pattern|size|spellcheck|inputmode|enterkeyhint|tabindex|role|hidden|lang|dir|children|key|ref)$/i;
+function orderMatters(dom, vnode, old) {
+  const all = { ...old.props, ...vnode.props }, { type } = vnode.props;
+  if (!('value' in all || 'checked' in all)) return false;
+  return 'checked' in all || dom.nodeName != 'INPUT' || !PLAIN_TYPE.test(type ?? 'text') || /[\r\n]/.test(all.value)
+    || !!old.type && old.props.type !== type || !Object.keys(all).every(k => k == 'type' || k == 'value' || PLAIN_ATTR.test(k));
 }
 
 const rootDom = i => i._c ? rootDom(i._c) : i._dom;
@@ -329,17 +342,16 @@ function diff(i, vnode, svg) {
       if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`);
       if (!LOOSE_STYLES) {
         const was = old.props.style, is = vnode.props.style;
-        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)))) leftOut('LOOSE_STYLES', `a <${vnode.type}> loses its style or part of it`);
+        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)) || is && !was && old.type)) leftOut('LOOSE_STYLES', `a <${vnode.type}> gets a style it did not have, or loses its style or part of it`);
       }
     }
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
     if (!REF_CHANGES) { if (n && !o) refQueue.push(() => n(i._dom)); }
     else if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
+    if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && orderMatters(i._dom, vnode, old)) leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`);
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
     if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
-    if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && ('checked' in vnode.props || 'value' in vnode.props && !(i._dom.nodeName == 'INPUT' && /^(text|search|password|email|tel|url|submit|reset|button|hidden)$/.test(i._dom.type))))
-      leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`);
   }
   if (dead) dead.replaceWith(rootDom(i));
   return i;
@@ -558,15 +570,34 @@ function checkKeys(kids) {
   });
 }
 
+// Dev only: would this update go differently without MOVES? With it, from the first key that is not where it was, every child that is
+// going away is taken out before any is rendered. Without it, children are replaced one at a time. So it matters if a child moves,
+// or if taking one out can be noticed: a later one with a ref or an effect to clean up, or any that the browser may react to.
+// Only elements known to be plain count as not noticed.
+const PLAIN_TAG = /^(a|abbr|address|article|aside|b|blockquote|br|button|circle|cite|code|dd|defs|div|dl|dt|ellipse|em|figcaption|figure|footer|g|h[1-6]|header|hr|i|img|kbd|label|li|line|main|mark|nav|ol|p|path|polygon|polyline|pre|q|rect|s|section|small|span|strong|sub|sup|svg|table|tbody|td|tfoot|th|thead|time|title|tr|u|ul|use|var)$/;
+const isTag = i => typeof i._vnode.type == 'string';
+const inside = (i, test) => test(i) || (i._kids || []).some(k => inside(k, test)) || !!i._c && inside(i._c, test);
+function reordered(was, kids) {
+  const at = new Map(was.map((x, m) => [keyOf(x._vnode, m), m])), now = new Map(kids.map((v, n) => [keyOf(v, n), n]));
+  const first = kids.findIndex((v, n) => at.get(keyOf(v, n)) !== n);
+  if (first < 0) return;
+  for (let m = first; m < was.length; m++) {
+    const x = was[m], n = now.get(keyOf(x._vnode, m));
+    if (n === m) continue;
+    // Its key somewhere else, on the same kind of element, is a move. On another kind it goes away too, only not up front.
+    if (n !== undefined && kids[n].type === x._vnode.type) return `the element with key "${String(x._vnode.key)}" moves`;
+    if ((m > first || n !== undefined) && inside(x, y => y._e || isTag(y) && y._vnode.props.ref)) return 'several children are replaced at once, and one has a ref or an effect';
+    if (inside(x, y => isTag(y) && !PLAIN_TAG.test(y._vnode.type))) return `a child with a key is replaced, and has an element in it other than the plainest`;
+    if (rootDom(x).contains(document.activeElement)) return 'a child with a key is replaced while it has the focus';
+  }
+}
+
 function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(kids);
   const dom = i._dom, was = i._kids, next = [];
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && was.length) {
-    const at = new Map(was.map((x, m) => [keyOf(x._vnode, m), m]));
-    kids.forEach((v, n) => {
-      const m = at.get(keyOf(v, n));
-      if (m !== undefined && m != n && was[m]._vnode.type === v.type) leftOut('MOVES', `the element with key "${String(v.key)}" moves`);
-    });
+    const why = reordered(was, kids);
+    if (why) leftOut('MOVES', why);
   }
   // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
   // it, creating and replacing lists was 15 to 50% slower.
@@ -616,7 +647,7 @@ function drain() {
 }
 
 export function render(vnode, el) {
-  if (typeof __DEV__ === 'undefined' || __DEV__) if (!ROOTS && !vnode) leftOut('ROOTS', 'render is called with nothing');
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!ROOTS && (!vnode || root && root[1] != el)) leftOut('ROOTS', 'render is called with nothing, or with a second element');
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
   try {
     const t = el._t;

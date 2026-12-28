@@ -1,14 +1,18 @@
-// usage: node test/specialize-attacks.js [part of a name]      needs Node >= 22 and Chrome (CHROME_BIN to point at one)
+// usage: node test/specialize-attacks.js [--record] [part of a name]
+//        node test/specialize-attacks.js --random [count] [seed]
+// needs Node >= 22 and Chrome (CHROME_BIN to point at one)
+// --record: cut down with record.js instead, which gets to see each app run in development first. --random: that, with random apps.
 //
 // Apps written to break specialize.js. Each one runs on the full production core.js and on the one the plugin cut down, and after
 // every step both must show the same page, have kept the same nodes, and have logged the same. In a case: `s` is a store with
 // n: 0, `L` the log, `App` is rendered into `root` unless the case calls render(), and `act` holds the steps (default: s.n = 1, 2, 3, 0).
 // A group whose name starts with "limit" holds what is known to differ, and accepted (docs/guides/setup.md).
 const fs = require('fs'), path = require('path'), esbuild = require('esbuild');
+const { record, leaveOut } = require('../record');
 const specialize = require('../specialize'), { launchChrome } = require('../../../../test/artifact/cdp');
-const kyvo = path.resolve(__dirname, '..'), CORE = path.join(kyvo, 'core.js'), only = process.argv[2] || '';
+const kyvo = path.resolve(__dirname, '..'), CORE = path.join(kyvo, 'core.js'), random = process.argv[2] == '--random', recorded = random || process.argv[2] == '--record', only = random ? '' : process.argv[recorded ? 3 : 2] || '';
 
-const CASES = [
+let CASES = [
   ["1 list between", "list then footer", "const P=()=>{L.push('p');return <u/>};const Box=()=>{effect(()=>()=>L.push('off'));return <i/>};const App = () => { const l=[1,2,3].slice(s.n);return <div><b key={'k'+s.n}><P/></b>{l.map(x=><i>{x}</i>)}<Box/></div> };"],
   ["1 list between", "list then footer with ref", "const P=()=>{L.push('p');return <u/>};const App = () => { const l=[1,2,3].slice(s.n);return <div><b key={'k'+s.n}><P/></b>{l.map(x=><i>{x}</i>)}<em ref={e=>L.push('r'+!!e)}/></div> };"],
   ["1 list between", "chat room", "const P=()=>{L.push('p');return <u/>};const Box=()=>{effect(()=>()=>L.push('off'));return <i/>};const rooms=[['a','b','c'],['d'],['e','f']];const Header=({id})=>{L.push('head '+id);return <h1>{id}</h1>};const Composer=()=>{effect(()=>{L.push('sub');return()=>L.push('unsub')});return <input type=\"text\"/>};const App = () => { const m=rooms[s.n%3];return <main><Header key={'r'+s.n} id={s.n}/>{m.map(x=><p>{x}</p>)}<Composer/></main> };"],
@@ -57,6 +61,7 @@ const CASES = [
   ["8 inputs", "hidden value then defaultValue", "const App = () => { return <input type=\"hidden\" value={'v'+s.n} defaultValue={'d'+s.n}/> };"],
   ["8 inputs", "TYPE upper", "const App = () => { return <input value=\"300\" TYPE=\"range\" max=\"500\" title={s.n}/> };"],
   ["8 inputs", "Type upper before", "const App = () => { return <input Type=\"range\" value=\"300\" max=\"500\" title={s.n}/> };"],
+  ["8 inputs", "type and TYPE", "const App = () => { return <input type=\"submit\" value=\"300\" TYPE=\"range\" title={s.n}/> };"],
   ["8 inputs", "selectionStart", "const App = () => { return <input value=\"hello\" selectionStart={2} title={s.n}/> };act=[()=>L.push(root.querySelector('input').selectionStart)]"],
   ["9 select", "exclusive details that swap which is open", "const App = () => { return <div><details name=\"d\" key={'a'+s.n} open={s.n%2==0}><summary>a</summary></details><details name=\"d\" key={'b'+s.n} open={s.n%2==1}><summary>b</summary></details></div> };"],
   ["9 select", "select options", "const App = () => { return <select><option key={'a'+s.n}>a{s.n}</option><option key={'b'+s.n}>b{s.n}</option><option>c</option></select> };"],
@@ -98,6 +103,8 @@ const CASES = [
   ["limit: silent", "two resets, isConnected seen in render", "const P=()=>{L.push(document.querySelectorAll('.w').length);return <u/>};const App = () => { return <div><b key={'a'+s.n}><P/></b><i class=\"w\" key={'b'+s.n}/></div> };"],
 ];
 
+if (random) CASES = require('./record-apps')(+process.argv[3] || 160, +process.argv[4] || 1);
+
 const bundle = async (code, plugin, dev = false) => (await esbuild.build({
   stdin: { loader: 'jsx', resolveDir: kyvo, contents: `import { h, render, store, watch, state, effect, ref } from ${JSON.stringify(CORE)};
 const L = window.L, root = window.root; let act; const s = store({ n: 0 });
@@ -111,6 +118,7 @@ window.act = act || [1, 2, 3, 0].map(v => () => { s.n = v; });` },
 const inPage = jobs => Promise.all(jobs.map(async js => {
   const frame = document.body.appendChild(document.createElement('iframe')), w = frame.contentWindow, seen = [], ids = new Map();
   w.L = [];
+  w.console.log = x => { w.L.push(String(x)); };   // what record() says
   w.addEventListener('error', e => { w.L.push('error: ' + e.message); e.preventDefault(); });
   w.root = w.document.body.appendChild(w.document.createElement('div'));
   const look = async () => {
@@ -144,11 +152,21 @@ const inPage = jobs => Promise.all(jobs.map(async js => {
   };
   const cases = CASES.filter(c => c[1].includes(only)), groups = {};
   const check = async ([group, name, code], focus) => {
+    // Development freezes elements and Reflect does not say so: such code already does nothing in the run that is recorded.
+    if (recorded && group == '16 Reflect') group = 'limit: Reflect on a frozen element';
     const g = groups[group] ||= { ran: 0, wrong: 0 }, limit = group.startsWith('limit');
     g.ran++;
     let need, full, cut, dev;
     try {
-      const js = [await bundle(code), await bundle(code, specialize({ log: n => { need = n; } })), await bundle(code, 0, true)];
+      let cutDown = specialize({ log: n => { need = n; } });
+      if (recorded) {
+        const [seen] = await run([await bundle(code, record(), true)]), said = seen.join();
+        // What throws in development is in nobody's passing tests, so there is nothing it could have been recorded from.
+        if (/error: |threw: /.test(said)) { g.ran--; g.threw = (g.threw || 0) + 1; return; }
+        need = Object.fromEntries(specialize.SWITCHES.map(k => [k, said.includes('KYVO_USED ' + k)]));
+        cutDown = leaveOut(specialize.SWITCHES.filter(k => !need[k]));
+      }
+      const js = [await bundle(code), await bundle(code, cutDown), await bundle(code, 0, true)];
       if (focus) for (const j of js) [full, cut, dev] = [cut, dev, (await run([j]))[0]];   // one at a time: only one frame can have it
       else [full, cut, dev] = await run(js);
     } catch (e) { g.wrong++; if (!limit) console.log(`BUILD FAILED: ${group}: ${name}\n    ${e.message.split('\n')[1] || e.message}`); return; }
@@ -163,9 +181,9 @@ const inPage = jobs => Promise.all(jobs.map(async js => {
     const focus = c => c[0].includes('focus');
     for (const c of cases.filter(focus)) await check(c, true);
     const rest = cases.filter(c => !focus(c));
-    for (let i = 0; i < rest.length; i += 8) await Promise.all(rest.slice(i, i + 8).map(c => check(c)));
+    for (let i = 0; i < rest.length; i += 16) await Promise.all(rest.slice(i, i + 16).map(c => check(c)));
   } finally { await chrome.close(); }
-  for (const [name, g] of Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) console.log(`${name}: ${g.wrong} of ${g.ran} ${name.startsWith('limit') && !g.failed ? 'differ, as is known' : 'wrong'}`);
+  for (const [name, g] of Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) console.log(`${name}: ${g.wrong} of ${g.ran} ${name.startsWith('limit') && !g.failed ? 'differ, as is known' : 'wrong'}${g.threw ? ` (and ${g.threw} that throw in development)` : ''}`);
   const wrong = Object.entries(groups).filter(([n, g]) => n.startsWith('limit') ? g.failed : g.wrong);
   console.log(wrong.length ? 'FAILED' : 'ok');
   process.exitCode = wrong.length ? 1 : 0;

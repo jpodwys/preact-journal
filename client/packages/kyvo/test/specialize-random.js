@@ -109,7 +109,7 @@ const bundle = async (code, plugin, dev = false) => (await esbuild.build({ stdin
 const inPage = jobs => Promise.all(jobs.map(async ({ js, writes }) => {
   const frame = document.body.appendChild(document.createElement('iframe')), w = frame.contentWindow, seen = [];
   w.log = [];
-  const note = (what, e) => w.log.push(/this build leaves out/.test(e?.message) ? 'left out' : what);
+  const note = (what, e) => w.log.push(/this build leaves out/.test(e?.message) ? 'left out' + (/leaves out MOVES/.test(e.message) ? ' (MOVES)' : '') : what);
   w.addEventListener('error', e => { note('error', e.error); e.preventDefault(); });
   const root = w.document.body.appendChild(w.document.createElement('div')), ids = new Map();
   let store;
@@ -157,11 +157,12 @@ const inPage = jobs => Promise.all(jobs.map(async ({ js, writes }) => {
         if (at >= 0 && !a.duplicate && ++failed <= 3) console.log(`DIFFERENT: seed ${a.seed}, after ${at ? 'write ' + at + ' ' + JSON.stringify(a.writes[at - 1]) : 'the first render'}\n${a.code}\nneeds`, a.need, `\nfull core:\n  ${a.full[at]}\nspecialized:\n  ${seen[2 * i + 1][at]}\n`);
       });
     });
-    // In development the cut down core carries its checks, and none of them may fire.
+    // In development the cut down core carries its checks, and none of them may fire. The one for MOVES may: it also objects to
+    // replacing elements that it does not know to be plain.
     let noisy = 0;
     await inBatches(all.filter(a => !a.duplicate), async batch => {
       const seen = await run(await Promise.all(batch.map(async a => ({ js: await bundle(a.code, withCore(a.need), true), writes: a.writes }))));
-      batch.forEach((a, i) => { if (seen[i].some(v => v.includes('left out')) && ++noisy <= 3) console.log(`CHECK FIRED on a correct build: seed ${a.seed}\n${a.code}`); });
+      batch.forEach((a, i) => { if (seen[i].some(v => /left out(?! \(MOVES)/.test(v)) && ++noisy <= 3) console.log(`CHECK FIRED on a correct build: seed ${a.seed}\n${a.code}`); });
     });
     failed += noisy;
     console.log(`in development, checks fired on ${noisy} correct builds`);
@@ -181,9 +182,7 @@ const inPage = jobs => Promise.all(jobs.map(async ({ js, writes }) => {
         });
       });
       console.log(`control: ${k} wrongly left out, ${caught ? 'noticed' : 'NOT NOTICED'} (${caught} of ${tried} apps), ${silent.length ? `development SILENT on ${silent.length}: seeds ${silent.slice(0, 5)}` : 'development says so for all of them'}`);
-      // Known limit: the check for MOVES sees an element change position, not the order in which things happen when children are
-      // replaced, so some mistakes there change behaviour and say nothing. Every other switch has to say so.
-      if (!caught || silent.length && k != 'MOVES') failed++;
+      if (!caught || silent.length) failed++;
     }
   } finally { await chrome.close(); }
   process.exitCode = failed ? 1 : 0;

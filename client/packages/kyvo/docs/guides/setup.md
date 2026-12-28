@@ -128,10 +128,10 @@ the file changes.
 |---|---|
 | gives an effect deps | `EFFECT_DEPS` |
 | uses a string style, or a custom property in a style object | `ANY_STYLE` |
-| sets a `value` or `checked` that depends on the order it is applied in | `LATE_VALUES` |
+| sets a `value` or `checked` that may depend on the order it is applied in | `LATE_VALUES` |
 | sets `list`, `form`, `innerHTML` or `outerHTML` | `SPECIAL_ATTRS` |
-| takes a style object, or part of one, off an element, or gives it a `null` | `LOOSE_STYLES` |
-| moves a keyed child | `MOVES` |
+| gives an element that is already there its first style object, takes one or part of one off, or has a `null` in one | `LOOSE_STYLES` |
+| moves a keyed child, or replaces several children at once in a way that could be noticed | `MOVES` |
 | passes `state` a function or `ref` a plain value | `INITS` |
 | renders an `<svg>` | `SVG` |
 | calls `watch` | `WATCH` |
@@ -141,8 +141,11 @@ the file changes.
 
 ### What to watch
 
-- **The check for keyed reordering is incomplete.** It sees an element change position, but not every case where the order of effects,
-  cleanups or browser events differs. If your app reorders lists or keys siblings, keep `MOVES` unless a test does that with them.
+- **`MOVES`, `LATE_VALUES` and `LOOSE_STYLES` are kept when in doubt.** Whether they matter can depend on the browser, so only what is known
+  to be harmless counts as not needing them: replacing plain elements that hold no focus, for one, or the value of an ordinary text input. A
+  `<select>` or a component with an effect among several keyed siblings that change together keeps `MOVES` in.
+- **A few things are not seen at all:** a component that reads the page while it renders, and an element changed with `Reflect` (it is
+  frozen in development, which `Reflect` does not report).
 - **Some parts depend on data.** `ODD_KEYS` (a key from saved or fetched data that is `null`) and `LOOSE_STYLES` (a style value that is
   sometimes `null`) are needed only if a test supplies such data. When unsure, delete the name from the file and keep it deleted.
 - **It saves little, and not always anything.** A few hundred bytes at most, and compression can move the result by some tens of bytes
