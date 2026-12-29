@@ -1,11 +1,12 @@
 // usage: node build.js app          dev build -> dist/app.js (then open index.html)
 //        PROD=1 node build.js app   minified, __DEV__ false
 //        node build.js test         the specs -> test/bundle.spec.js, for karma (PROD=1 for the minified bundle)
+//        MEMO=1 ...                 with kyvo's MEMO on: components that have not changed are skipped
 const esbuild = require('esbuild'), path = require('path'), specialize = require('../../specialize');
 const [mode] = process.argv.slice(2), prod = process.env.PROD === '1';
 
 // Production builds leave out what the app does not use of kyvo (a dev build is not touched). The specs get the core the app ships with.
-const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')] });
+const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')], memo: process.env.MEMO === '1' });
 
 const entry = mode === 'test'
   ? { entryPoints: [path.join(__dirname, 'test/todomvc.spec.js')], outfile: path.join(__dirname, 'test/bundle.spec.js') }

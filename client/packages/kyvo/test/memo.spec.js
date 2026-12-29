@@ -131,21 +131,22 @@ describe('MEMO: a component runs only when its props or what it read changed', (
     expect(log).to.deep.equal(['on 0', 'off 0', 'on 1']);
   });
 
-  (MEMO ? devOnly : it.skip)('warns once when a skipped component would show something else', async () => {
-    const g = store({ n: 0 }), warnings = [], { warn } = console;
+  (MEMO ? devOnly : it.skip)('throws once when a skipped component would show something else, and the rest of the page still updates', async () => {
+    const g = store({ n: 0 }), cap = captureErrors();
     let outside = 'a';
-    const C = () => <i>{outside}</i>;
-    mount(<div><C /></div>);
-    console.warn = m => warnings.push(m);
+    const C = () => <i>{outside}</i>, N = () => <b>{g.n}</b>;
+    const host = mount(<div><C /><N /></div>);
     try {
       outside = 'b';
       g.n = 1;
       await frame();
+      expect(host.textContent).to.equal('a1');
       g.n = 2;
       await frame();
-    } finally { console.warn = warn; }
-    expect(warnings.length).to.equal(1);
-    expect(warnings[0]).to.match(/^C: .*would now show something else/);
+    } finally { cap.restore(); }
+    expect(host.textContent).to.equal('a2');
+    expect(cap.errs.length).to.equal(1);
+    expect(String(cap.errs[0])).to.match(/C: .*would now show something else/);
   });
 
   (MEMO ? devOnly : it.skip)('throws when the keys of a store are listed during a render', () => {
@@ -233,20 +234,19 @@ describe('MEMO: a component runs only when its props or what it read changed', (
     expect(cap.errs.length).to.equal(1);
   });
 
-  (MEMO ? devOnly : it.skip)('warns when a skipped component would run an effect again, but not for a dep that is only a new object', async () => {
-    const g = store({ n: 0 }), warnings = [], { warn } = console, log = [];
+  (MEMO ? devOnly : it.skip)('throws when a skipped component would run an effect again, but not for a dep that is only a new object', async () => {
+    const g = store({ n: 0 }), cap = captureErrors(), log = [];
     let path = '/a';
     const Tracks = () => { const p = path; effect(() => { log.push(p); }, [p]); return <i />; };
     const Fine = () => { effect(() => {}, [[1]]); return <b />; };
     mount(<div><Tracks /><Fine /></div>);
-    console.warn = m => warnings.push(m);
     try {
       path = '/b';
       g.n = 1;
       await frame();
-    } finally { console.warn = warn; }
-    expect(warnings.length).to.equal(1);
-    expect(warnings[0]).to.match(/^Tracks: .*run an effect again/);
+    } finally { cap.restore(); }
+    expect(cap.errs.length).to.equal(1);
+    expect(String(cap.errs[0])).to.match(/Tracks: .*run an effect again/);
     expect(log).to.deep.equal(['/a']);
   });
 

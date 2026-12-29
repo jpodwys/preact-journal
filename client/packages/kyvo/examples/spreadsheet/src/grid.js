@@ -17,22 +17,20 @@ const format = v => {
   return isError(v) ? v.error : v;
 };
 
-const cellView = (id, col) => {
-  const v = shown().value(id);
-  return (
-    <div key={col} class={isError(v) ? 'cell err' : typeof v == 'number' ? 'cell num' : 'cell'} data-id={id} style={`left:${GUTTER_W + col * COL_W}px`}>
-      {format(v)}
-    </div>
-  );
-};
-const Cell = ({ id, col }) => cellView(id, col);
+const cellView = (id, col, v) => (
+  <div key={col} class={isError(v) ? 'cell err' : typeof v == 'number' ? 'cell num' : 'cell'} data-id={id} style={`left:${GUTTER_W + col * COL_W}px`}>
+    {format(v)}
+  </div>
+);
+// The value is a prop, so with kyvo's MEMO on an edit runs only the cells that show something else.
+const Cell = ({ id, col, value }) => cellView(id, col, value);
 
 // `components` off draws the same elements without a component per cell, to measure what the components cost.
 const Row = ({ row, c0, c1, components }) => {
-  const cells = [];
+  const cells = [], now = shown();
   for (let col = c0; col < c1; col++) {
-    const id = sheet.id(row, col);
-    cells.push(components ? <Cell key={col} id={id} col={col} /> : cellView(id, col));
+    const id = now.id(row, col), value = now.value(id);
+    cells.push(components ? <Cell key={col} id={id} col={col} value={value} /> : cellView(id, col, value));
   }
   return <div class="row" style={`top:${HEAD_H + row * ROW_H}px`}>{cells}</div>;
 };

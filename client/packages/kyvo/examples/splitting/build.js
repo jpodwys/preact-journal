@@ -2,10 +2,11 @@
 //        PROD=1 node build.js app   minified, __DEV__ false
 //        PROD=1 MANGLE=1 ...        also mangleProps /^_/ (kyvo's internal names); one build call, so every chunk agrees
 //        node build.js test         the specs as ONE bundle (no splitting) -> test/bundle.spec.js, for karma
+//        MEMO=1 ...                 with kyvo's MEMO on: components that have not changed are skipped
 const esbuild = require('esbuild'), path = require('path'), specialize = require('../../specialize');
 const root = __dirname;
 // Builds leave out what the app does not use of kyvo; a dev build checks that nothing left out is needed. The specs get the app's core.
-const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')] });
+const trim = specialize({ entryPoints: [path.join(__dirname, 'src/main.js')], memo: process.env.MEMO === '1' });
 // Dev builds are strict, as ES modules are: without it a write to a frozen object is silently ignored instead of throwing. (The split build is ESM already.)
 const common = prod => ({ bundle: true, loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h', inject: [path.join(__dirname, '../jsx.js')],
   define: { __DEV__: prod ? 'false' : 'true' }, ...(prod ? { minify: true } : {}) });

@@ -14,6 +14,20 @@ kyvo: <what the app did>, but this build leaves out <SWITCH>, which that needs. 
 one of them: nothing recorded it.
 **Fix:** record again, so the part comes back. If only a test does this, make the test match what the app does.
 
+## Skipped, but would have changed
+
+```
+<Component>: it was not rendered again, because its props and what it read from stores and state are the same, but it would now
+show something else. ...
+```
+
+Only in a build that [skips components that have not changed](../guides/setup.md#skipping-components-that-have-not-changed), and once per component.
+
+**Cause:** the component depends on something that is not a prop, a store or `state`: a variable outside it, the page, the
+time, or a store value that is written but never read (`s.n++` to force a render). "Would now run an effect again" is the same, for an effect's deps.
+**Fix:** take the value as a prop, or read it from a store. For data kept outside a store, read a number in a store that changes with it, and pass
+the values on as props (the [spreadsheet](../../examples/spreadsheet/README.md) does). In production the screen stays old.
+
 ## Changing an element
 
 ```

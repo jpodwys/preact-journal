@@ -2,7 +2,7 @@
 
 > Written when components took a `ctx` argument (`ctx.state`, `ctx.effect`); those are now the imported `state` and `effect`, and `ref` replaced fields on ctx.
 
-**Status: a design note. Nothing here is built.** It records what we could add to kyvo without making anyone download it unless they ask,
+**Status: a design note.** Of what it lists, automatic memo and partial renders are built, behind the `MEMO` flag; nothing else is. It records what we could add to kyvo without making anyone download it unless they ask,
 what that would take, and where it stops being a good idea. Sizes marked *measured* come from [the memo recipe](memo.md) and
 [Render ideas](render-ideas.md); everything else is an estimate or unknown and says so.
 
@@ -58,7 +58,7 @@ The line that matters is whether the feature is **additive** or changes the **mo
 | Exit transitions | keep a removed node in the DOM until its animation ends | additive, but invasive in the diff | not measured, likely the largest | not built |
 | Dev-only tools (inspector, render counts, a profiler) | nothing beyond `__DEV__` | additive | zero in production already | not built |
 | Portals | possibly multiple roots (the core appears to keep one) | unknown | not measured | **not checked** |
-| Automatic memo by read recording | read hooks in the store | mode | **+232 B** | *measured*, [Render ideas](render-ideas.md) |
+| Automatic memo by read recording | read hooks in the store | mode | **+232 B** | *measured*; since built as `MEMO`, with the two rows below, for about +205 B ([Render ideas](render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default)) |
 | `state` writes re-render only that component | scheduler change | mode | **+110 B** | *measured*, [Render ideas](render-ideas.md) |
 | Subscription tracking (a write re-renders only its readers) | read tracking, unsubscribe, ordering | mode | estimated **+300 to 450 B** | design only |
 | Selector memo `memo(C, select)` | as memo, plus dependency selection | additive on top of memo | estimated +130 to 170 B | design only |
@@ -67,7 +67,10 @@ The line that matters is whether the feature is **additive** or changes the **mo
 ### Recommendations
 
 - **Flag the additive rows.** `memo` first (it is the cleanest and already measured), then fragments and error boundaries.
-- **Do not flag the mode rows.** If automatic memo or component-level `state` re-rendering is ever adopted, adopt it as the default. A switch that changes behaviour is a fork.
+- **Do not flag the mode rows, with one exception.** A switch that changes behaviour is a fork, so the rule is to adopt such a feature as the default or not at all. `MEMO` is the exception:
+  as the default it would cost every app about 205 B and add a rule that working apps break (a component may depend only on props, stores and `state`), for a gain few of them would notice.
+  Left out, it kept screens with thousands of components out of reach. What keeps the fork in check: kyvo's specs and every example run in both modes (`npm run test:all`), random apps are compared
+  between them, and in development a component that breaks the rule throws. If that upkeep outgrows the use, remove the flag rather than add a second one.
 - **Batched writes should be default-on, not a flag.** It fixes a footgun, not a preference: `Object.assign(app, { entries, userId })` runs watchers key by key, mid-update, so a watcher can see
   half-applied state. This bit the journal app twice (a persistence watcher saw the new `entries` while `userId` was still the old account's, and overwrote that account's cache).
 - **Portals need a look before deciding.** If they can be built as a helper that renders into a second host, they are a tree-shakeable export and not a core feature.

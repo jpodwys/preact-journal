@@ -158,8 +158,8 @@ finding programs where it left out something they needed. `record.js` still uses
 ## Skipping components that have not changed
 
 Off by default, and it adds nothing to the bundle while it is. `specialize({ memo: true })` or `leaveOut(names, { memo: true })` turns it on, for about
-205 B: a component then runs only when its props or a store or `state` value it read has changed. Use it in development as well, where it
-warns about a component that depends on anything else. It pays off with many hundreds of components on screen; read
+205 B: a component then runs only when its props or a store or `state` value it read has changed. Use it in development as well, where a
+component that depends on anything else [throws](../reference/errors.md#skipped-but-would-have-changed). It pays off with many hundreds of components on screen; read
 [what it asks of an app](../design/render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default) first.
 
 ## Size

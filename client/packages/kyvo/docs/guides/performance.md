@@ -59,7 +59,9 @@ How many fit in one frame, on a cloud machine slower than the ones above, so com
 - **It helps** when many components are on screen and few change at a time.
 - **It does not help** when every row changes, when each row is given a new function, object or children on every render, or when the list
   is virtualized already. The journal showed no clear difference.
-- **It asks for one thing:** a component may depend only on its props, stores and `state`. Development builds warn about one that does not.
+- **It costs a little when nothing can be skipped.** Checking is cheap next to running a component, except for tiny ones that take many props
+  or read many store values and change every time ([figures](../design/render-ideas.md#what-it-costs-when-it-does-not-help)).
+- **It asks for one thing:** a component may depend only on its props, stores and `state`. In development, [one that does not throws](../reference/errors.md#skipped-but-would-have-changed).
 
 ## Virtualizing a list
 

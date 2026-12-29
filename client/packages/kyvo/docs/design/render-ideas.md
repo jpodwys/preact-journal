@@ -426,9 +426,9 @@ Turn it on in the build, for development too: `specialize({ memo: true })`, or `
 and the bundle is the same, byte for byte.
 
 **What changes for an app.** A component may depend only on its props, stores and `state`. `s.n++` renders nothing if no component reads
-`s.n`. A component that shows data kept outside a store has to read a value that changes with it (see `shown` in the spreadsheet example).
+`s.n`. A component that shows data kept outside a store has to read a value that changes with it (see `shown` in the spreadsheet example). Best is for a parent to do so and pass the values on as props, so that only the children whose value changed run.
 A store's keys cannot be listed, or looked for with `hasOwn`, during a render (development throws; use `in`). An element that other code moved is put back only when its parent runs
-again. In development every skipped component is run anyway, and one that would show something else, or run an effect again, is reported.
+again. In development every skipped component is run anyway, and one that would show something else, or run an effect again, throws.
 
 **What still runs.** A component given children, or an object or function made during the render, has a new prop every time. Rows written
 straight into a list's own JSX are part of the list.
@@ -447,6 +447,23 @@ Script ms per update, production build, 1,000 rows, headless Chrome 159 on a clo
 
 Dashboard, iteration 4 with live data (script plus layout per frame, p50, median of 3 runs, x1): 1,000 pinned rows 19.6 to 16.1 ms, 12,000 tiles
 95.4 to 29.9 ms, the default settings 27.2 to 24.0 ms. Layout is not affected, and it is half or more of the first.
+
+### What it costs when it does not help
+
+2,000 tiny components (one element each), script ms per update and heap per component, same machine, median of 4 pages (heap: lowest of 2). Real components do more, so the
+check is a smaller share of them.
+
+| Each component | every one changes: off / on | none changes: off / on | heap: off / on |
+|---|---:|---:|---:|
+| takes 1 prop | 1.9 / 2.0 | 1.2 / 0.2 | 417 / 419 B |
+| takes 20 props | 4.1 / 5.7 | 3.4 / 1.5 | 1,269 / 1,271 B |
+| reads 1 store value | 1.8 / 1.8 | 1.6 / 0.2 | 402 / 511 B |
+| reads 6 store values | 1.7 / 2.8 | 1.4 / 0.4 | 403 / 693 B |
+| gets an inline handler | 1.5 / 1.7 | 1.3 / 0.2 | 568 / 586 B |
+
+The worst case is well under 1 µs a component, and it takes components that read or take a lot, do almost nothing and nearly all change. A list that reads a store value once per item inside
+its own loop records every read; reading it once before the loop avoids that. Tried and left out: recording reads in one flat array (about 200 B less per component with 6 reads, no clear
+difference in time, 8 to 11 B more to download) and comparing props in one pass. Giving up on components that change every time was not tried: it could save no more than the above.
 
 The journal shows no clear difference, so it leaves the flag off. `test/memo-random.js` compares random apps with the flag on and off.
 

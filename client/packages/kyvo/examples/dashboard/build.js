@@ -4,7 +4,7 @@
 const esbuild = require('esbuild'), fs = require('fs'), path = require('path'), specialize = require('../../specialize');
 
 // `outdir` gets a whole runnable copy of the page, for the test and the measurement script.
-function buildApp({ prod = false, outdir, memo = false } = {}) {
+function buildApp({ prod = false, outdir, memo = process.env.MEMO === '1' } = {}) {
   const site = outdir || __dirname;
   if (outdir) for (const f of ['index.html', 'instrument.js', 'theme.css']) fs.copyFileSync(path.join(__dirname, f), path.join(outdir, f));
   return esbuild.build({
@@ -18,4 +18,4 @@ function buildApp({ prod = false, outdir, memo = false } = {}) {
 
 module.exports = { buildApp };
 
-if (require.main === module) buildApp({ prod: process.env.PROD === '1', memo: process.env.MEMO === '1' }).catch(() => process.exit(1));
+if (require.main === module) buildApp({ prod: process.env.PROD === '1' }).catch(() => process.exit(1));

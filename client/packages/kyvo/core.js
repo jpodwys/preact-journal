@@ -407,10 +407,10 @@ function diff(i, vnode, svg) {
   return i;
 }
 
-// Dev only: runs a component that MEMO skips anyway, and warns (once per component) if it would now show something else or run an effect again: it depends on
+// Dev only: runs a component that MEMO skips anyway, and throws (once per component) if it would now show something else or run an effect again: it depends on
 // something that is not a prop or a store or `state` value it read, or on a value that is only written (`s.n++` to force a render).
 // Functions are compared by their source.
-const warned = new WeakSet();
+const reported = new WeakSet();
 const alike = (a, b) => {
   if (Object.is(a, b)) return true;
   if (typeof a == 'function' && typeof b == 'function') return String(a) == String(b);
@@ -420,7 +420,7 @@ const alike = (a, b) => {
 };
 function verify(i) {
   const { type } = i._vnode, { u } = i, queued = mountQueue.length;
-  if (warned.has(type)) return;
+  if (reported.has(type)) return;
   quick = 0;
   checking = 1;
   const out = run(i), missed = checking == 2;
@@ -430,8 +430,8 @@ function verify(i) {
   i.u = u;
   const same = alike(out, i._c._vnode);
   if (same && !missed) return;
-  warned.add(type);
-  console.warn(`${type.name || 'A component'}: it was not rendered again, because its props and what it read from stores and state are the same, but it would now ${same ? 'run an effect again' : 'show something else'}. It depends on something else: a variable, the page, the time, or a value it does not read during render.`);
+  reported.add(type);
+  later(new Error(`${type.name || 'A component'}: it was not rendered again, because its props and what it read from stores and state are the same, but it would now ${same ? 'run an effect again' : 'show something else'}. It depends on something else: a variable, the page, the time, or a value it does not read during render. Read that value from a store or state while rendering, or take it as a prop.`));
 }
 
 // Dev only: what may be a child. Anything else would be dropped without a word (an object) or drawn as its source text (a function).
