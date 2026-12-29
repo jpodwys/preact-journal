@@ -168,9 +168,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,759 B |
-| Core, `_` fields mangled | 1,738 B |
-| Core and every helper, mangled | 2,444 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,765 B |
+| Core, `_` fields mangled | 1,735 B |
+| Core and every helper, mangled | 2,448 B |
 
 | Helper | Adds |
 |---|---:|
@@ -190,10 +190,10 @@ How much of an app is kyvo, not counting the app's own code (`_` fields mangled)
 
 | App | kyvo alone | Unused parts left out |
 |---|---:|---:|
-| A static `<h1>` | 1,445 B | 980 B |
-| A counter with `store` | 1,561 B | **1,071 B** |
-| A counter with `state` | 1,599 B | 1,100 B |
-| `store`, `state`, `effect` and `ref` together | 1,719 B | 1,207 B |
+| A static `<h1>` | 1,429 B | 977 B |
+| A counter with `store` | 1,555 B | **1,073 B** |
+| A counter with `state` | 1,595 B | 1,106 B |
+| `store`, `state`, `effect` and `ref` together | 1,715 B | 1,210 B |
 
 These apps need none of the parts that can be left out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
 keyed list, for one, needs the code that moves keyed children.
