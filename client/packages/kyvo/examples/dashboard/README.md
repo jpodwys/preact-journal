@@ -18,6 +18,7 @@ tap. It uses this package's `core.js` and `helpers.js`, so it always tests the c
     node measure.js app                           # scroll, swipe and tap the app screen
     node measure.js limits                        # find the limits below (about 10 minutes)
     node measure.js phone                         # the same on an Android phone over USB (phone limits for the limits)
+    node measure.js memo limits                   # any of these with components that have not changed skipped
 
 ## An app screen
 
@@ -50,6 +51,25 @@ up with its data.
   scrolling), though only those that fit are visible at once.
 - The sorted grid renders only the visible rows. Its market gets busier as it grows (0.8 price changes a second per symbol).
 - Writes are one per price change with no batching, over 1,000 symbols.
+
+## With `MEMO` on
+
+Everything else on this page is kyvo as it comes. [`MEMO`](../../docs/design/render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default),
+a build option of about 215 B, skips components whose props and reads have not changed. The largest sizes whose typical render stays under
+16.7 ms and that keep up with the data, two searches each:
+
+| Rendered at once | off | on |
+|---|---:|---:|
+| Table rows, text only | 690 to 1,000 | 2,000 to 2,100 |
+| Table rows, each with a sparkline | 310 to 500 | 1,000 to 1,100 |
+| Heatmap tiles | 1,900 to 2,300 | 6,800 |
+| Symbols in a live-sorted, scrolling grid | 38,000 | 45,000 |
+
+**Compare off with on here, not with the table above:** these are from a slower cloud machine, and 58 fps was not required (it paints in
+software; 6,800 tiles ran at about 41 fps). They have not been measured on the computer or the phone of the other tables.
+Store writes a second showed no clear change. Scrolling the app screen went from 0.8 to 0.2 ms a render, at 60 fps both ways, and a tap is as quick as before.
+
+It helps when few of the rows change at a time. The sorted grid gains little because it is already virtualized and its limit is the sort.
 
 ## The four dashboards
 
@@ -86,8 +106,8 @@ past the extra cells rendered around the screen.
   or work out only the rows you will show.
 - **Writes are cheap.** However many arrive, kyvo renders at most once a frame. What can cost is the work around each
   write, such as copying a large array, so collect fast data and write it in batches.
-- **`memo` is for one case:** long lists of rows that mostly don't change. It isn't used here; see
-  [MEMO.md](../../MEMO.md).
+- **Skipping is for one case:** long lists of rows that mostly don't change. It is off here unless you ask for it; see
+  [With `MEMO` on](#with-memo-on).
 
 ---
 

@@ -38,8 +38,28 @@ Without virtualization, how many live rows fit in one frame (prices changing 10 
 The largest dashboard, 25,000 symbols with hundreds of extra rows, tiles and charts, held 60 fps on the computer and
 dropped to 37 fps on the phone.
 
-So: if a screen must keep **thousands of elements mounted and update them often**, kyvo is the wrong tool, and
-frameworks with memoization or fine-grained updates go much further. Below that, it has room to spare.
+So: if a screen must keep **thousands of elements mounted and update them often**, kyvo as it comes is the wrong tool, and
+frameworks with memoization or fine-grained updates go much further. Below that, it has room to spare. The next section moves
+that limit.
+
+## Skipping what has not changed
+
+`MEMO` is a build option, off by default, that adds nothing to a bundle without it and about 215 B with it. A component then runs only when its
+props or a store or `state` value it read has changed ([how to turn it on](setup.md#skipping-components-that-have-not-changed)).
+How many fit in one frame, on a cloud machine slower than the ones above, so compare the columns with each other only
+([details](../../examples/dashboard/README.md#with-memo-on)):
+
+| Rendered at once | off | on |
+|---|---:|---:|
+| Table rows, text only | 690 to 1,000 | 2,000 to 2,100 |
+| Table rows, each with a sparkline | 310 to 500 | 1,000 to 1,100 |
+| Heatmap tiles | 1,900 to 2,300 | 6,800 |
+| Symbols in a live-sorted, scrolling grid | 38,000 | 45,000 |
+
+- **It helps** when many components are on screen and few change at a time.
+- **It does not help** when every row changes, when each row is given a new function, object or children on every render, or when the list
+  is virtualized already. The journal showed no clear difference.
+- **It asks for one thing:** a component may depend only on its props, stores and `state`. Development builds warn about one that does not.
 
 ## Virtualizing a list
 
@@ -80,7 +100,7 @@ Every scroll event writes `s.top`; all writes in a frame share one render. Fulle
 
 ## Not done
 
-kyvo has no `memo` and no automatic skipping of unchanged components. Hand-written `memo` (1.0 to 4.7x faster on large
-lists of pure rows), automatic memo, per-component re-rendering and a signals rewrite were all built and measured; each
+kyvo has no hand-written `memo`, and skips nothing unless the build asks for it (above). Hand-written `memo` (1.0 to 4.7x faster on large
+lists of pure rows), per-component re-rendering and a signals rewrite were all built and measured; each
 helped only large unvirtualized screens and made stale UI possible again. [Render ideas](../design/render-ideas.md) has
 the measurements, and [the memo recipe](../design/memo.md) puts `memo` back if you need it.
