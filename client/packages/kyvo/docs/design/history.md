@@ -91,6 +91,10 @@ again: +102 B for something virtualization and `memo` already cover.) Sizes are 
 - Framework: removing a string `style` did not clear it; a stale detached text node could be re-inserted
   after a contenteditable edit; falsy `0` was read as a key; unitless numeric styles are ignored (VirtualScroll needed `px`).
 
+- Framework (found and fixed 2026-12-29, there since the port): pressing Enter in the middle of an entry splits its text node, and the
+  render after the save moved the original one in front of what the browser had added. The entry was rearranged on screen, and
+  saved that way at the next key. A child kyvo already has is now moved only if a key moved or it comes before its previous sibling.
+
 ### Known limits / not verified
 
 - Entry shares one debounce timer between its date and text fields, so editing the date and then the text within 500 ms saves only

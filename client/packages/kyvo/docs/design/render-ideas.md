@@ -392,7 +392,7 @@ A real plugin also has to detect hooks, including those reached through helpers.
 | Idea | Size | Result |
 |---|---:|---|
 | Every instance gets the same fields, in the same order | +13 B | 8 to 9% faster list updates, nothing in the journal. The one to take if large lists matter: `const make = (_dom, _kids, _props) => ({ _dom, _kids, _props, _vnode: 0, _c: 0, _k: 0 })`, used in the three places where `diff()` makes an instance |
-| Do not check a child's position while no key has moved | +9 B | 3 to 7% faster, but kyvo no longer puts back what other code (a drag and drop library) reordered |
+| Do not check a child's position while no key has moved | +9 B | 3 to 7% faster, but kyvo no longer puts back what other code (a drag and drop library) reordered. (Since then it is moved only if it comes before its previous sibling, not because of nodes in between that are not kyvo's: +15 B on the journal's page, and it fixed a bug, see [history](history.md)) |
 | Numbers instead of `'#' + j` as the keys of unkeyed children | -1 B | no clear gain |
 | `value` and `checked` in a loop of their own; a `for` loop in `diffChildren`; skipping unchanged text early | +8 to +22 B each | no clear gain |
 | Flattening children by hand instead of `flat(Infinity).map()` | +22 B | slower first render and journal |

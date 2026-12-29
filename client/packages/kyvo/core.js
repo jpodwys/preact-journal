@@ -627,9 +627,11 @@ function diffChildren(i, kids, svg) {
     const r = diff(o, v, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
     if (MOVES) r._k = k;
     // `at` is read after the child is diffed, so a node that swapped itself into place is not moved again. A new node is
-    // inserted and one already here is moved; one a user's edit (contenteditable) took out stays out.
+    // inserted; one that a user's edit (contenteditable) took out stays out. While no key has moved, one already here is moved only
+    // if it comes before the previous one (other code reordered them), not because of what is between: pressing Enter in a
+    // contenteditable adds nodes that are not kyvo's, and a move would scramble the text.
     // moveBefore keeps focus, selection and CSS animations that a remove + insert would reset.
-    if (d !== at && (!at || at.parentNode === dom)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : (d.parentNode === dom || r !== o) && dom.insertBefore(d, at);
+    if (d !== at && (!at || at.parentNode === dom) && (d.parentNode !== dom ? r !== o : MOVES && old || prev?.compareDocumentPosition(d) == 2)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : dom.insertBefore(d, at);
     next.push(r);
     prev = d;
   });

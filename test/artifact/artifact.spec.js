@@ -149,6 +149,30 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     }, { entries: [], syncEntries: [] });
   });
 
+  // Regression: the render after a save moved the original text node in front of what had been typed, and the next save sent that.
+  test('3b. a line break typed in the middle of an entry stays there after the entry is saved', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      const saved = async text => {
+        const t0 = Date.now(), last = () => s.api.filter(a => a.method === 'PATCH').map(a => a.body.text).pop();
+        while(last() !== text && Date.now() - t0 < 5000) await sleep(50);
+        assert.equal(last(), text, 'what is saved');
+        await sleep(100);   // the render the save causes
+      };
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load' });
+      await seed(s, [{ id: 5, date: '2024-01-01', text: 'hello world\nsecond line' }]);
+      await s.goto('/entry/5');
+      await s.waitFor(`!!document.getElementById('et')`, { label: 'entry view' });
+      await s.evaluate(`{ const e = document.getElementById('et'); e.focus(); getSelection().collapse(e.firstChild, 0); }`);
+      await s.press('ArrowRight', 'ArrowRight', 'Enter');
+      await saved('he\nllo world\nsecond line');
+      assert.equal(await s.evaluate(`document.getElementById('et').innerText`), 'he\nllo world\nsecond line');
+      await s.press('z');
+      await saved('he\nzllo world\nsecond line');
+      assertClean(s);
+    });
+  });
+
   // Regression: navigation handled /entry/new before the cached entries had been read from IndexedDB, so saving the blank
   // new entry replaced the whole cache, offline edits that had not reached the server included.
   test('4. a page load on /entry/new keeps the entries cached on the device', { timeout: 60000 }, async () => {
