@@ -17,9 +17,13 @@
 //   WATCH          watch(store, fn)
 //   ROOTS          render() called in several places, with nothing (to unmount) or with different elements; without it, one call
 //   REF_CHANGES    a ref that goes away while its element stays; without it a ref is there for as long as its element
+//   STRAYS         other code (a drag and drop library, an extension) reorders an element's children, or leaves nodes of its own where
+//                  kyvo adds one; without it kyvo does not put its own back, and without MOVES either it adds new ones at the end
+//   UNSET          an attribute or handler that goes away while its element stays, or is null, undefined or false
+//   WATCHERS       more than one watch() on a store
 //   ODD_KEYS       a key that is null or NaN, or could be; without it every key is known to be a string or a number
 const EFFECT_DEPS = true, ANY_STYLE = true, LATE_VALUES = true, SPECIAL_ATTRS = true, LOOSE_STYLES = true, MOVES = true, INITS = true,
-  SVG = true, WATCH = true, ROOTS = true, REF_CHANGES = true, ODD_KEYS = true;
+  SVG = true, WATCH = true, ROOTS = true, REF_CHANGES = true, ODD_KEYS = true, STRAYS = true, UNSET = true, WATCHERS = true;
 
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
 // was expected cannot carry this symbol, so it cannot become markup. h() checks children; run() checks what a component returns.
@@ -76,7 +80,11 @@ export function store(obj, notify) {
   let fns;
   return new Proxy(obj, {
     set(t, k, v) {
-      if (WATCH && k === V) { (fns || (fns = [])).push(v); return true; }
+      if (WATCH && k === V) {
+        if (typeof __DEV__ === 'undefined' || __DEV__) if (!WATCHERS && fns) leftOut('WATCHERS', 'a store is watched twice');
+        if (WATCHERS) (fns || (fns = [])).push(v); else fns = v;
+        return true;
+      }
       const prev = t[k];
       if (Object.is(prev, v)) return true;
       if (typeof __DEV__ === 'undefined' || __DEV__) freeze(v);
@@ -86,7 +94,7 @@ export function store(obj, notify) {
         if ((typeof __DEV__ === 'undefined' || __DEV__) && rendering) wrote = { k };
         schedule();
       }
-      if (WATCH && fns) for (const f of fns) f(k, v, prev);
+      if (WATCH && fns) if (WATCHERS) for (const f of fns) f(k, v, prev); else fns(k, v, prev);
       return true;
     }
   });
@@ -234,12 +242,12 @@ function setAttr(dom, name, value, old, svg) {
     // One stable listener per event name; the current handler lives in a table, so a new inline function on every render is a
     // property write, not a removeEventListener + addEventListener.
     const l = dom._l ||= {};
-    if (!(e in l)) dom.addEventListener(e, ev => l[e] && l[e](ev));
+    if (!(e in l)) dom.addEventListener(e, ev => (!UNSET || l[e]) && l[e](ev));
     l[e] = value;
   } else if (name != 'children' && name != 'key' && name != 'ref' && (!SPECIAL_ATTRS || name != 'innerHTML' && name != 'outerHTML')) {
     // innerHTML and outerHTML are skipped so that data spread into props cannot create markup. Set trusted HTML through a ref.
     // Property when the element has one (value, checked, disabled, href, ...), else attribute.
-    const gone = value == null || value === false;
+    const gone = UNSET && (value == null || value === false);
     if (!(SVG && svg) && name in dom && (!SPECIAL_ATTRS || name != 'list' && name != 'form')) dom[name] = gone ? '' : value;
     else if (!gone) dom.setAttribute(name, value === true ? '' : value);
     if (gone) dom.removeAttribute(name);
@@ -249,8 +257,15 @@ function setAttr(dom, name, value, old, svg) {
 // `value` and `checked` are applied after the children exist (a select needs its options) and after type/min/max (a range clamps).
 const late = k => +(k == 'value' || k == 'checked');
 function diffAttrs(dom, next, prev, svg, pass = 0) {
-  for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, null, prev[k], svg);
+  if (UNSET) for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, null, prev[k], svg);
   for (const k in next) if (next[k] !== prev[k] && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, next[k], prev[k], svg);
+}
+
+// Dev only: does an element need UNSET? Only what differs from the last render is ever written.
+const NOT_ATTR = ['children', 'key', 'ref'];
+function unset(is, was) {
+  for (const k in was) if (!(k in is) && !NOT_ATTR.includes(k)) return `loses ${k}`;
+  for (const k in is) if (is[k] !== was[k] && k != 'style' && !NOT_ATTR.includes(k) && (is[k] == null || is[k] === false || !is[k] && /^on/.test(k))) return `has a ${k} that is ${is[k] || String(is[k])}`;
 }
 
 // Dev only: could it matter that LATE_VALUES applies `value` and `checked` last? Not for the value of an <input> of an ordinary text type
@@ -305,8 +320,14 @@ function unmount(i) {
   if (i._c) unmount(i._c);
 }
 
+// Dev only: the parent, while children whose key is gone are taken out, all before the new ones come. Without MOVES each new child replaces an
+// old one instead, where that is after its cleanups have run.
+let swapping;
 function remove(i) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (swapping) { swapping.up = rootDom(i).parentNode; swapping.was = [...swapping.dom.childNodes]; }
   unmount(i);
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && swapping && (swapping.up !== swapping.dom || swapping.was.length != swapping.dom.childNodes.length || swapping.was.some((n, m) => n !== swapping.dom.childNodes[m])))
+    leftOut('MOVES', 'a child with a key is replaced that is no longer there, or its cleanup or ref takes it out or changes what is next to it');
   rootDom(i).remove(); // a no-op if a contenteditable edit already took the node out
 }
 
@@ -349,6 +370,10 @@ function diff(i, vnode, svg) {
     if (!REF_CHANGES) { if (n && !o) refQueue.push(() => n(i._dom)); }
     else if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
     if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && orderMatters(i._dom, vnode, old)) leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`);
+    if (typeof __DEV__ === 'undefined' || __DEV__) {
+      const why = !UNSET && unset(vnode.props, old.props);
+      if (why) leftOut('UNSET', `a <${vnode.type}> ${why}`);
+    }
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
     if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
@@ -577,7 +602,7 @@ function checkKeys(kids) {
 const PLAIN_TAG = /^(a|abbr|address|article|aside|b|blockquote|br|button|circle|cite|code|dd|defs|div|dl|dt|ellipse|em|figcaption|figure|footer|g|h[1-6]|header|hr|i|img|kbd|label|li|line|main|mark|nav|ol|p|path|polygon|polyline|pre|q|rect|s|section|small|span|strong|sub|sup|svg|table|tbody|td|tfoot|th|thead|time|title|tr|u|ul|use|var)$/;
 const isTag = i => typeof i._vnode.type == 'string';
 const inside = (i, test) => test(i) || (i._kids || []).some(k => inside(k, test)) || !!i._c && inside(i._c, test);
-function reordered(was, kids) {
+function reordered(was, kids, dom) {
   const at = new Map(was.map((x, m) => [keyOf(x._vnode, m), m])), now = new Map(kids.map((v, n) => [keyOf(v, n), n]));
   const first = kids.findIndex((v, n) => at.get(keyOf(v, n)) !== n);
   if (first < 0) return;
@@ -586,9 +611,10 @@ function reordered(was, kids) {
     if (n === m) continue;
     // Its key somewhere else, on the same kind of element, is a move. On another kind it goes away too, only not up front.
     if (n !== undefined && kids[n].type === x._vnode.type) return `the element with key "${String(x._vnode.key)}" moves`;
-    if ((m > first || n !== undefined) && inside(x, y => y._e || isTag(y) && y._vnode.props.ref)) return 'several children are replaced at once, and one has a ref or an effect';
+    if ((m > first || n !== undefined) && [x, was[first]].some(z => inside(z, y => y._e || isTag(y) && y._vnode.props.ref))) return 'several children are replaced at once, and one has a ref or an effect';
     if (inside(x, y => isTag(y) && !PLAIN_TAG.test(y._vnode.type))) return `a child with a key is replaced, and has an element in it other than the plainest`;
     if (rootDom(x).contains(document.activeElement)) return 'a child with a key is replaced while it has the focus';
+    if (dom.childNodes.length != was.length || was.some((y, i) => rootDom(y) !== dom.childNodes[i])) return 'a child with a key is replaced where other code has added, removed or moved nodes';
   }
 }
 
@@ -596,7 +622,7 @@ function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) checkKeys(kids);
   const dom = i._dom, was = i._kids, next = [];
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && was.length) {
-    const why = reordered(was, kids);
+    const why = reordered(was, kids, dom);
     if (why) leftOut('MOVES', why);
   }
   // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
@@ -619,21 +645,33 @@ function diffChildren(i, kids, svg) {
         // Take out what is going away now: left in place, it would sit in front of every row after it and force each to move.
         const keep = new Set(kids.map(keyOf));
         // The instance's own list drops them too, so a child that throws below leaves it describing what is on the page.
+        if (typeof __DEV__ === 'undefined' || __DEV__) swapping = { dom };
         i._kids = was.filter(x => keep.has(x._k) || (remove(x), old.delete(x._k), false));
+        if (typeof __DEV__ === 'undefined' || __DEV__) swapping = 0;
       }
       o = old.get(k);
       old.delete(k);
     }
-    const r = diff(o, v, svg), d = rootDom(r), at = prev ? prev.nextSibling : dom.firstChild;
+    const r = diff(o, v, svg), d = rootDom(r);
     if (MOVES) r._k = k;
     // `at` is read after the child is diffed, so a node that swapped itself into place is not moved again. A new node is
     // inserted; one that a user's edit (contenteditable) took out stays out. While no key has moved, one already here is moved only
     // if it comes before the previous one (other code reordered them), not because of what is between: pressing Enter in a
     // contenteditable adds nodes that are not kyvo's, and a move would scramble the text.
     // moveBefore keeps focus, selection and CSS animations that a remove + insert would reset.
-    if (d !== at && (!at || at.parentNode === dom) && (d.parentNode !== dom ? r !== o : MOVES && old || prev?.compareDocumentPosition(d) == 2)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : dom.insertBefore(d, at);
+    // Dev only, and here because a cleanup, a ref or a render that just ran can change the page too: would STRAYS do something else?
+    if (typeof __DEV__ === 'undefined' || __DEV__) if (!STRAYS) {
+      const last = next.length && rootDom(next[next.length - 1]), at = last ? last.nextSibling : dom.firstChild;
+      if (o ? d.parentNode !== dom ? r !== o : last && last.compareDocumentPosition(d) == 2 : at && at !== d && !was.some(x => rootDom(x) === at))
+        leftOut('STRAYS', 'the children of an element are not where kyvo left them (other code added, removed or moved nodes, or keys moved)');
+    }
+    if (MOVES || STRAYS) {
+      const at = prev ? prev.nextSibling : dom.firstChild;
+      if (d !== at && (!at || at.parentNode === dom) && (d.parentNode !== dom ? r !== o : MOVES && old || STRAYS && prev?.compareDocumentPosition(d) == 2)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : dom.insertBefore(d, at);
+      prev = d;
+    }
+    else if (!o) dom.appendChild(d);
     next.push(r);
-    prev = d;
   });
   for (const o of MOVES && old ? old.values() : was.slice(kids.length)) remove(o);
   i._kids = next;

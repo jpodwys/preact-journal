@@ -138,16 +138,23 @@ the file changes.
 | calls `render` with nothing, or with a second element | `ROOTS` |
 | takes a ref off an element that stays | `REF_CHANGES` |
 | gives a key that is `null` or `NaN` | `ODD_KEYS` |
+| has other code reorder an element's children, or add or take out nodes where kyvo then adds or replaces one | `STRAYS` |
+| takes an attribute or handler off an element that stays, or gives one that is `null`, `undefined` or `false` | `UNSET` |
+| calls `watch` twice on one store | `WATCHERS` |
 
 ### What to watch
 
 - **`MOVES`, `LATE_VALUES` and `LOOSE_STYLES` are kept when in doubt.** Whether they matter can depend on the browser, so only what is known
   to be harmless counts as not needing them: replacing plain elements that hold no focus, for one, or the value of an ordinary text input. A
   `<select>` or a component with an effect among several keyed siblings that change together keeps `MOVES` in.
-- **A few things are not seen at all:** a component that reads the page while it renders, and an element changed with `Reflect` (it is
+- **A few things are not seen at all:** a component, or a cleanup, that looks through the page during an update (how much of it is already
+  updated can differ), and an element changed with `Reflect` (it is
   frozen in development, which `Reflect` does not report).
 - **Some parts depend on data.** `ODD_KEYS` (a key from saved or fetched data that is `null`) and `LOOSE_STYLES` (a style value that is
   sometimes `null`) are needed only if a test supplies such data. When unsure, delete the name from the file and keep it deleted.
+- **`STRAYS` depends on code that is not in your tests:** a browser extension, say. Without it kyvo leaves children that such code reordered
+  as they are, and may add a new child after a node it does not know. If your page has a drag and drop library or an editor that kyvo
+  renders into, test that they work together, or keep it.
 - **It saves little, and not always anything.** A few hundred bytes at most, and compression can move the result by some tens of bytes
   either way.
 - **The whole app must be in the test run's reach.** Code that arrives separately, from a script tag say, has to be exercised too.
@@ -161,9 +168,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,738 B |
-| Core, `_` fields mangled | 1,715 B |
-| Core and every helper, mangled | 2,420 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,759 B |
+| Core, `_` fields mangled | 1,738 B |
+| Core and every helper, mangled | 2,444 B |
 
 | Helper | Adds |
 |---|---:|
@@ -179,14 +186,14 @@ little more.
 ### The smallest apps
 
 How much of an app is kyvo, not counting the app's own code (`_` fields mangled). The last column has the
-[unused parts left out](#leaving-out-what-an-app-does-not-use); it was measured with `specialize.js`, not from a recorded list:
+[unused parts left out](#leaving-out-what-an-app-does-not-use):
 
 | App | kyvo alone | Unused parts left out |
 |---|---:|---:|
-| A static `<h1>` | 1,409 B | 1,085 B |
-| A counter with `store` | 1,528 B | **1,182 B** |
-| A counter with `state` | 1,564 B | 1,206 B |
-| `store`, `state`, `effect` and `ref` together | 1,697 B | 1,306 B |
+| A static `<h1>` | 1,445 B | 980 B |
+| A counter with `store` | 1,561 B | **1,071 B** |
+| A counter with `state` | 1,599 B | 1,100 B |
+| `store`, `state`, `effect` and `ref` together | 1,719 B | 1,207 B |
 
 These apps need none of the parts that can be left out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
 keyed list, for one, needs the code that moves keyed children.

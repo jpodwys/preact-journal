@@ -13,9 +13,12 @@ async function build(files, { define = { __DEV__: 'false' }, plugins = [], ...re
   try {
     const r = await esbuild.build({ entryPoints: [path.join(dir, 'main.js')], bundle: true, write: false, outdir: 'out', minify: true, loader: { '.js': 'jsx' }, jsx: 'transform', jsxFactory: 'h',
       define, plugins: [specialize({ log: n => { need = n; } }), ...plugins], logLevel: 'silent', ...rest });
-    return { need, kept: need && Object.keys(need).filter(k => need[k]), code: r.outputFiles.map(f => f.text).join('\n') };
+    return { need, kept: need && Object.keys(need).filter(k => need[k] && !RECORDED.includes(k)), code: r.outputFiles.map(f => f.text).join('\n') };
   } finally { fs.rmSync(dir, { recursive: true }); }
 }
+// This plugin always keeps these, so no case lists them.
+const { RECORDED } = specialize, ANALYZED = specialize.SWITCHES.filter(s => !RECORDED.includes(s));
+test('what only a recording can tell is kept', async () => { const { need } = await build("render(<i/>, document.body);"); for (const k of RECORDED) assert.ok(need[k], k); });
 const ATTRS = ['ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', 'LOOSE_STYLES'];
 // The switches that most of these cases are not about have their own, below.
 const LATER = ['SVG', 'WATCH', 'ROOTS', 'REF_CHANGES', 'ODD_KEYS'];
@@ -58,7 +61,7 @@ test('Exit: only what it is given counts', async () => {
   assert.deepEqual(await helped(app('<Exit style="top:0">' + list)), ['EFFECT_DEPS', 'ANY_STYLE', 'LOOSE_STYLES', 'MOVES', 'REF_CHANGES', 'ODD_KEYS']);
   assert.ok((await helped(app('<Exit tag="svg">' + list))).includes('SVG'));
   assert.ok((await helped(app('<Exit tag={x}>' + list))).includes('SVG'));
-  assert.deepEqual(await helped(app('<Exit {...x}>' + list)), specialize.SWITCHES.filter(s => s != 'INITS' && s != 'WATCH'));
+  assert.deepEqual(await helped(app('<Exit {...x}>' + list)), ANALYZED.filter(s => s != 'INITS' && s != 'WATCH'));
 });
 test('lazy: a page that reads its props needs nothing more, one that spreads them keeps every attribute feature', async () => {
   const page = body => ({ 'page.js': IMPORT + `export default ${body};` });
@@ -337,8 +340,8 @@ test('a key in props that are not known keeps ODD_KEYS', async () => { for (cons
 test('a namespace import, a re-export and import() keep everything', async () => {
   const core = JSON.stringify(kyvo + '/core.js');
   for (const code of [`import * as k from ${core}; window.k = k;`, `import(${core}).then(k => { window.k = k; });`])
-    assert.deepEqual((await build({ 'main.js': code })).kept, specialize.SWITCHES, code);
-  assert.deepEqual((await build({ 'main.js': `export { h, effect } from ${core};` }, { format: 'esm' })).kept, specialize.SWITCHES.filter(s => s != 'INITS' && s != 'WATCH'));   // state, ref and watch are not handed out
+    assert.deepEqual((await build({ 'main.js': code })).kept, ANALYZED, code);
+  assert.deepEqual((await build({ 'main.js': `export { h, effect } from ${core};` }, { format: 'esm' })).kept, ANALYZED.filter(s => s != 'INITS' && s != 'WATCH'));   // state, ref and watch are not handed out
 });
 test('kyvo is recognized whatever it is imported as', async () => {
   const main = `import { h, render, effect } from 'kyvo'; const A = () => { effect(() => {}, [1]); return <i/>; };` + app('<A/>');
