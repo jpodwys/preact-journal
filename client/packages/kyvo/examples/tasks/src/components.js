@@ -14,7 +14,7 @@ const focusEl = el => { if (el) el.focus(); };
 
 const Badge = ({ done }) => <span class="badge">{done ? 'done' : 'open'}</span>;
 
-function TaskRow({ task, index, last, ids }) {
+function TaskRow({ task, index, last }) {
   const s = state({ draft: null, running: false });   // draft is null unless the title is being edited
   const running = s.running && task.secs > 0;
   effect(() => {
@@ -44,8 +44,8 @@ function TaskRow({ task, index, last, ids }) {
       {s.draft === null && <button onclick={() => { s.draft = task.title; }}>Edit {task.title}</button>}
       <span class="clock">{fmt(task.secs)}</span>
       <button onclick={() => { s.running = !running; }}>{running ? 'Pause' : 'Start'} {task.title}</button>
-      <button disabled={index === 0} onclick={() => moveTask(task.id, -1, ids)}>Up {task.title}</button>
-      <button disabled={last} onclick={() => moveTask(task.id, 1, ids)}>Down {task.title}</button>
+      <button disabled={index === 0} onclick={() => moveTask(task.id, -1)}>Up {task.title}</button>
+      <button disabled={last} onclick={() => moveTask(task.id, 1)}>Down {task.title}</button>
       <button onclick={() => askDelete(task.id)}>Delete {task.title}</button>
     </li>
   );
@@ -115,7 +115,6 @@ function Confirm({ id }) {
 
 export const App = () => {
   const items = visible();
-  const ids = items.map(t => t.id);
   const left = tasks.items.filter(t => !t.done).length;
   return (
     <main>
@@ -125,7 +124,7 @@ export const App = () => {
       <Filters />
       {/* A row that is deleted or filtered out stays, marked data-exit, until the stylesheet's exit animation ends. */}
       <Exit tag="ul" aria-label="Task list">
-        {items.map((t, i) => <TaskRow key={t.id} task={t} index={i} last={i === items.length - 1} ids={ids} />)}
+        {items.map((t, i) => <TaskRow key={t.id} task={t} index={i} last={i === items.length - 1} />)}
       </Exit>
       <p>{left} left</p>
       {tasks.selected != null && <Detail key={tasks.selected} id={tasks.selected} />}

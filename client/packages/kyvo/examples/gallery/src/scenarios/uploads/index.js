@@ -1,4 +1,4 @@
-import { state, effect } from 'kyvo/core';
+import { state, effect, ref } from 'kyvo/core';
 import { classes, Exit } from 'kyvo/helpers';
 import { Button } from './button.js';
 import { Row } from './row.js';
@@ -22,7 +22,11 @@ function step(files) {
 
 export default function Uploads() {
   const s = state({ files: [make(1), make(2), make(3)], next: 4, compact: false });
-  const patch = (id, fields) => { s.files = s.files.map(f => (f.id === id ? { ...f, ...fields } : f)); };
+  // Made once, so every row gets the same functions on every render.
+  const act = ref(() => ({
+    change: (id, fields) => { s.files = s.files.map(f => (f.id === id ? { ...f, ...fields } : f)); },
+    remove: id => { s.files = s.files.filter(f => f.id !== id); }
+  }));
   const busy = s.files.some(f => f.status === 'queued' || f.status === 'uploading');
   const selected = s.files.filter(f => f.selected).length;
 
@@ -43,12 +47,7 @@ export default function Uploads() {
         <Button class={toggle} aria-pressed={String(s.compact)} onclick={() => { s.compact = !s.compact; }}>Compact</Button>
       </div>
       <Exit tag="ul" class={list}>
-        {s.files.map(file => (
-          <Row key={file.id} file={file}
-            onSelect={on => patch(file.id, { selected: on })}
-            onRetry={() => patch(file.id, { status: 'queued', progress: 0, retried: true })}
-            onRemove={() => { s.files = s.files.filter(f => f.id !== file.id); }} />
-        ))}
+        {s.files.map(file => <Row key={file.id} file={file} onChange={act.change} onRemove={act.remove} />)}
       </Exit>
       {!s.files.length && <p class={empty}>Nothing to upload.</p>}
     </div>
