@@ -26,7 +26,7 @@ stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Sin
 | **Compiled memo** (a build step caches JSX) | prototype, not adopted (section 6) | +78 B (rows only) to +275 B in the journal | about 10x when little changes in 1,000 rows; half the time in the journal | a compiler mistake shows stale UI |
 | **Calling components directly** (a build step) | prototype, not adopted (section 6) | **-9 B** | 10 to 20% on lists | an error in a component takes its parent down |
 | **Small changes to `core.js`** | measured, not adopted (section 6) | -1 to +22 B each | at most 8 to 9% on large lists | |
-| **Memo and partial renders behind a flag** (`MEMO`) | in `core.js`, **off by default** (section 7) | 0 B off, about **+215 B** on | 1,000 rows: 78 to 97% less script when little changes, about the same when everything does | a component may depend only on props, stores and `state` |
+| **Memo and partial renders behind a flag** (`MEMO`) | in `core.js`, **off by default** (section 7) | 0 B off, about **+205 B** on | 1,000 rows: 78 to 97% less script when little changes, about the same when everything does | a component may depend only on props, stores and `state` |
 
 Rule of thumb from all of it: none of these matter until an app **renders thousands of elements at once** (about 1,000 plain rows on
 a fast desktop, about 300 on a phone-speed CPU). Virtualize first (it caps a list at about 60 rows), then `memo` the rows. Everything
@@ -420,15 +420,15 @@ Sections 2, 3 and 4 answer one question three ways: which components need to run
 - A render still starts at the root and walks the tree. A component runs only if a prop differs or a value it read is no longer the one it
   read. Otherwise its last output stands and the walk goes on below it. Elements that are the same object as last time are not compared.
 - There are no subscriptions, so nothing to unsubscribe and no order to get right.
-- `render()` called directly runs everything, and so does the first render after one that was cut short. A component that threw runs again next time.
+- `render()` called directly runs everything, and so does the first render after one that was cut short. A component that threw runs again next time, and one that was handed another's whole `props` object always runs.
 
 Turn it on in the build, for development too: `specialize({ memo: true })`, or `leaveOut(names, { memo: true })`. Without it the code is dropped
 and the bundle is the same, byte for byte.
 
 **What changes for an app.** A component may depend only on its props, stores and `state`. `s.n++` renders nothing if no component reads
 `s.n`. A component that shows data kept outside a store has to read a value that changes with it (see `shown` in the spreadsheet example).
-A store's keys cannot be listed during a render (development throws). An element that other code moved is put back only when its parent runs
-again. In development every skipped component is run anyway, and one that would show something else is reported.
+A store's keys cannot be listed, or looked for with `hasOwn`, during a render (development throws; use `in`). An element that other code moved is put back only when its parent runs
+again. In development every skipped component is run anyway, and one that would show something else, or run an effect again, is reported.
 
 **What still runs.** A component given children, or an object or function made during the render, has a new prop every time. Rows written
 straight into a list's own JSX are part of the list.

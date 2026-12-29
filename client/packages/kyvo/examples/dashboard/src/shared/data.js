@@ -19,7 +19,8 @@ let buffered = [];
 export const probe = globalThis.__probe = { applyMs: 0, applies: 0, ticks: 0, writes: 0, deriveMs: 0 };
 const timed = f => (...a) => { const t = performance.now(); const r = f(...a); probe.deriveMs += performance.now() - t; return r; };
 
-export const quotes = () => (cfg.strategy === 'mut' ? Q : app.quotes);
+// `rev` is read with the mutable array, so that a component is tied to its changes.
+export const quotes = () => (cfg.strategy === 'mut' ? (app.rev, Q) : app.quotes);
 
 const FIELD_SORT = { sym: 1, name: 1, sector: 1 };
 

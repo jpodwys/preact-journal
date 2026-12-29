@@ -18,13 +18,13 @@ function generate(seed) {
   const count = 3 + rnd(4), throws = one(3), renderWrites = one(2);
   const component = i => {
     const has = { state: one(2), list: one(3) };
-    const value = () => pick(['g.n', 'g.x', 'k.n', 'k.on', 'p.v', 'p.w', "'v' in p", ...(has.state ? ['s.n', 's.n', 's.on'] : []), "'t'"]);
+    const value = () => pick(['g.n', 'g.x', 'k.n', 'k.on', 'p.v', 'p.w', 'p.z', 'p.z', 'p.o?.v', "'v' in p", ...(has.state ? ['s.n', 's.n', 's.on'] : []), "'t'"]);
     const cond = () => pick(['g.on', 'k.on', 'g.n > 1', 'p.v', ...(has.state ? ['s.on', 's.n % 2'] : [])]);
     const shown = v => `{String(${v})}`;
     const child = d => {
       const down = i + 1 < count && !one(3) ? i + 1 + rnd(count - i - 1) : 0;
       if (down) {
-        const C = 'C' + down, props = [one(2) && `v={${value()}}`, one(2) && `w={${value()}}`, one(6) && 'f={() => {}}', one(4) && `{...(${cond()} && { v: 5 })}`, one(4) && `key={${pick(["'a'", "'a' + g.n", 'k.n'])}}`].filter(Boolean).join(' ');
+        const C = 'C' + down, props = [one(2) && `v={${value()}}`, one(2) && `w={${value()}}`, one(6) && 'f={() => {}}', one(5) && 'o={p}', one(2) && `{...(${cond()} && { z: 5 })}`, one(4) && `key={${pick(["'a'", "'a' + g.n", 'k.n'])}}`].filter(Boolean).join(' ');
         return pick([`<${C} ${props}/>`, `<${C} ${props}/>`, `<${C} ${props}>${shown(value())}</${C}>`, `{${cond()} && <${C} ${props}/>}`, `{g.list.map(y => <${C} key={y} v={y}/>)}`, `{kept${down} ||= <${C} v="kept"/>}`]);
       }
       return pick([
@@ -61,14 +61,15 @@ const bundle = async (code, core) => (await esbuild.build({ stdin: { contents: c
 
 // Ways to get MEMO wrong. [what goes wrong, what is there, what replaces it]
 const MISTAKES = [
-  ['a value the component overwrote is forgotten', 'cur.u.push(t, k, v)', '{ const u = cur.u; for (let n = 0; n < u.length; n += 3) if (u[n] == t && u[n + 1] == k) u.splice(n, 3); u.push(t, k, v); }'],
-  ['reads are not looked at', '&& !unread(i)', ''],
-  ['props are not looked at', '&& !differ(old.props, vnode.props)', ''],
-  ['a prop that is new goes unnoticed', '!(k in a) || !Object.is(a[k], b[k])', 'k in a && !Object.is(a[k], b[k])'],
-  ['components below a skipped one are forgotten', "      diff(i._c, i._c._vnode, svg);\n    } else {", '    } else {'],
+  ['a value the component overwrote is forgotten', 'cur && cur.u.push([t, k, t[k]])', 'cur && (cur.u = cur.u.filter(r => r[0] != t || r[1] != k), cur.u.push([t, k, t[k]]))'],
+  ['reads are not looked at', 'return u.some(([t, k, v]) => t[k] !== v);', ''],
+  ['props are not looked at', 'for (const k in b) if (a[k] !== b[k] || b[k] instanceof Props) return 1;', ''],
+  ['a prop that is new goes unnoticed', 'a[k] !== b[k] ||', 'k in a && a[k] !== b[k] ||'],
+  ['components below a skipped one are forgotten', 'return i._c._vnode;', 'return;'],
   ['components below an unchanged element are forgotten', 'if (i.d) for (const k of i._kids)', 'if (0) for (const k of i._kids)'],
   ['only direct children count as below', 'k._c || k.d', 'k._c'],
-  ['a component that threw is skipped', 'if (MEMO) i.u = 0;', '']
+  ['a component that threw is skipped', 'if (MEMO) i.u = 0;', ''],
+  ["another component's props object counts as unchanged", '|| b[k] instanceof Props', '']
 ];
 
 // Runs in the page: each bundle in a frame of its own. Returns, per bundle, what there was to see after each write.

@@ -25,7 +25,7 @@ const EFFECT_DEPS = true, ANY_STYLE = true, LATE_VALUES = true, SPECIAL_ATTRS = 
 // the root, but a component runs only when it was given different props or a store or `state` value it read is no longer the one it read.
 // A component may then depend only on its props, stores and `state`. See docs/design/render-ideas.md, section 7.
 const MEMO = false;
-// On a component's record: `u`, what it read (store, key, value, store, key, value, ...). On an element's: `d`, whether there is a component below it.
+// On a component's record: `u`, what it read ([store, key, value], ...). On an element's: `d`, whether there is a component below it.
 // Not `_u` and `_d`: esbuild counts even dropped `_` fields when it shortens names, so an app without MEMO would not come out the same.
 
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
@@ -57,7 +57,8 @@ const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but this build
 
 // ---------------------------------------------------------------- scheduling
 // MEMO: `quick` during a render that may skip components; `broken` after one that was cut short, so that the next one skips nothing.
-let quick, broken;
+let quick;
+let checking;   // dev, MEMO: verify() is running a component; 2 when an effect of it would have run
 let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
 
 // An error from a component or a cleanup is thrown after the render has finished (drain throws the first), not from the middle
@@ -79,8 +80,7 @@ function flush() {
     }
     if (!w) chain = 0;
   }
-  if (MEMO) quick = !broken;
-  root && render(...root);
+  if (root) { if (MEMO) quick = root[2]; render(...root); }
 }
 
 // ---------------------------------------------------------------- store
@@ -108,24 +108,26 @@ export function store(obj, notify) {
 
 // MEMO: notes that the component being rendered read `v`, so that it can be asked later whether it still would. A value it then
 // overwrote itself stays in the list: the component decided something on a value that is gone, so it has to run again.
-const saw = (t, k, v) => {
-  if (cur) cur.u.push(t, k, v);
-  return v;
-};
+function Props() {}
 const READS = {
-  get: (t, k) => saw(t, k, t[k]),
-  has: (t, k) => (saw(t, k, t[k]), k in t)
+  get: (t, k) => (cur && cur.u.push([t, k, t[k]]), t[k]),
+  has: (t, k) => (READS.get(t, k), k in t)
 };
 if (typeof __DEV__ === 'undefined' || __DEV__) READS.ownKeys = t => {
   if (cur) throw new Error('the keys of a store or state are listed during a render (Object.keys, a spread, for...in), which does not see a key added later; read the values by name, or keep them in one object under a key');
   return Reflect.ownKeys(t);
+}, READS.getOwnPropertyDescriptor = (t, k) => {
+  if (cur) throw new Error(`"${String(k)}" of a store or state is looked for during a render with hasOwn, which does not see it added later; use \`in\`, or read it`);
+  return Reflect.getOwnPropertyDescriptor(t, k);
 };
-const unread = ({ u }) => {
-  for (let n = 0; n < u.length; n += 3) if (!Object.is(u[n][u[n + 1]], u[n + 2])) return true;
-};
-const differ = (a, b) => {
-  for (const k in a) if (!(k in b)) return true;
-  for (const k in b) if (!(k in a) || !Object.is(a[k], b[k])) return true;
+// Whether a component has to run: `a` is what it last ran with, `b` its new props. The live props object of another component is always
+// the same one, whatever is in it. A getter that throws counts as a change, so that it throws in the component that reads it.
+const changed = ({ u, _props: a }, b) => {
+  try {
+    for (const k in a) if (!(k in b)) return 1;
+    for (const k in b) if (a[k] !== b[k] || b[k] instanceof Props) return 1;
+    return u.some(([t, k, v]) => t[k] !== v);
+  } catch { return 1; }
 };
 
 export const watch = (px, fn) => {
@@ -204,6 +206,7 @@ export function effect(fn, deps) {
   const s = (cur._e ||= [])[p] ||= { d: 0 }, o = s.d;
   deps ||= [];
   if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
+    if (MEMO && (typeof __DEV__ === 'undefined' || __DEV__) && checking) { if (!alike(deps, o)) checking = 2; return; }
     queue(s, fn, deps);
     if (typeof __DEV__ === 'undefined' || __DEV__) s.w = aside(i => captured(i, i._l || fn, !!i._l));
   }
@@ -310,11 +313,14 @@ const keyOf = (v, j) => v?.key ?? '#' + j;
 // result (or an object h() did not build) becomes an empty text node. Returns undefined if the component threw.
 function run(i) {
   const p = i._props, next = i._vnode.props;
+  if (MEMO) {
+    if (quick && i.u && !changed(i, next)) { if (typeof __DEV__ === 'undefined' || __DEV__) verify(i); return i._c._vnode; }
+    i.u = [];
+  }
   for (const k in p) if (!(k in next)) delete p[k];
   Object.assign(p, next);
   if (typeof __DEV__ === 'undefined' || __DEV__) i._u = i._v = 0;
   i._i = 0;
-  if (MEMO) i.u = [];
   const queued = mountQueue.length;
   let out;
   const prev = cur;
@@ -363,7 +369,7 @@ function diff(i, vnode, svg) {
     if (i) { unmount(i); dead = rootDom(i); }
     old = { props: {} };
     if (text) i = { _dom: document.createTextNode(vnode) }, old = vnode;
-    else if (typeof vnode.type == 'function') i = { _props: {} };
+    else if (typeof vnode.type == 'function') i = { _props: MEMO ? new Props() : {} };
     else i = { _dom: SVG && (svg || vnode.type == 'svg') ? document.createElementNS('http://www.w3.org/2000/svg', vnode.type) : document.createElement(vnode.type), _kids: [] };
   }
   i._vnode = vnode;
@@ -372,14 +378,9 @@ function diff(i, vnode, svg) {
     // until the virtual text changes.
     if (old !== vnode) i._dom.nodeValue = vnode;
   } else if (typeof vnode.type == 'function') {
-    if (MEMO && quick && i.u && !differ(old.props, vnode.props) && !unread(i)) {
-      if (typeof __DEV__ === 'undefined' || __DEV__) verify(i);
-      diff(i._c, i._c._vnode, svg);
-    } else {
-      const out = run(i);
-      // a component that threw keeps what it was showing; a new one shows nothing
-      if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
-    }
+    const out = run(i);
+    // a component that threw keeps what it was showing; a new one shows nothing
+    if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
   } else if (MEMO && quick && old === vnode) {
     // Nothing here has changed, but a component below may have something to do.
     if (i.d) for (const k of i._kids) diff(k, k._vnode, SVG && (svg || vnode.type == 'svg'));
@@ -406,7 +407,7 @@ function diff(i, vnode, svg) {
   return i;
 }
 
-// Dev only: runs a component that MEMO skips anyway, and warns (once per component) if it would now show something else: it depends on
+// Dev only: runs a component that MEMO skips anyway, and warns (once per component) if it would now show something else or run an effect again: it depends on
 // something that is not a prop or a store or `state` value it read, or on a value that is only written (`s.n++` to force a render).
 // Functions are compared by their source.
 const warned = new WeakSet();
@@ -420,12 +421,17 @@ const alike = (a, b) => {
 function verify(i) {
   const { type } = i._vnode, { u } = i, queued = mountQueue.length;
   if (warned.has(type)) return;
-  const out = run(i);
+  quick = 0;
+  checking = 1;
+  const out = run(i), missed = checking == 2;
+  quick = 1;
+  checking = 0;
   mountQueue.length = queued;
   i.u = u;
-  if (alike(out, i._c._vnode)) return;
+  const same = alike(out, i._c._vnode);
+  if (same && !missed) return;
   warned.add(type);
-  console.warn(`${type.name || 'A component'}: it was not rendered again, because its props and what it read from stores and state are the same, but it would now show something else. It depends on something else: a variable, the page, the time, or a value it does not read during render.`);
+  console.warn(`${type.name || 'A component'}: it was not rendered again, because its props and what it read from stores and state are the same, but it would now ${same ? 'run an effect again' : 'show something else'}. It depends on something else: a variable, the page, the time, or a value it does not read during render.`);
 }
 
 // Dev only: what may be a child. Anything else would be dropped without a word (an object) or drawn as its source text (a function).
@@ -720,14 +726,14 @@ function drain() {
 export function render(vnode, el) {
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!ROOTS && (!vnode || root && root[1] != el)) leftOut('ROOTS', 'render is called with nothing, or with a second element');
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
+  if (MEMO && root) root[2] = 0;   // until a render of it has finished, nothing may be skipped
   try {
     const t = el._t;
     el._t = diff(t, ROOTS ? vnode || '' : vnode);
     if (ROOTS ? el._t !== t && !rootDom(el._t).parentNode : !t) el.appendChild(rootDom(el._t));
   }
-  catch (e) { mountQueue = []; refQueue = []; if (MEMO) broken = 1; throw e; }
+  catch (e) { mountQueue = []; refQueue = []; throw e; }
   finally { if (MEMO) quick = 0; if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
-  if (MEMO) broken = 0;
-  root = !ROOTS || vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
+  root = !ROOTS || vnode ? MEMO ? [vnode, el, 1] : [vnode, el] : root && root[1] == el ? 0 : root;
   drain();
 }

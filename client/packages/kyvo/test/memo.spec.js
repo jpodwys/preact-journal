@@ -1,5 +1,6 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { h, render, store, state, effect } from '../core.js';
+import { lazy, Exit } from '../helpers.js';
 import { mount, frame, captureErrors, devOnly, prodOnly, MEMO } from './core.spec.js';
 
 // How often each component ran. Only production counts: in development a skipped component runs too, to check it (see verify in core.js).
@@ -151,5 +152,107 @@ describe('MEMO: a component runs only when its props or what it read changed', (
     const g = store({ a: 1 }), C = () => <i>{Object.keys(g).length}</i>;
     expect(() => mount(<C />)).to.throw(/listed during a render/);
     expect(Object.keys(g)).to.deep.equal(['a']);
+  });
+
+  it('every instance of a lazy component follows a retry', async () => {
+    let ok = 0;
+    const retry = [];
+    const L = lazy(() => ok ? Promise.resolve(() => <b>loaded</b>) : Promise.reject(new Error('no')), null, p => { retry.push(p.retry); return <i>failed</i>; });
+    const host = mount(<div><L /><L /></div>);
+    await frame(); await frame();
+    expect(host.textContent).to.equal('failedfailed');
+    ok = 1;
+    retry[0]();
+    await frame(); await frame(); await frame();
+    expect(host.textContent).to.equal('loadedloaded');
+  });
+
+  it('a child that swaps its element while Exit animates it out is still marked, and still goes', async () => {
+    const css = document.head.appendChild(document.createElement('style'));
+    css.textContent = '@keyframes memo-out { to { opacity: 0; } } .memo-out[data-exit] { animation: memo-out .15s; }';
+    try {
+      const g = store({ on: 1, swap: 0 });
+      const Child = () => g.swap ? <u class="memo-out">x</u> : <b class="memo-out">x</b>;
+      const App = () => <Exit>{g.on ? <Child key="a" /> : null}</Exit>;
+      const host = mount(<div><App /></div>);
+      await frame();
+      g.on = 0;
+      await frame(); await frame();
+      g.swap = 1;
+      await frame(); await frame();
+      expect(host.querySelector('u').dataset.exit).to.equal('a');
+      expect(host.querySelector('u').inert).to.equal(true);
+      await new Promise(r => setTimeout(r, 300));
+      await frame();
+      expect(host.querySelector('u')).to.equal(null);
+    } finally { css.remove(); }
+  });
+
+  it('a component given another\'s whole props object updates with it', async () => {
+    const g = store({ label: 'a' });
+    const Child = ({ p }) => <i>{p.label}</i>, Parent = props => <Child p={props} />, App = () => <Parent label={g.label} />;
+    const host = mount(<App />);
+    g.label = 'b';
+    await frame();
+    expect(host.textContent).to.equal('b');
+  });
+
+  it('render() called directly runs everything, also after a scheduled render that had nothing to render', async () => {
+    let out = 'a';
+    const g = store({ n: 0 }), A = () => <i>{out}</i>, one = mount(<A />), two = mount(<b />);
+    g.n = 1;
+    render(null, two);
+    await frame();
+    out = 'b';
+    render(<A />, one);
+    expect(one.textContent).to.equal('b');
+  });
+
+  it('a render that was cut short is repaired, also when another element is rendered in between', async () => {
+    const g = store({ n: 0, m: 0 }), other = mount(null), { setAttribute } = Element.prototype;
+    const A = () => <i data-x={g.n}><b>{g.n}</b></i>, App = () => <div><A /><u>{g.m}</u></div>;
+    const host = mount(<App />), cap = captureErrors();
+    Element.prototype.setAttribute = function (k, v) { if (k == 'data-x') throw new Error('cut'); return setAttribute.call(this, k, v); };
+    try { g.n = 1; await frame(); } finally { Element.prototype.setAttribute = setAttribute; cap.restore(); }
+    expect(host.querySelector('b').textContent).to.equal('0');
+    render(null, other);
+    g.m = 1;
+    await frame();
+    expect(host.querySelector('b').textContent).to.equal('1');
+  });
+
+  it('a getter of a store that throws stops only the component that reads it', async () => {
+    const g = store({ items: [{ name: 'x' }], n: 0, get first() { return this.items[0].name; } });
+    const Bad = () => <i>{g.first}</i>, After = () => <b>{g.n}</b>;
+    const host = mount(<div><Bad /><After /></div>), cap = captureErrors();
+    g.items = [];
+    g.n = 1;
+    await frame();
+    cap.restore();
+    expect(host.textContent).to.equal('x1');
+    expect(cap.errs.length).to.equal(1);
+  });
+
+  (MEMO ? devOnly : it.skip)('warns when a skipped component would run an effect again, but not for a dep that is only a new object', async () => {
+    const g = store({ n: 0 }), warnings = [], { warn } = console, log = [];
+    let path = '/a';
+    const Tracks = () => { const p = path; effect(() => { log.push(p); }, [p]); return <i />; };
+    const Fine = () => { effect(() => {}, [[1]]); return <b />; };
+    mount(<div><Tracks /><Fine /></div>);
+    console.warn = m => warnings.push(m);
+    try {
+      path = '/b';
+      g.n = 1;
+      await frame();
+    } finally { console.warn = warn; }
+    expect(warnings.length).to.equal(1);
+    expect(warnings[0]).to.match(/^Tracks: .*run an effect again/);
+    expect(log).to.deep.equal(['/a']);
+  });
+
+  (MEMO ? devOnly : it.skip)('throws when a store is asked with hasOwn during a render', () => {
+    const g = store({ a: 1 }), C = () => <i>{String(Object.hasOwn(g, 'b'))}</i>;
+    expect(() => mount(<C />)).to.throw(/use `in`/);
+    expect(Object.hasOwn(g, 'a')).to.equal(true);
   });
 });

@@ -1,6 +1,6 @@
 // Userland helpers: plain functions built on `state`, `effect` and `ref` (and `lazy`, which makes a component). Call them in a
 // component's body, like the hooks. Tree-shaken when unused.
-import { h, state, effect, ref, _current } from './core.js';
+import { h, state, effect, ref, _current, store } from './core.js';
 
 // Adds `fn` as a listener on mount, removes it on unmount. `fn` is the first
 // render's closure, so it must read `props.x`, not destructured names. `opts`
@@ -53,6 +53,7 @@ export function debounced(fn, ms, key = '') {
 // returns the promise. A write is what triggers a render, so each instance writes to its own state when the load settles.
 export function lazy(load, Loading, Failed) {
   let C, err, p;
+  const s = store({ n: 0 }), wake = () => { s.n++; };   // every instance reads it, so all of them follow a load or a retry
   const go = () => p ||= new Promise(r => r(load())).then(m => {
     C = m.default || m;
     if ((typeof __DEV__ === 'undefined' || __DEV__) && typeof C != 'function') {
@@ -63,7 +64,6 @@ export function lazy(load, Loading, Failed) {
     }
   }, x => { err = { x }; });
   const L = props => {
-    const s = state({ n: 0 }), wake = () => { s.n++; };
     effect(() => { if (!C) go().then(wake); });
     s.n;   // read, so that a write to it renders this component
     if (C) return h(C, props, ...props.children);
@@ -118,7 +118,7 @@ export function Exit(props) {
       // Whatever the [data-exit] rule started. A key that comes back takes the attribute off, which cancels it.
       Promise.all(el.getAnimations().map(a => a.finished)).then(
         () => { x.wait.delete(el); if (el.dataset.exit === k) { x.gone.add(k); s.n++; } },
-        () => x.wait.delete(el)
+        () => { x.wait.delete(el); if (el.dataset.exit === k) s.n++; }   // cut off while still leaving: its element was replaced
       );
     });
   }, [out]);
