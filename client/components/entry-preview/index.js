@@ -1,4 +1,5 @@
 import Icon from '../icon';
+import { readDate } from '../../js/utils';
 import { showConfirmDeleteEntryModal, toggleFavorite, shareEntry } from '../../js/actions/entry-actions';
 
 const getEntryText = (entry, filterText) => {
@@ -17,7 +18,7 @@ export default ({ entry, filterText, fresh }) => {
   return (
     <div class={`entry-preview ${fadeRight}`}>
       <a href={"/entry/" + entry.id} class="list-item">
-        <div class="first-row">{entry.date}</div>
+        <div class="first-row">{readDate(entry.date)[2]}</div>
         {getEntryText(entry, filterText)}
       </a>
 

@@ -180,10 +180,36 @@ svg {
   min-height: calc(100vh - 200px);
 }
 
+/* Entries list: the year and month beside the entries */
+
+.list-year, .list-month {
+  position: sticky;
+  float: left;
+  clear: left;
+  width: 50px;
+}
+
+.list-year {
+  top: 50px;
+  height: 22px;
+  margin-bottom: -10px;
+  padding-top: 13px;
+  background-color: var(--theme-white);
+}
+
+/* Below the year, which it slides under when the next month pushes it out. */
+.list-month {
+  z-index: -1;
+  top: 75px;
+  padding: 10px 0;
+  font-size: 20px;
+}
+
 /* Entry preview */
 
 .entry-preview {
   position: relative;
+  margin-left: 60px;
 }
 
 .entry-preview--icons {
@@ -403,7 +429,7 @@ body.dark {
   color: var(--theme-dark-text);
 }
 
-body.dark header {
+body.dark header, body.dark .list-year {
   background-color: var(--theme-dark);
 }
 
