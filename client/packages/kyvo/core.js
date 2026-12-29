@@ -80,6 +80,7 @@ function flush() {
     }
     if (!w) chain = 0;
   }
+  if (MEMO && (typeof __DEV__ === 'undefined' || __DEV__)) needed = new Map();
   if (root) { if (MEMO) quick = root[2]; render(...root); }
 }
 
@@ -315,6 +316,7 @@ function run(i) {
   const p = i._props, next = i._vnode.props;
   if (MEMO) {
     if (quick && i.u && !changed(i, next)) { if (typeof __DEV__ === 'undefined' || __DEV__) verify(i); return i._c._vnode; }
+    if ((typeof __DEV__ === 'undefined' || __DEV__) && quick && i.u) needless(i, next);
     i.u = [];
   }
   for (const k in p) if (!(k in next)) delete p[k];
@@ -409,15 +411,35 @@ function diff(i, vnode, svg) {
 
 // Dev only: runs a component that MEMO skips anyway, and throws (once per component) if it would now show something else or run an effect again: it depends on
 // something that is not a prop or a store or `state` value it read, or on a value that is only written (`s.n++` to force a render).
-// Functions are compared by their source.
+// Functions are compared by their source. `strict`: what cannot be looked into (a Date, a Map, an element) is not alike.
 const reported = new WeakSet();
-const alike = (a, b) => {
+const alike = (a, b, strict) => {
   if (Object.is(a, b)) return true;
   if (typeof a == 'function' && typeof b == 'function') return String(a) == String(b);
   if (!a || !b || typeof a != 'object' || typeof b != 'object' || Array.isArray(a) != Array.isArray(b)) return false;
+  if (strict && !Array.isArray(a) && ![Object.prototype, null].includes(Object.getPrototypeOf(a))) return false;
   const ka = Object.keys(a);
-  return ka.length == Object.keys(b).length && ka.every(k => k in b && alike(a[k], b[k]));
+  return ka.length == Object.keys(b).length && ka.every(k => k in b && alike(a[k], b[k], strict));
 };
+// Dev only, MEMO: warns (once per component) when MANY of a component run again in one render only because they are given functions, objects or
+// arrays that are new but hold the same. Fewer are not worth a change to the app, and with new children the component would run anyway.
+const MANY = 50, told = new WeakSet();
+let needed = new Map();   // component -> how many ran for nothing in this render
+function needless({ u, _props: a, _vnode: { type } }, b) {
+  if (told.has(type)) return;
+  try {
+    const names = Object.keys(b).filter(k => a[k] !== b[k]);
+    if (!names.length || names.includes('children') || Object.keys(a).some(k => !(k in b)) || Object.values(b).some(v => v instanceof Props)) return;
+    if (u.some(([t, k, v]) => t[k] !== v) || !names.every(k => alike(a[k], b[k], 1))) return;
+    const n = (needed.get(type) || 0) + 1, fns = names.filter(k => typeof b[k] == 'function'), name = type.name || 'the component';
+    needed.set(type, n);
+    if (n < MANY) return;
+    told.add(type);
+    console.warn(`${name}: ${n} or more of these ran again in one render though nothing in what they are given seems to have changed, because ${names.map(k => `"${k}" is a new ${typeof b[k] == 'function' ? 'function' : Array.isArray(b[k]) ? 'array' : 'object'}`).join(' and ')} on every render.`
+      + (fns.length ? ` Create the handler inside ${name}, or pass a shared function and an id.` : '')
+      + (fns.length < names.length ? ' Make the object or array once, or pass the values in it.' : ''));
+  } catch { /* a getter that throws, or an object that contains itself: nothing to say */ }
+}
 function verify(i) {
   const { type } = i._vnode, { u } = i, queued = mountQueue.length;
   if (reported.has(type)) return;

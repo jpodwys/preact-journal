@@ -63,6 +63,37 @@ How many fit in one frame, on a cloud machine slower than the ones above, so com
   or read many store values and change every time ([figures](../design/render-ideas.md#what-it-costs-when-it-does-not-help)).
 - **It asks for one thing:** a component may depend only on its props, stores and `state`. In development, [one that does not throws](../reference/errors.md#skipped-but-would-have-changed).
 
+### Giving rows a handler
+
+A function made during the render is new every time, so a component that is given one always runs. On a plain element
+(`<li onclick={() => …}>`) an inline function is fine, and so it is for a handful of components. For a long list with skipping on:
+
+```jsx
+// every row runs, on every render of the list
+<Row item={item} onSelect={() => select(item.id)} />
+
+// the row makes its own handler; `select` is a module function that writes to a store
+const Row = ({ item }) => <li onclick={() => select(item.id)}>{item.name}</li>;
+<Row item={item} />
+
+// a row that should not know what a click does: a shared function, and what to call it with
+const Row = ({ id, onSelect }) => <li onclick={() => onSelect(id)}>{id}</li>;
+<Row id={item.id} onSelect={select} />
+
+// the handler needs the parent's own state or props: make it once, in a ref
+const List = props => {
+  const s = state({ open: null });
+  const act = ref(() => ({ open: id => { s.open = id; props.onOpen(id); } }));
+  return <ul>{props.items.map(x => <Row key={x.id} id={x.id} onSelect={act.open} />)}</ul>;
+};
+```
+
+The last one has no list of dependencies because `s` and `props` are the same objects on every render. Read `props.onOpen` inside the
+handler: a name destructured from `props` would keep its first value.
+
+The same goes for an object or array prop: make it once, or pass the values in it. In development, kyvo
+[warns](../reference/errors.md#ran-again-for-nothing-warning) when 50 or more of a component run again for such a prop alone.
+
 ## Virtualizing a list
 
 A virtual list renders a tall, empty spacer the height of the whole list, and only the rows that are visible (plus a few

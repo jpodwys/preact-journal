@@ -1,7 +1,7 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
-import { h, render, store, state, effect } from '../core.js';
+import { h, render, store, state, effect, ref } from '../core.js';
 import { lazy, Exit } from '../helpers.js';
-import { mount, frame, captureErrors, devOnly, prodOnly, MEMO } from './core.spec.js';
+import { mount, frame, captureErrors, devOnly, prodOnly, MEMO, SKIPS } from './core.spec.js';
 
 // How often each component ran. Only production counts: in development a skipped component runs too, to check it (see verify in core.js).
 const counts = MEMO ? prodOnly : it.skip;
@@ -254,5 +254,48 @@ describe('MEMO: a component runs only when its props or what it read changed', (
     const g = store({ a: 1 }), C = () => <i>{String(Object.hasOwn(g, 'b'))}</i>;
     expect(() => mount(<C />)).to.throw(/use `in`/);
     expect(Object.hasOwn(g, 'a')).to.equal(true);
+  });
+
+  (MEMO ? devOnly : it.skip)('warns once, naming the props, when many of a component run again only for props that are new but hold the same', async () => {
+    const g = store({ n: 0, v: 0 }), warnings = [], { warn } = console;
+    const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+    const Handler = ({ pick }) => <i onclick={pick} />, List = ({ ids, opts }) => <i>{ids[0] + opts.a}</i>;
+    const Few = ({ pick }) => <i onclick={pick} />, Kids = ({ children }) => <i>{children}</i>, New = ({ o }) => <i>{o.v}</i>, When = ({ at }) => <i>{+at}</i>;
+    const Same = ({ pick }) => <i onclick={pick} />, Reads = ({ pick }) => <i onclick={pick}>{g.n}</i>, shared = () => {};
+    const App = () => <div title={String(g.n)}>
+      {many(60, i => <Handler key={i} pick={() => i} />)}
+      {many(50, i => <List key={'l' + i} ids={[i]} opts={{ a: 1 }} />)}
+      {many(49, i => <Few key={'f' + i} pick={() => i} />)}
+      {many(60, i => <Kids key={'k' + i}><b>{i}</b></Kids>)}
+      {many(60, i => <New key={'n' + i} o={{ v: g.n }} />)}
+      {many(60, i => <When key={'w' + i} at={new Date(g.n)} />)}
+      {many(60, i => <Same key={'s' + i} pick={shared} />)}
+      {many(60, i => <Reads key={'r' + i} pick={() => i} />)}
+    </div>;
+    mount(<App />);
+    console.warn = m => warnings.push(m);
+    try { for (g.n = 1; g.n < 4; g.n++) await frame(); } finally { console.warn = warn; }
+    expect(warnings.length).to.equal(2);
+    expect(warnings[0]).to.match(/^Handler: 50 or more .*"pick" is a new function on every render\. Create the handler inside Handler, or pass a shared function and an id\.$/);
+    expect(warnings[1]).to.match(/^List: .*"ids" is a new array and "opts" is a new object on every render\. Make the object or array once/);
+  });
+
+  it('rows run only once when they make their own handler, or get a shared one: a module function, or one kept in a ref', async () => {
+    const g = store({ n: 0 }), runs = { own: 0, shared: 0, kept: 0 }, seen = [];
+    const pick = id => { seen.push(id); };
+    const Own = ({ id }) => { runs.own++; return <b onclick={() => pick(id)} />; };
+    const Shared = ({ id, onPick }) => { runs.shared++; return <u onclick={() => onPick(id)} />; };
+    const Kept = ({ id, onPick }) => { runs.kept++; return <i onclick={() => onPick(id)} />; };
+    const App = props => {
+      const s = state({ open: 0 }), act = ref(() => ({ pick: id => { s.open += id; seen.push(s.open, props.label); } }));
+      return <div title={g.n + ' ' + s.open}><Own id={1} /><Shared id={2} onPick={pick} /><Kept id={3} onPick={act.pick} /></div>;
+    };
+    const Root = () => <App label={'l' + g.n} />;
+    const host = mount(<Root />);
+    g.n = 1;
+    await frame();
+    for (const t of ['b', 'u', 'i', 'i']) host.querySelector(t).click();
+    expect(seen).to.deep.equal([1, 2, 3, 'l1', 6, 'l1']);
+    if (SKIPS) expect(runs).to.deep.equal({ own: 1, shared: 1, kept: 1 });
   });
 });
