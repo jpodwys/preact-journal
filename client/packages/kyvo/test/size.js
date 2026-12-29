@@ -25,7 +25,7 @@ measure('kyvo core + classes()', `import { h, render, store, watch, state, effec
 measure('kyvo core + lazy()', `import { h, render, store, watch, state, effect } from './core.js'; import { lazy } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, lazy];`);
 measure('kyvo core + Exit()', `import { h, render, store, watch, state, effect } from './core.js'; import { Exit } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, Exit];`);
 
-// kyvo's share of the smallest apps: what each imports, alone, first as it is and then as specialize.js leaves it for that app.
+// kyvo's share of the smallest apps: what each imports, alone, first as it is and then without the parts that app does not need.
 const fs = require('fs'), specialize = require('../specialize'), core = path.join(root, 'core.js');
 const APPS = {
   'a static <h1>': ['h, render', `render(<h1>Hello</h1>, document.body);`],
@@ -35,7 +35,7 @@ const APPS = {
 };
 (async () => {
   const options = { bundle: true, minify: true, mangleProps: /^_/, format: 'esm', write: false, define: { __DEV__: 'false' }, jsxFactory: 'h', logLevel: 'error' };
-  console.log('\nkyvo alone, mangled _, in an app that is        plain   with specialize.js (brotli)');
+  console.log('\nkyvo alone, mangled _, in an app that is        plain   unused parts left out (brotli)');
   for (const [name, [names, app]] of Object.entries(APPS)) {
     let need;
     await esbuild.build({ ...options, stdin: { contents: `import { ${names} } from './core.js'; ${app}`, resolveDir: root, loader: 'jsx' }, plugins: [specialize({ log: n => { need = n; } })] });
@@ -45,6 +45,6 @@ const APPS = {
       return br(Buffer.from(r.outputFiles[0].text.replace(/export\s*\{[^}]*\};?\s*$/, '')));   // the export list is not kyvo's
     };
     const source = fs.readFileSync(core, 'utf8');
-    console.log(name.padEnd(46), String(await size(source)).padStart(6), String(await size(specialize.specialized(source, need))).padStart(10));
+    console.log(name.padEnd(46), String(await size(source)).padStart(6), String(await size(specialize.specialized(source, { ...need, ...Object.fromEntries(specialize.RECORDED.map(k => [k, false])) }))).padStart(10));
   }
 })();

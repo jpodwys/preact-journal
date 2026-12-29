@@ -8,5 +8,8 @@
   "MOVES",
   "ROOTS",
   "REF_CHANGES",
-  "ODD_KEYS"
+  "ODD_KEYS",
+  "STRAYS",
+  "UNSET",
+  "WATCHERS"
 ]

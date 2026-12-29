@@ -14,11 +14,16 @@ const attrs = () => { const ks = Object.keys(ATTR).filter(k => maybe(k == 'value
 const input = () => maybe(.75) ? maybe(.3) ? `{s.n%2?<input${attrs()}/>:<input${attrs()}/>}` : `<input${attrs()}/>` : maybe(.5) ? `<button value={"v"+s.n}>b</button>` : `<select value={s.n}><option value="1">1</option><option value={2}>2</option></select>`;
 const key = () => pick([`"k${Math.floor(rnd() * 4)}"`, `"a"+s.n`, `"b"+s.n`, `"c"+(s.n%2)`, `"d"+(s.n>1)`, `"e"+s.n`]);
 let used; const ukey = () => { for (let i = 0; i < 9; i++) { const k = key(); if (!used.has(k)) { used.add(k); return k; } } return `"u"+${used.size}`; };
+const some = () => maybe(.2) ? pick([' {...(s.n%2?{title:"t"}:{})}', ' title={s.n%2?"t":null}', ' hidden={s.n%2==1}', ' onclick={s.n%2?()=>L.push("c"):null}', ' lang={undefined}']) : '';
 const kid = d => { const k = maybe(.6) ? ` key={${ukey()}}` : ''; const keep = used; used = new Set(); let body = d ? Array.from({ length: 1 + Math.floor(rnd() * 2) }, () => maybe(.35) ? kid(d - 1) : leaf(d)).join('') : leaf(d); used = keep;
-  const tag = pick(['b', 'div', 'li', 'Q', 'i']); const el = tag == 'Q' ? `<Q${k} t="${pick('mn')}">${body}</Q>` : maybe(.12) && k ? `<E${k} t="w"/>` : `<${tag}${k}${maybe(.15) ? ` style={${pick(['{top:s.n+"px"}', 's.n%2?{left:"1px"}:undefined', '{color:"red"}', '{color:s.n%2?"red":null}'])}}` : ''}>${body}</${tag}>`;
+  const tag = pick(['b', 'div', 'li', 'Q', 'i']); const more = some(), el = tag == 'Q' ? `<Q${k} t="${pick('mn')}">${body}</Q>` : maybe(.12) && k ? `<E${k} t="w"/>` : `<${tag}${k}${more}${maybe(.15) ? ` style={${pick(['{top:s.n+"px"}', 's.n%2?{left:"1px"}:undefined', '{color:"red"}', '{color:s.n%2?"red":null}'])}}` : ''}>${body}</${tag}>`;
   return maybe(.15) ? `{s.n${pick(['%2', '>1', '==1'])}?${el}:${pick(['null', '"t"', '<b>o</b>'])}}` : maybe(.08) ? `{[1,2,3].slice(s.n%3).map(x=><i>{x}</i>)}` : el; };
+// What other code may do to the children of an element: add a node, move one or take one out.
+const others = () => `()=>{const E=[...root.querySelectorAll('main,div,section,b,li,i')],e=E[${Math.floor(rnd() * 20)}%E.length],c=e.childNodes,x=c[${Math.floor(rnd() * 5)}%(c.length||1)]||null;${
+  pick(["e.append('new')", "e.insertBefore(document.createElement('hr'),x)", 'x&&e.append(x)', 'x&&e.prepend(x)', 'x&&x.remove()'])}${maybe(.5) ? ';s.n++' : ''}}`;
 const app = () => { used = new Set(); const kids = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => kid(2)).join('') + (maybe(.4) ? input().replace(/^\{(.*)\}$/s, '{$1}') : '');
-  const f = `()=>{const f=root.querySelectorAll('.foc');f[${Math.floor(rnd() * 3)}%(f.length||1)]?.focus()}`; const w = () => pick(['()=>{s.n=1}', '()=>{s.n=2}', '()=>{s.n=3}', '()=>s.n++', f, f, `()=>{const p=root.querySelector('[style],b,div');p.style.opacity='.5'}`]);
+  const f = `()=>{const f=root.querySelectorAll('.foc');f[${Math.floor(rnd() * 3)}%(f.length||1)]?.focus()}`; const w = () => pick(['()=>{s.n=1}', '()=>{s.n=2}', '()=>{s.n=3}', '()=>s.n++', f, f, `()=>{const p=root.querySelector('[style],b,div');p.style.opacity='.5'}`,
+    ...maybe(.4) ? [others(), others(), others()] : []]);
   return HEAD + `const App=()=><main${maybe(.5) ? ` onfocusout={()=>L.push('fo')} onblur={()=>L.push('bl')}` : ''} onchange={()=>L.push('ch')}>${kids}</main>;act=[${Array.from({ length: 6 }, w)}];`; };
 
 module.exports = (count, first) => {
