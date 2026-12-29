@@ -233,6 +233,74 @@ describe('a conditional child holds its position', () => {
   });
 });
 
+// Typing in a contenteditable, a browser extension or a library adds nodes that kyvo did not make.
+describe('nodes that kyvo did not make', () => {
+  const names = el => [...el.childNodes].map(n => n.data ?? (n.id || n.localName)).join(' ');
+  const list = (ids, n = 0) => <div title={String(n)}>{ids.map(id => <i key={id} id={id} class={'c' + n} />)}</div>;
+  const plain = n => <div title={String(n)}><i id="a" class={'c' + n} /><i id="b" /><i id="c" /></div>;
+  const add = (el, at, name) => el.insertBefore(name.length > 1 ? document.createTextNode(name) : Object.assign(document.createElement('u'), { id: name }), el.childNodes[at] || null);
+
+  it('stay where they are when a render moves nothing: before, between and after its own, keyed or not', () => {
+    for (const view of [n => list(['a', 'b', 'c'], n), plain]) {
+      const host = mount(view(0)), el = host.firstChild;
+      add(el, 3, 'after'); add(el, 2, 'x'); add(el, 1, 'mid'); add(el, 0, 'front'); add(el, 0, 'y');
+      const n = spy(el, ['insertBefore', 'moveBefore', 'appendChild', 'removeChild']), was = [...el.childNodes];
+      for (let i = 1; i < 4; i++) render(view(i), host);
+      expect([...el.childNodes]).to.deep.equal(was);
+      expect(names(el)).to.equal('y front a mid b x c after');
+      expect(n).to.deep.equal({ insertBefore: 0, moveBefore: 0, appendChild: 0, removeChild: 0 });
+      expect(el.querySelector('#a').className).to.equal('c3');
+    }
+  });
+
+  it('do not stop kyvo from putting its own back in order when other code has reordered them', () => {
+    const perms = ([x, ...rest]) => x === undefined ? [[]] : perms(rest).flatMap(p => [...p, 0].map((_, i) => [...p.slice(0, i), x, ...p.slice(i)]));
+    for (const order of perms(['a', 'b', 'c', 'd'])) for (const foreign of [[], [0], [2], [4], [0, 2, 5]]) {
+      const host = mount(list(['a', 'b', 'c', 'd'])), el = host.firstChild;
+      for (const id of order) el.appendChild(el.querySelector('#' + id));
+      foreign.forEach((at, i) => add(el, at, 'other' + i));
+      render(list(['a', 'b', 'c', 'd'], 1), host);
+      expect(names(el).replace(/other\d ?/g, '').trim(), order + ' with ' + foreign).to.equal('a b c d');
+      expect(el.childNodes.length).to.equal(4 + foreign.length);
+    }
+  });
+
+  it('a child that is replaced takes the place of the old one', () => {
+    const view = Tag => <div><i id="a" /><Tag id="b" /><i id="c" /></div>;
+    const host = mount(view('i')), el = host.firstChild;
+    add(el, 2, 'after b'); add(el, 1, 'before b'); add(el, 0, 'front');
+    render(view('b'), host);
+    expect(names(el)).to.equal('front a before b b after b c');
+    expect(el.querySelector('#b').localName).to.equal('b');
+  });
+
+  it('children added, removed and moved among them end up in order, and the others are kept', () => {
+    const host = mount(list(['a', 'b', 'c'])), el = host.firstChild, own = () => [...el.querySelectorAll('i')].map(n => n.id).join('');
+    add(el, 1, 'one'); add(el, 3, 'two');
+    for (const ids of ['abcd', 'abd', 'dba', 'xdbya', 'a', 'cba', 'abc']) {
+      render(list([...ids]), host);
+      expect(own()).to.equal(ids);
+      expect(names(el)).to.include('one').and.include('two');
+    }
+  });
+
+  it('a line break typed into a contenteditable is not moved by the next render, nor is what is typed after it', () => {
+    for (const editable of ['true', 'plaintext-only']) for (const at of [0, 2, 11]) {
+      const view = n => <div contenteditable={editable} style={{ whiteSpace: 'pre-wrap' }} title={String(n)}>{'hello world'}</div>;
+      const host = mount(view(0)), el = host.firstChild;
+      const press = (command, text) => { document.execCommand(command, false, text); const html = el.innerHTML; render(view(++n), host); expect(el.innerHTML, `${editable} ${at} ${command}`).to.equal(html); };
+      let n = 0;
+      el.focus();
+      getSelection().collapse(el.firstChild, at);
+      press('insertLineBreak');
+      press('insertText', 'X');
+      press('insertLineBreak');
+      press('insertText', 'Y');
+      expect(el.innerText.replace(/\n+$/, '')).to.equal('hello world'.slice(0, at) + '\nX\nY' + 'hello world'.slice(at));
+    }
+  });
+});
+
 describe('a changed key replaces what is there, with or without an element around it', () => {
   let log;
   const Item = (props) => {

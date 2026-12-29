@@ -58,7 +58,7 @@ The line that matters is whether the feature is **additive** or changes the **mo
 | Exit transitions | keep a removed node in the DOM until its animation ends | additive, but invasive in the diff | not measured, likely the largest | not built |
 | Dev-only tools (inspector, render counts, a profiler) | nothing beyond `__DEV__` | additive | zero in production already | not built |
 | Portals | possibly multiple roots (the core appears to keep one) | unknown | not measured | **not checked** |
-| Automatic memo by read recording | read hooks in the store | mode | **+232 B** | *measured*; since built as `MEMO`, with the two rows below, for about +205 B ([Render ideas](render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default)) |
+| Automatic memo by read recording | read hooks in the store | mode | **+232 B** | *measured*; since built as `MEMO`, with the two rows below, for about +200 B ([Render ideas](render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default)) |
 | `state` writes re-render only that component | scheduler change | mode | **+110 B** | *measured*, [Render ideas](render-ideas.md) |
 | Subscription tracking (a write re-renders only its readers) | read tracking, unsubscribe, ordering | mode | estimated **+300 to 450 B** | design only |
 | Selector memo `memo(C, select)` | as memo, plus dependency selection | additive on top of memo | estimated +130 to 170 B | design only |

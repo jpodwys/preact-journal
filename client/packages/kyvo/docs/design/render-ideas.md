@@ -26,7 +26,7 @@ stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Sin
 | **Compiled memo** (a build step caches JSX) | prototype, not adopted (section 6) | +78 B (rows only) to +275 B in the journal | about 10x when little changes in 1,000 rows; half the time in the journal | a compiler mistake shows stale UI |
 | **Calling components directly** (a build step) | prototype, not adopted (section 6) | **-9 B** | 10 to 20% on lists | an error in a component takes its parent down |
 | **Small changes to `core.js`** | measured, not adopted (section 6) | -1 to +22 B each | at most 8 to 9% on large lists | |
-| **Memo and partial renders behind a flag** (`MEMO`) | in `core.js`, **off by default** (section 7) | 0 B off, about **+205 B** on | 1,000 rows: 78 to 97% less script when little changes, about the same when everything does | a component may depend only on props, stores and `state` |
+| **Memo and partial renders behind a flag** (`MEMO`) | in `core.js`, **off by default** (section 7) | 0 B off, about **+200 B** on | 1,000 rows: 78 to 97% less script when little changes, about the same when everything does | a component may depend only on props, stores and `state` |
 
 Rule of thumb from all of it: none of these matter until an app **renders thousands of elements at once** (about 1,000 plain rows on
 a fast desktop, about 300 on a phone-speed CPU). Virtualize first (it caps a list at about 60 rows), then `memo` the rows. Everything
@@ -393,7 +393,7 @@ A real plugin also has to detect hooks, including those reached through helpers.
 | Idea | Size | Result |
 |---|---:|---|
 | Every instance gets the same fields, in the same order | +13 B | 8 to 9% faster list updates, nothing in the journal. The one to take if large lists matter: `const make = (_dom, _kids, _props) => ({ _dom, _kids, _props, _vnode: 0, _c: 0, _k: 0 })`, used in the three places where `diff()` makes an instance |
-| Do not check a child's position while no key has moved | +9 B | 3 to 7% faster, but kyvo no longer puts back what other code (a drag and drop library) reordered |
+| Do not check a child's position while no key has moved | +9 B | 3 to 7% faster, but kyvo no longer puts back what other code (a drag and drop library) reordered. (Since then it is moved only if it comes before its previous sibling, not because of nodes in between that are not kyvo's: +15 B on the journal's page, and it fixed a bug, see [history](history.md). A build whose tests never have other code reorder anything can leave it out: `STRAYS`) |
 | Numbers instead of `'#' + j` as the keys of unkeyed children | -1 B | no clear gain |
 | `value` and `checked` in a loop of their own; a `for` loop in `diffChildren`; skipping unchanged text early | +8 to +22 B each | no clear gain |
 | Flattening children by hand instead of `flat(Infinity).map()` | +22 B | slower first render and journal |

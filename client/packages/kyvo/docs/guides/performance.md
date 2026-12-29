@@ -44,7 +44,7 @@ that limit.
 
 ## Skipping what has not changed
 
-`MEMO` is a build option, off by default, that adds nothing to a bundle without it and about 205 B with it. A component then runs only when its
+`MEMO` is a build option, off by default, that adds nothing to a bundle without it and about 200 B with it. A component then runs only when its
 props or a store or `state` value it read has changed ([how to turn it on](setup.md#skipping-components-that-have-not-changed)).
 How many fit in one frame, on a cloud machine slower than the ones above, so compare the columns with each other only
 ([details](../../examples/dashboard/README.md#with-memo-on)):

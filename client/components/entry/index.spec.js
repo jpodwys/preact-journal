@@ -64,6 +64,25 @@ describe('entry', () => {
     expect($et().getAttribute('contenteditable')).to.equal('plaintext-only');
   });
 
+  // Regression: the browser puts what follows a line break in a text node of its own, and the render after the save moved the
+  // original one to the front. What was then typed saved the entry with its text rearranged.
+  it('keeps the text in order when it renders after a line break was typed in it', async () => {
+    const entry = { id: 5, date: '2024-04-04', text: 'hello world' };
+    env = mountEntry({ entry, viewEntries: [entry], entryIndex: 0 });
+    mockUpdateEntry(204);
+    $et().style.whiteSpace = 'pre-wrap';   // as styles.css has it
+    $et().focus();
+    getSelection().collapse($et().firstChild, 5);
+    document.execCommand('insertLineBreak');
+    app.dark = !app.dark;
+    await nextRender();
+    expect($et().innerText).to.equal('hello\n world');
+    document.execCommand('insertText', false, 'X');
+    app.dark = !app.dark;
+    await nextRender();
+    expect($et().innerText).to.equal('hello\nX world');
+  });
+
   it('puts the date and both arrows side by side in one header row', () => {
     env = mountEntry({
       entry: { id: 2, date: '2024-01-02', text: 'two' },

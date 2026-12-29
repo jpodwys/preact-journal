@@ -35,7 +35,11 @@ const CHECKS = [
   ['if (!LOOSE_STYLES) {\n        const was', '{\n        const was'],
   ['!LATE_VALUES && orderMatters', 'orderMatters'],
   ['!MOVES && was.length', 'was.length'],
-  ['!ROOTS && (!vnode', '(!vnode']
+  ['!ROOTS && (!vnode', '(!vnode'],
+  ['(!STRAYS)', '(true)'],
+  ['!MOVES && swapping', 'swapping'],
+  ['!UNSET && unset(', 'unset('],
+  ['!WATCHERS && fns', 'fns']
 ];
 const LEFT_OUT = /const leftOut = \(name, what\) => .*\n/;
 

@@ -131,6 +131,16 @@ async function openSession (origin, apiState) {
     await s.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.focus(); document.execCommand('selectAll'); })()`);
     await page.send('Input.insertText', { text });
   };
+  // Real key presses, one name of a key after the other.
+  s.press = async (...keys) => {
+    const codes = { Enter: 13, ArrowRight: 39, ArrowUp: 38 };
+    for(const key of keys) {
+      const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
+      const e = { key, code: key.length === 1 ? 'Key' + key.toUpperCase() : key, windowsVirtualKeyCode: codes[key] || key.toUpperCase().charCodeAt(0), text };
+      await page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...e });
+      await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...e });
+    }
+  };
   s.close = () => chrome.close();
   return s;
 }

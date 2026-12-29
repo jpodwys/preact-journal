@@ -169,7 +169,7 @@ const inPage = jobs => Promise.all(jobs.map(async ({ js, writes }) => {
 
     console.log(`${apps} random apps, ${failed} different (${duplicates} not counted: two siblings with one key). Left out in: ${Object.entries(off).map(([k, n]) => k + ' ' + n).join(', ')}`);
 
-    if (apps >= 100) for (const k of specialize.SWITCHES) {
+    if (apps >= 100) for (const k of specialize.SWITCHES.filter(k => !specialize.RECORDED.includes(k))) {   // the others: specialize-attacks.js --random
       // Wherever leaving it out changes what production shows, development has to say so.
       let caught = 0, silent = [], tried = 0;
       await inBatches(all.filter(a => a.need[k] && !a.duplicate), async batch => {

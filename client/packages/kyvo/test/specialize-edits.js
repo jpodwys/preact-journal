@@ -136,6 +136,6 @@ function measure(title, code) {
 (async () => {
   const sample = measure('the sample app', (await esbuild.transform(SAMPLE, { loader: 'jsx', jsxFactory: 'h' })).code), real = measure('the journal', await journal());
   // (It has an <svg>, so that switch stays.)
-  if (sample.off.length != specialize.SWITCHES.length - 1 || sample.share) throw new Error('an edit to the sample app brought something back');
+  if (sample.off.length != specialize.SWITCHES.length - specialize.RECORDED.length - 1 || sample.share) throw new Error('an edit to the sample app brought something back');
   if (real.share > LIMIT) throw new Error(`more than ${LIMIT * 100}% of the edits to the journal bring something back`);
 })().catch(e => { console.error(e.message); process.exit(1); });

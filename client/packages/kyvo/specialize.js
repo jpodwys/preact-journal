@@ -12,7 +12,9 @@
 const fs = require('fs'), path = require('path'), acorn = require('acorn');
 
 const CORE = path.join(__dirname, 'core.js'), EXTERNAL = 'kyvo:core', NAME = 'kyvo-specialize', LOADED = '__KYVO_LOADED__';
-const SWITCHES = ['EFFECT_DEPS', 'INITS', 'ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', 'LOOSE_STYLES', 'MOVES', 'SVG', 'WATCH', 'ROOTS', 'REF_CHANGES', 'ODD_KEYS'], ALL = Object.fromEntries(SWITCHES.map(s => [s, true]));
+const SWITCHES = ['EFFECT_DEPS', 'INITS', 'ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', 'LOOSE_STYLES', 'MOVES', 'SVG', 'WATCH', 'ROOTS', 'REF_CHANGES', 'ODD_KEYS', 'STRAYS', 'UNSET', 'WATCHERS'], ALL = Object.fromEntries(SWITCHES.map(s => [s, true]));
+// Not looked for in the source, so this plugin always keeps them: only record.js leaves them out.
+const RECORDED = ['STRAYS', 'UNSET', 'WATCHERS'];
 // ATTRS: decided by the attributes an element can have. PLACES: by where it can end up. ELEMENTS: all that depends on seeing every h().
 const PLACES = ['LOOSE_STYLES', 'MOVES', 'REF_CHANGES'], ATTRS = ['ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', ...PLACES, 'ODD_KEYS'], ELEMENTS = [...ATTRS, 'SVG', 'ROOTS'];
 // Input types whose value does not depend on another attribute (a range clamps to min and max) and is not a checked state.
@@ -27,6 +29,7 @@ const strip = n => n && n.type == 'ChainExpression' ? n.expression : n;
 function analyze(code) {
   const need = Object.fromEntries(SWITCHES.map(s => [s, false]));
   const keep = (names, why) => { for (const s of [].concat(names)) need[s] = need[s] || why; };
+  keep(RECORDED, 'only a recording can tell (record.js)');
   let ast;
   try { ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true }); }
   catch (e) { keep(SWITCHES, `the app could not be read: ${e.message}`); return need; }   // syntax newer than acorn, decorators say
@@ -575,4 +578,4 @@ module.exports = ({ entryPoints, log, memo } = {}) => ({
     });
   }
 });
-Object.assign(module.exports, { analyze, specialized, SWITCHES, EXTERNAL });
+Object.assign(module.exports, { analyze, specialized, SWITCHES, RECORDED, EXTERNAL });
