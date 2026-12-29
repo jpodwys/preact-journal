@@ -147,7 +147,8 @@ the file changes.
 - **`MOVES`, `LATE_VALUES` and `LOOSE_STYLES` are kept when in doubt.** Whether they matter can depend on the browser, so only what is known
   to be harmless counts as not needing them: replacing plain elements that hold no focus, for one, or the value of an ordinary text input. A
   `<select>` or a component with an effect among several keyed siblings that change together keeps `MOVES` in.
-- **A few things are not seen at all:** a component that reads the page while it renders, and an element changed with `Reflect` (it is
+- **A few things are not seen at all:** a component, or a cleanup, that looks through the page during an update (how much of it is already
+  updated can differ), and an element changed with `Reflect` (it is
   frozen in development, which `Reflect` does not report).
 - **Some parts depend on data.** `ODD_KEYS` (a key from saved or fetched data that is `null`) and `LOOSE_STYLES` (a style value that is
   sometimes `null`) are needed only if a test supplies such data. When unsure, delete the name from the file and keep it deleted.

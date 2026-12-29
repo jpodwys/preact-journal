@@ -5,7 +5,10 @@ let seed;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)], maybe = p => rnd() < p;
 const HEAD = "const mk=t=>({c})=>{L.push('r'+t);return <i>{c}</i>};const P=mk('p');const E=({t})=>{effect(()=>{L.push('on'+t);return()=>L.push('off'+t)});return <u>{t}</u>};const Q=({t,children})=>{L.push('q'+t);return <section>{children}</section>};const St=()=>{const q=state({a:s.n});return <em>{q.a}</em>};const Pg=()=>{L.push('see'+cur);return <b/>};let cur=0;const G=({t})=>{effect(()=>{cur=t;return()=>{cur='none'+t}});return <s/>};";
 const word = () => pick(['x', 'y', '{s.n}', 'z{s.n}']);
-const leaf = d => pick([() => `<P c={s.n}/>`, () => `<E t="${pick('abc')}"/>`, () => `<St/>`, () => `<Pg/>`, () => `<G t="${pick('de')}"/>`, () => `<em ref={e=>L.push('f'+!!e)}>${word()}</em>`, () => word(), () => `<span>${word()}</span>`,
+// The same from a cleanup, a ref or a render, in the middle of an update. It goes for elements it already has: how much of
+// the page is updated by then can differ, so what it would find there can too (docs/guides/setup.md).
+const during = () => { const o = others().replace(/;s\.n\+\+/, '').replace(/const E=.*c=e\.childNodes,/, 'const e=root.firstChild,').replace('e.insertBefore(document.createElement(\'hr\'),x)', 'x&&x.before(document.createElement(\'hr\'))').replace('()=>', 'c=>'); return pick([`<Cl f={${o}}/>`, `<Rf f={${o}}/>`, `<Rn f={${o}}/>`]); };
+const leaf = d => maybe(.12) ? during() : pick([() => `<P c={s.n}/>`, () => `<E t="${pick('abc')}"/>`, () => `<St/>`, () => `<Pg/>`, () => `<G t="${pick('de')}"/>`, () => `<em ref={e=>L.push('f'+!!e)}>${word()}</em>`, () => word(), () => `<span>${word()}</span>`,
   () => `<input class="foc" oninput={()=>{}}/>`, () => `<button class="foc">b</button>`, () => `<details name="g" ${pick(['open', 'open={s.n%2}', ''])}>d</details>`, () => `<input type="radio" name="r" checked={${pick(['true', 's.n%2', '!(s.n%2)'])}}/>`,
   () => `<select>${'<option>1</option><option key={"o"+s.n}>2</option><option key={"q"+s.n}>3</option>'}</select>`, () => `<a href="#q" class="foc">l</a>`, () => `<p tabindex="0" class="foc">t</p>`, () => `<svg><path d="M0 0"/></svg>`, () => `<textarea>${pick(['a', 'b'])}</textarea>`, () => `<video/>`, () => `<x-el/>`, () => input()])();
 const ATTR = { type: ['"text"', '"range"', '"email"', '"number"', '"hidden"', '"submit"', '"search"', '"password"', '"checkbox"', '"color"', '"date"', 's.n%2?"text":"range"', 's.n%2?"email":"text"', 's.n%2?"hidden":"text"', 's.n%2?"password":undefined'], value: ['"hello"', '"300"', '" a@b.c , d@e.f "', '"a\\nb"', 's.n', '" "+s.n', 's.n%2?"q":undefined', 's.n%2?null:"7"', '"#ff0000"', '"2020-01-01"'],
@@ -19,12 +22,12 @@ const kid = d => { const k = maybe(.6) ? ` key={${ukey()}}` : ''; const keep = u
   const tag = pick(['b', 'div', 'li', 'Q', 'i']); const more = some(), el = tag == 'Q' ? `<Q${k} t="${pick('mn')}">${body}</Q>` : maybe(.12) && k ? `<E${k} t="w"/>` : `<${tag}${k}${more}${maybe(.15) ? ` style={${pick(['{top:s.n+"px"}', 's.n%2?{left:"1px"}:undefined', '{color:"red"}', '{color:s.n%2?"red":null}'])}}` : ''}>${body}</${tag}>`;
   return maybe(.15) ? `{s.n${pick(['%2', '>1', '==1'])}?${el}:${pick(['null', '"t"', '<b>o</b>'])}}` : maybe(.08) ? `{[1,2,3].slice(s.n%3).map(x=><i>{x}</i>)}` : el; };
 // What other code may do to the children of an element: add a node, move one or take one out.
-const others = () => `()=>{const E=[...root.querySelectorAll('main,div,section,b,li,i')],e=E[${Math.floor(rnd() * 20)}%E.length],c=e.childNodes,x=c[${Math.floor(rnd() * 5)}%(c.length||1)]||null;${
-  pick(["e.append('new')", "e.insertBefore(document.createElement('hr'),x)", 'x&&e.append(x)', 'x&&e.prepend(x)', 'x&&x.remove()'])}${maybe(.5) ? ';s.n++' : ''}}`;
+function others() { return `()=>{const E=[...root.querySelectorAll('main,div,section,b,li,i')],e=E[${Math.floor(rnd() * 20)}%E.length],c=e.childNodes,x=c[${Math.floor(rnd() * 5)}%(c.length||1)]||null;${
+  pick(["e.append('new')", "e.insertBefore(document.createElement('hr'),x)", 'x&&e.append(x)', 'x&&e.prepend(x)', 'x&&x.remove()'])}${maybe(.5) ? ';s.n++' : ''}}`; }
 const app = () => { used = new Set(); const kids = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => kid(2)).join('') + (maybe(.4) ? input().replace(/^\{(.*)\}$/s, '{$1}') : '');
   const f = `()=>{const f=root.querySelectorAll('.foc');f[${Math.floor(rnd() * 3)}%(f.length||1)]?.focus()}`; const w = () => pick(['()=>{s.n=1}', '()=>{s.n=2}', '()=>{s.n=3}', '()=>s.n++', f, f, `()=>{const p=root.querySelector('[style],b,div');p.style.opacity='.5'}`,
     ...maybe(.4) ? [others(), others(), others()] : []]);
-  return HEAD + `const App=()=><main${maybe(.5) ? ` onfocusout={()=>L.push('fo')} onblur={()=>L.push('bl')}` : ''} onchange={()=>L.push('ch')}>${kids}</main>;act=[${Array.from({ length: 6 }, w)}];`; };
+  return HEAD + `const Cl=({f})=>{effect(()=>{const c=[...root.firstChild.childNodes];return()=>f(c)});return <u>cl</u>};const Rf=({f})=>{const m=ref(()=>({}));effect(()=>{m.c=[...root.firstChild.childNodes]});return <em ref={e=>{e||m.c&&f(m.c)}}>m</em>};const Rn=({f})=>{const m=ref(()=>({}));effect(()=>{m.c=[...root.firstChild.childNodes]});if(m.c&&m.d!=s.n&&s.n%2)f(m.c);m.d=s.n;return <u>rn</u>};` + `const App=()=><main${maybe(.5) ? ` onfocusout={()=>L.push('fo')} onblur={()=>L.push('bl')}` : ''} onchange={()=>L.push('ch')}>${kids}</main>;act=[${Array.from({ length: 6 }, w)}];`; };
 
 module.exports = (count, first) => {
   seed = first * 7919;

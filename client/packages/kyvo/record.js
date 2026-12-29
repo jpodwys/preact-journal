@@ -35,7 +35,8 @@ const CHECKS = [
   ['!LATE_VALUES && orderMatters', 'orderMatters'],
   ['!MOVES && was.length', 'was.length'],
   ['!ROOTS && (!vnode', '(!vnode'],
-  ['!STRAYS && was.length', 'was.length'],
+  ['(!STRAYS)', '(true)'],
+  ['!MOVES && swapping', 'swapping'],
   ['!UNSET && unset(', 'unset('],
   ['!WATCHERS && fns', 'fns']
 ];

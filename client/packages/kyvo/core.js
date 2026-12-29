@@ -320,8 +320,14 @@ function unmount(i) {
   if (i._c) unmount(i._c);
 }
 
+// Dev only: the parent, while children whose key is gone are taken out, all before the new ones come. Without MOVES each new child replaces an
+// old one instead, where that is after its cleanups have run.
+let swapping;
 function remove(i) {
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (swapping) { swapping.up = rootDom(i).parentNode; swapping.was = [...swapping.dom.childNodes]; }
   unmount(i);
+  if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && swapping && (swapping.up !== swapping.dom || swapping.was.length != swapping.dom.childNodes.length || swapping.was.some((n, m) => n !== swapping.dom.childNodes[m])))
+    leftOut('MOVES', 'a child with a key is replaced that is no longer there, or its cleanup or ref takes it out or changes what is next to it');
   rootDom(i).remove(); // a no-op if a contenteditable edit already took the node out
 }
 
@@ -605,21 +611,11 @@ function reordered(was, kids, dom) {
     if (n === m) continue;
     // Its key somewhere else, on the same kind of element, is a move. On another kind it goes away too, only not up front.
     if (n !== undefined && kids[n].type === x._vnode.type) return `the element with key "${String(x._vnode.key)}" moves`;
-    if ((m > first || n !== undefined) && inside(x, y => y._e || isTag(y) && y._vnode.props.ref)) return 'several children are replaced at once, and one has a ref or an effect';
+    if ((m > first || n !== undefined) && [x, was[first]].some(z => inside(z, y => y._e || isTag(y) && y._vnode.props.ref))) return 'several children are replaced at once, and one has a ref or an effect';
     if (inside(x, y => isTag(y) && !PLAIN_TAG.test(y._vnode.type))) return `a child with a key is replaced, and has an element in it other than the plainest`;
     if (rootDom(x).contains(document.activeElement)) return 'a child with a key is replaced while it has the focus';
     if (dom.childNodes.length != was.length || was.some((y, i) => rootDom(y) !== dom.childNodes[i])) return 'a child with a key is replaced where other code has added, removed or moved nodes';
   }
-}
-
-// Dev only: is anything among an element's children not as kyvo left it, in a way that STRAYS would do something about?
-function strays(was, kids, dom) {
-  const doms = was.map(rootDom), last = doms[doms.length - 1];
-  if (doms.some((d, m) => m && d.parentNode === dom && doms[m - 1].compareDocumentPosition(d) == 2)) return 'other code has reordered the children of an element';
-  if (kids.length > was.length && last !== dom.lastChild) return 'a child is added to an element where other code has added or removed one';
-  // One that is no longer there cannot be replaced in its place.
-  if (doms.some((d, m) => d.parentNode !== dom && m < kids.length && !(typeof kids[m] == 'object' ? kids[m].type === was[m]._vnode.type && kids[m].key === was[m]._vnode.key : typeof was[m]._vnode != 'object')))
-    return 'a child is replaced that other code has taken out';
 }
 
 function diffChildren(i, kids, svg) {
@@ -628,10 +624,6 @@ function diffChildren(i, kids, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && was.length) {
     const why = reordered(was, kids, dom);
     if (why) leftOut('MOVES', why);
-  }
-  if (typeof __DEV__ === 'undefined' || __DEV__) if (!STRAYS && was.length) {
-    const why = strays(was, kids, dom);
-    if (why) leftOut('STRAYS', why);
   }
   // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
   // it, creating and replacing lists was 15 to 50% slower.
@@ -653,7 +645,9 @@ function diffChildren(i, kids, svg) {
         // Take out what is going away now: left in place, it would sit in front of every row after it and force each to move.
         const keep = new Set(kids.map(keyOf));
         // The instance's own list drops them too, so a child that throws below leaves it describing what is on the page.
+        if (typeof __DEV__ === 'undefined' || __DEV__) swapping = { dom };
         i._kids = was.filter(x => keep.has(x._k) || (remove(x), old.delete(x._k), false));
+        if (typeof __DEV__ === 'undefined' || __DEV__) swapping = 0;
       }
       o = old.get(k);
       old.delete(k);
@@ -665,6 +659,12 @@ function diffChildren(i, kids, svg) {
     // if it comes before the previous one (other code reordered them), not because of what is between: pressing Enter in a
     // contenteditable adds nodes that are not kyvo's, and a move would scramble the text.
     // moveBefore keeps focus, selection and CSS animations that a remove + insert would reset.
+    // Dev only, and here because a cleanup, a ref or a render that just ran can change the page too: would STRAYS do something else?
+    if (typeof __DEV__ === 'undefined' || __DEV__) if (!STRAYS) {
+      const last = next.length && rootDom(next[next.length - 1]), at = last ? last.nextSibling : dom.firstChild;
+      if (o ? d.parentNode !== dom ? r !== o : last && last.compareDocumentPosition(d) == 2 : at && at !== d && !was.some(x => rootDom(x) === at))
+        leftOut('STRAYS', 'the children of an element are not where kyvo left them (other code added, removed or moved nodes, or keys moved)');
+    }
     if (MOVES || STRAYS) {
       const at = prev ? prev.nextSibling : dom.firstChild;
       if (d !== at && (!at || at.parentNode === dom) && (d.parentNode !== dom ? r !== o : MOVES && old || STRAYS && prev?.compareDocumentPosition(d) == 2)) d.parentNode === dom && dom.moveBefore ? dom.moveBefore(d, at) : dom.insertBefore(d, at);
