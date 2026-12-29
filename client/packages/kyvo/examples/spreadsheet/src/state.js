@@ -17,6 +17,8 @@ export const app = store({
 });
 
 export let sheet;
+// The sheet, for a component to read: reading `rev` with it is what ties the component to the sheet's changes.
+export const shown = () => (app.rev, sheet);
 // Elements the actions need. They are all mounted for as long as the app is, so none of them can go stale.
 export const els = {};
 

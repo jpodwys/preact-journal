@@ -6,7 +6,7 @@
 // scrolling the active cell away destroys nothing that holds focus or unsaved text.
 import { effect } from '../../../core.js';
 import { colName, isError } from './formula.js';
-import { app, sheet, els, select, startEdit, commit, cancel, write, reveal, focusGrid, activeId, ROW_H, COL_W, HEAD_H, GUTTER_W } from './state.js';
+import { app, sheet, shown, els, select, startEdit, commit, cancel, write, reveal, focusGrid, activeId, ROW_H, COL_W, HEAD_H, GUTTER_W } from './state.js';
 
 const OVER_ROWS = 4, OVER_COLS = 2;
 
@@ -18,7 +18,7 @@ const format = v => {
 };
 
 const cellView = (id, col) => {
-  const v = sheet.value(id);
+  const v = shown().value(id);
   return (
     <div key={col} class={isError(v) ? 'cell err' : typeof v == 'number' ? 'cell num' : 'cell'} data-id={id} style={`left:${GUTTER_W + col * COL_W}px`}>
       {format(v)}

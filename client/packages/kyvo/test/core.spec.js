@@ -9,6 +9,8 @@ export const frame = () => new Promise(r => requestAnimationFrame(() => requestA
 
 export const devOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it : it.skip;
 export const prodOnly = (typeof __DEV__ === 'undefined' || __DEV__) ? it.skip : it;
+export const MEMO = typeof __TEST_MEMO__ !== 'undefined' && __TEST_MEMO__;   // built with MEMO=1
+export const SKIPS = MEMO && !(typeof __DEV__ === 'undefined' || __DEV__);   // in development a skipped component is run anyway, to check it
 
 const sink = {};   // stale-prop tests need a callback that reads a prop and has somewhere to put it
 let hosts = [];
@@ -299,7 +301,7 @@ describe('store()', () => {
     mount(<Top />);
     s.n = 1;
     await frame();
-    expect(childCalls).to.equal(2);
+    expect(childCalls).to.equal(SKIPS ? 1 : 2);   // with MEMO, not even then
   });
 
   it('a write with nothing rendered is a harmless no-op', async () => {

@@ -65,6 +65,7 @@ export function lazy(load, Loading, Failed) {
   const L = props => {
     const s = state({ n: 0 }), wake = () => { s.n++; };
     effect(() => { if (!C) go().then(wake); });
+    s.n;   // read, so that a write to it renders this component
     if (C) return h(C, props, ...props.children);
     if (err) return Failed ? h(Failed, { error: err.x, retry: () => { err = p = 0; go().then(wake); wake(); } }) : null;
     go();
@@ -86,6 +87,7 @@ const X = /* @__PURE__ */ Symbol();
 export function Exit(props) {
   const { tag = 'div', children, key, ref: elRef, ...rest } = props;
   const s = state({ n: 0 }), x = ref(() => ({ was: [], gone: new Set(), wait: new WeakSet() }), X);
+  s.n;   // read, so that a write to it renders this component
   const gone = x.gone, shown = new Set(), away = new Set(), out = children.slice(), id = v => String(v.key);
   x.gone = new Set();
   for (const c of out) if (c?.key != null) shown.add(id(c));

@@ -21,6 +21,13 @@
 const EFFECT_DEPS = true, ANY_STYLE = true, LATE_VALUES = true, SPECIAL_ATTRS = true, LOOSE_STYLES = true, MOVES = true, INITS = true,
   SVG = true, WATCH = true, ROOTS = true, REF_CHANGES = true, ODD_KEYS = true;
 
+// The other way round: off, and dropped, unless the build turns it on (specialize.js: `memo`). A render still walks the whole tree from
+// the root, but a component runs only when it was given different props or a store or `state` value it read is no longer the one it read.
+// A component may then depend only on its props, stores and `state`. See docs/design/render-ideas.md, section 7.
+const MEMO = false;
+// On a component's record: `u`, what it read (store, key, value, store, key, value, ...). On an element's: `d`, whether there is a component below it.
+// Not `_u` and `_d`: esbuild counts even dropped `_` fields when it shortens names, so an app without MEMO would not come out the same.
+
 // Marks what h() built. No other object is ever rendered as an element: data (parsed JSON, say) that turns up where text
 // was expected cannot carry this symbol, so it cannot become markup. h() checks children; run() checks what a component returns.
 // The same private symbol also keys a watcher's registration on a store and the default `state` slot.
@@ -29,14 +36,17 @@ const V = Symbol();
 // What renders: an element h() built, a string or a number. Anything else, as a child or as a component's result, becomes ''.
 const child = c => (typeof c == 'object' ? c && c[V] : c != null && c !== !!c) ? c : '';
 
+// The children of an element that has none: one array, so that the props of two such elements can be equal.
+const NONE = [];
+
 export function h(type, props, ...children) {
   props = props || {};
   if (typeof __DEV__ === 'undefined' || __DEV__) for (const c of children.flat(Infinity)) checkChild(type, c);
   // Anything that renders nothing becomes '' (an empty text node) rather than being dropped, so that `{cond && <X/>}` keeps
   // its position and the unkeyed siblings after it still match their previous nodes.
-  const el = { [V]: 1, type, props: { ...props, children: children.flat(Infinity).map(child) }, key: props.key };
+  const el = { [V]: 1, type, props: { ...props, children: MEMO && !children.length ? NONE : children.flat(Infinity).map(child) }, key: props.key };
   // Dev: an element, its props and its style do not change once made. The build plugin counts on it, and cannot see every such write.
-  if (typeof __DEV__ === 'undefined' || __DEV__) { freeze(el.props.style); Object.freeze(el.props); Object.freeze(el); }
+  if (typeof __DEV__ === 'undefined' || __DEV__) { freeze(el.props.style); if (MEMO) Object.freeze(NONE); Object.freeze(el.props); Object.freeze(el); }
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!ODD_KEYS && (el.key === null || el.key !== el.key)) leftOut('ODD_KEYS', `an element has the key ${el.key}`);
   return el;
 }
@@ -46,6 +56,8 @@ export function h(type, props, ...children) {
 const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but this build leaves out ${name}, which that needs. No test recorded it; record again, or remove it from the list of parts left out.`); };
 
 // ---------------------------------------------------------------- scheduling
+// MEMO: `quick` during a render that may skip components; `broken` after one that was cut short, so that the next one skips nothing.
+let quick, broken;
 let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
 
 // An error from a component or a cleanup is thrown after the render has finished (drain throws the first), not from the middle
@@ -67,6 +79,7 @@ function flush() {
     }
     if (!w) chain = 0;
   }
+  if (MEMO) quick = !broken;
   root && render(...root);
 }
 
@@ -75,6 +88,7 @@ function flush() {
 export function store(obj, notify) {
   let fns;
   return new Proxy(obj, {
+    ...(MEMO ? READS : {}),
     set(t, k, v) {
       if (WATCH && k === V) { (fns || (fns = [])).push(v); return true; }
       const prev = t[k];
@@ -91,6 +105,28 @@ export function store(obj, notify) {
     }
   });
 }
+
+// MEMO: notes that the component being rendered read `v`, so that it can be asked later whether it still would. A value it then
+// overwrote itself stays in the list: the component decided something on a value that is gone, so it has to run again.
+const saw = (t, k, v) => {
+  if (cur) cur.u.push(t, k, v);
+  return v;
+};
+const READS = {
+  get: (t, k) => saw(t, k, t[k]),
+  has: (t, k) => (saw(t, k, t[k]), k in t)
+};
+if (typeof __DEV__ === 'undefined' || __DEV__) READS.ownKeys = t => {
+  if (cur) throw new Error('the keys of a store or state are listed during a render (Object.keys, a spread, for...in), which does not see a key added later; read the values by name, or keep them in one object under a key');
+  return Reflect.ownKeys(t);
+};
+const unread = ({ u }) => {
+  for (let n = 0; n < u.length; n += 3) if (!Object.is(u[n][u[n + 1]], u[n + 2])) return true;
+};
+const differ = (a, b) => {
+  for (const k in a) if (!(k in b)) return true;
+  for (const k in b) if (!(k in a) || !Object.is(a[k], b[k])) return true;
+};
 
 export const watch = (px, fn) => {
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!WATCH) leftOut('WATCH', 'watch is called');
@@ -121,6 +157,8 @@ const queue = (s, fn, deps) => mountQueue.push(() => {
 });
 // The same without EFFECT_DEPS: it runs once, so there is nothing to clean up before it.
 const once = (s, fn) => mountQueue.push(() => { const r = fn(); s.u = typeof r == 'function' && r; });
+// Dev: runs a check without what it reads counting as read by the component.
+const aside = f => { const i = cur; cur = 0; try { return f(i); } finally { cur = i; } };
 // Dev: the hooks need a component to belong to.
 const needInstance = name => { if (!cur) throw new Error(name + ': called outside a component render'); };
 // Hooks. `cur` is the component being rendered (run() sets it), so `state`, `effect` and `ref` are plain functions: imported,
@@ -161,15 +199,15 @@ export function effect(fn, deps) {
   }
   // Once the first render has succeeded, an effect without deps has nothing left to compare. (The closures live outside
   // this function: one created in here is paid for on every call, even one that returns early.)
-  if (cur._ok && (!EFFECT_DEPS || !deps)) { if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p); return; }
+  if (cur._ok && (!EFFECT_DEPS || !deps)) { if (typeof __DEV__ === 'undefined' || __DEV__) aside(i => stale(i, p)); return; }
   if (!EFFECT_DEPS) { once((cur._e ||= [])[p] = {}, fn); return; }
   const s = (cur._e ||= [])[p] ||= { d: 0 }, o = s.d;
   deps ||= [];
   if (o.length != deps.length || deps.some((d, i) => !Object.is(d, o[i]))) {
     queue(s, fn, deps);
-    if (typeof __DEV__ === 'undefined' || __DEV__) s.w = captured(cur, cur._l || fn, !!cur._l);
+    if (typeof __DEV__ === 'undefined' || __DEV__) s.w = aside(i => captured(i, i._l || fn, !!i._l));
   }
-  else if (typeof __DEV__ === 'undefined' || __DEV__) stale(cur, p);
+  else if (typeof __DEV__ === 'undefined' || __DEV__) aside(i => stale(i, p));
 }
 // Non-reactive per-instance storage: the object `init` makes (or is) the first time, the same one on every render after. It must
 // be an object: a falsy value would not be remembered, so dev builds throw. Two unkeyed calls in one render would share one
@@ -276,6 +314,7 @@ function run(i) {
   Object.assign(p, next);
   if (typeof __DEV__ === 'undefined' || __DEV__) i._u = i._v = 0;
   i._i = 0;
+  if (MEMO) i.u = [];
   const queued = mountQueue.length;
   let out;
   const prev = cur;
@@ -287,6 +326,7 @@ function run(i) {
     if ((typeof __DEV__ === 'undefined' || __DEV__) && i._ok && i._i < i._n0) throw new Error('effect: this render called fewer effects than the first (a conditional effect, or an early return before one); call them unconditionally and in the same order');
   }
   catch (e) {
+    if (MEMO) i.u = 0;   // it has not seen all it depends on: run it again next time
     mountQueue.length = queued;   // the effects it queued before throwing do not run; its records still say they have not
     later(e);
     return;
@@ -332,9 +372,17 @@ function diff(i, vnode, svg) {
     // until the virtual text changes.
     if (old !== vnode) i._dom.nodeValue = vnode;
   } else if (typeof vnode.type == 'function') {
-    const out = run(i);
-    // a component that threw keeps what it was showing; a new one shows nothing
-    if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
+    if (MEMO && quick && i.u && !differ(old.props, vnode.props) && !unread(i)) {
+      if (typeof __DEV__ === 'undefined' || __DEV__) verify(i);
+      diff(i._c, i._c._vnode, svg);
+    } else {
+      const out = run(i);
+      // a component that threw keeps what it was showing; a new one shows nothing
+      if (out !== undefined || !i._c) i._c = diff(i._c, out ?? '', svg);
+    }
+  } else if (MEMO && quick && old === vnode) {
+    // Nothing here has changed, but a component below may have something to do.
+    if (i.d) for (const k of i._kids) diff(k, k._vnode, SVG && (svg || vnode.type == 'svg'));
   } else {
     const s = SVG && (svg || vnode.type == 'svg'), o = old.props.ref, n = vnode.props.ref;
     if (typeof __DEV__ === 'undefined' || __DEV__) {
@@ -352,9 +400,32 @@ function diff(i, vnode, svg) {
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
     if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
+    if (MEMO) i.d = i._kids.some(k => k._c || k.d);
   }
   if (dead) dead.replaceWith(rootDom(i));
   return i;
+}
+
+// Dev only: runs a component that MEMO skips anyway, and warns (once per component) if it would now show something else: it depends on
+// something that is not a prop or a store or `state` value it read, or on a value that is only written (`s.n++` to force a render).
+// Functions are compared by their source.
+const warned = new WeakSet();
+const alike = (a, b) => {
+  if (Object.is(a, b)) return true;
+  if (typeof a == 'function' && typeof b == 'function') return String(a) == String(b);
+  if (!a || !b || typeof a != 'object' || typeof b != 'object' || Array.isArray(a) != Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  return ka.length == Object.keys(b).length && ka.every(k => k in b && alike(a[k], b[k]));
+};
+function verify(i) {
+  const { type } = i._vnode, { u } = i, queued = mountQueue.length;
+  if (warned.has(type)) return;
+  const out = run(i);
+  mountQueue.length = queued;
+  i.u = u;
+  if (alike(out, i._c._vnode)) return;
+  warned.add(type);
+  console.warn(`${type.name || 'A component'}: it was not rendered again, because its props and what it read from stores and state are the same, but it would now show something else. It depends on something else: a variable, the page, the time, or a value it does not read during render.`);
 }
 
 // Dev only: what may be a child. Anything else would be dropped without a word (an object) or drawn as its source text (a function).
@@ -654,8 +725,9 @@ export function render(vnode, el) {
     el._t = diff(t, ROOTS ? vnode || '' : vnode);
     if (ROOTS ? el._t !== t && !rootDom(el._t).parentNode : !t) el.appendChild(rootDom(el._t));
   }
-  catch (e) { mountQueue = []; refQueue = []; throw e; }
-  finally { if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
+  catch (e) { mountQueue = []; refQueue = []; if (MEMO) broken = 1; throw e; }
+  finally { if (MEMO) quick = 0; if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
+  if (MEMO) broken = 0;
   root = !ROOTS || vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
   drain();
 }

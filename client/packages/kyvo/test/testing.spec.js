@@ -1,7 +1,7 @@
 const { expect } = window.chai; // karma-chai global: a mangled bundle must not rewrite chai itself
 import { state, effect, ref } from '../core.js';
 import { renderHook } from '../testing.js';
-import { frame } from './core.spec.js';
+import { frame, SKIPS } from './core.spec.js';
 
 describe('renderHook()', () => {
   it('runs the function as a component body, so hooks work, and returns what it returned', () => {
@@ -43,13 +43,13 @@ describe('renderHook()', () => {
     a.result.n = 1;
     await frame();
     expect(a.result.n).to.equal(1);
-    expect(seen.a).to.equal(before + 1);   // a render of one is a render of all
+    expect(seen.a).to.equal(before + !SKIPS);   // a render of one is a render of all; with MEMO, not of a hook that does not read what was written
     expect(b.result).to.equal('b');
     b.unmount();
     const afterUnmount = seen.a;
     a.result.n = 2;
     await frame();
-    expect(seen.a).to.equal(afterUnmount + 1);   // still rendering after another hook went away
+    expect(seen.a).to.equal(afterUnmount + !SKIPS);   // still rendering after another hook went away
   });
 
   it('rerender after unmount throws instead of mounting a hook nothing will clean up', () => {

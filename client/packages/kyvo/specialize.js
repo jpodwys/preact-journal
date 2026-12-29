@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), acorn = require('acorn');
 
 const CORE = path.join(__dirname, 'core.js'), EXTERNAL = 'kyvo:core', NAME = 'kyvo-specialize', LOADED = '__KYVO_LOADED__';
-const SWITCHES = ['EFFECT_DEPS', 'INITS', 'ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', 'LOOSE_STYLES', 'MOVES', 'SVG', 'WATCH', 'ROOTS', 'REF_CHANGES', 'ODD_KEYS'];
+const SWITCHES = ['EFFECT_DEPS', 'INITS', 'ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', 'LOOSE_STYLES', 'MOVES', 'SVG', 'WATCH', 'ROOTS', 'REF_CHANGES', 'ODD_KEYS'], ALL = Object.fromEntries(SWITCHES.map(s => [s, true]));
 // ATTRS: decided by the attributes an element can have. PLACES: by where it can end up. ELEMENTS: all that depends on seeing every h().
 const PLACES = ['LOOSE_STYLES', 'MOVES', 'REF_CHANGES'], ATTRS = ['ANY_STYLE', 'LATE_VALUES', 'SPECIAL_ATTRS', ...PLACES, 'ODD_KEYS'], ELEMENTS = [...ATTRS, 'SVG', 'ROOTS'];
 // Input types whose value does not depend on another attribute (a range clamps to min and max) and is not a checked state.
@@ -510,8 +510,12 @@ function analyze(code) {
 const exportsOf = code => acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module' }).body.filter(n => n.type == 'ExportNamedDeclaration').flatMap(n =>
   !n.declaration ? n.specifiers.map(s => s.exported.name) : n.declaration.id ? n.declaration.id.name : n.declaration.declarations.map(d => d.id.name));
 
-// core.js with each switch that is not needed set to false.
-function specialized(source, need) {
+// core.js with each switch that is not needed set to false, and MEMO set to true if `memo` asks for it.
+function specialized(source, need, memo) {
+  if (memo) {
+    if (source.split('MEMO = false').length != 2) throw new Error(`${NAME}: core.js does not have the switch MEMO; use the core.js and specialize.js of one version`);
+    source = source.replace('MEMO = false', 'MEMO = true');
+  }
   for (const s of SWITCHES) {
     const on = `${s} = true`;
     if (source.split(on).length != 2) throw new Error(`${NAME}: core.js does not have the switch ${s}; use the core.js and specialize.js of one version`);
@@ -525,13 +529,17 @@ function specialized(source, need) {
 const quiet = p => ({ name: p.name, setup: b => p.setup({ ...b, onEnd() {}, onDispose() {} }) });
 
 // `entryPoints`: analyze these instead of the build's own (a test bundle can then get the core.js the app ships with).
+// `memo`: skip components whose props and reads have not changed, in development too (docs/design/render-ideas.md, section 7).
 // `log`: called with the result, { SWITCH: false or the reason it was kept }, and the code it was read from.
-module.exports = ({ entryPoints, log } = {}) => ({
+module.exports = ({ entryPoints, log, memo } = {}) => ({
   name: NAME,
   setup(build) {
     const o = build.initialOptions;
-    if (!o.bundle || !o.define || !/^(true|false)$/.test(String(o.define.__DEV__))) return;   // development keeps everything
     const core = fs.realpathSync(CORE), isCore = p => path.basename(p) == 'core.js' && fs.realpathSync(p) == core;
+    if (!o.bundle || !o.define || !/^(true|false)$/.test(String(o.define.__DEV__))) {   // development keeps everything
+      if (memo) build.onLoad({ filter: /[\\/]core\.js$/, namespace: 'file' }, a => isCore(a.path) ? { contents: specialized(fs.readFileSync(core, 'utf8'), ALL, true), loader: 'js' } : undefined);
+      return;
+    }
     const helpers = path.join(path.dirname(core), 'helpers.js');
     // Recognized by the file it is, not by how it is imported, so an alias cannot hide it. In its place goes a module that only
     // re-exports the same names from EXTERNAL.
@@ -563,7 +571,7 @@ module.exports = ({ entryPoints, log } = {}) => ({
     };
     build.onStart(() => { need = scan(); need.catch(() => {}); });   // again on every rebuild
     build.onLoad({ filter: /[\\/]core\.js$/, namespace: 'file' }, async a => {
-      if (isCore(a.path)) return { contents: specialized(fs.readFileSync(core, 'utf8'), await need), loader: 'js' };
+      if (isCore(a.path)) return { contents: specialized(fs.readFileSync(core, 'utf8'), await need, memo), loader: 'js' };
     });
   }
 });

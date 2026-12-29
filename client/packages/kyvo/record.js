@@ -3,6 +3,7 @@
 //   record()          a plugin for a test build (with __DEV__ true): the whole core, which logs `KYVO_USED <SWITCH> <why>` the
 //                     first time each part is needed. test/record.js collects those into a list.
 //   leaveOut(names)   a plugin for any build: switches those parts off. A development build then throws if one is needed.
+//                     `{ memo: true }` as a second argument turns MEMO on (see core.js).
 //
 // The list is only as good as the runs it was recorded from.
 const fs = require('fs');
@@ -49,11 +50,11 @@ const leftOut = (name, what) => { if (!used[name]) console.log('KYVO_USED ' + na
 `);
 }
 
-function leaveOut (names) {
+function leaveOut (names, { memo } = {}) {
   const unknown = names.filter(n => !SWITCHES.includes(n));
   if (unknown.length) throw new Error('kyvo: there is no such part to leave out: ' + unknown.join(', '));
   const need = Object.fromEntries(SWITCHES.map(n => [n, !names.includes(n)]));
-  return rewrite('kyvo-leave-out', code => specialized(code, need));
+  return rewrite('kyvo-leave-out', code => specialized(code, need, memo));
 }
 
 module.exports = { record: () => rewrite('kyvo-record', recording), recording, leaveOut };
