@@ -12,7 +12,8 @@ src/kyvo/
   jsx.js         export { h } from './core.js';   (one line you add, so JSX needs no import)
   core.d.ts      types: optional, never bundled
   helpers.d.ts
-  specialize.js  an optional esbuild plugin for smaller production builds (below), never bundled
+  record.js      optional esbuild plugins for smaller production builds (below), never bundled
+  specialize.js  used by record.js to switch parts of the core off, never bundled
 ```
 
 `core.js` carries code adapted from Preact: keep [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) with any copy
@@ -159,8 +160,18 @@ the file changes.
   either way.
 - **The whole app must be in the test run's reach.** Code that arrives separately, from a script tag say, has to be exercised too.
 
-[`specialize.js`](../../specialize.js) is an older way to choose the parts, by analyzing the source. It is not recommended: reviews kept
-finding programs where it left out something they needed. `record.js` still uses it to switch parts off.
+### Why tests, and not tree shaking?
+
+kyvo uses both. Tree shaking drops what you never import, so a helper you don't use costs nothing. But it works on whole functions, and
+most of what's left of kyvo is one function calling another on every render. The code that moves a keyed child sits inside the code that
+updates any children. Every app calls that, so a bundler has to keep all of it.
+
+We could have made each part something you import or switch on. Then you'd have to know which parts your app needs, and forgetting one
+would be a bug.
+
+So the build works it out. We found static analysis too unreliable for this, and landed on a test-driven approach. Your tests already run
+your app, so kyvo watches them and keeps the parts they needed. The catch is that it only knows what your tests show it, which is why
+development builds throw when a part you left out turns out to be needed.
 
 ## Size
 

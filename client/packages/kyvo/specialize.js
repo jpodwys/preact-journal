@@ -1,5 +1,8 @@
-// Experimental. An esbuild plugin that leaves out the parts of core.js an app cannot reach; see docs/guides/setup.md. A
-// development build gets the same core.js as production, with checks that throw if the app needs something that was left out.
+// Not recommended on its own: use record.js, which decides from a test run (docs/guides/setup.md) and uses this file only to
+// switch parts off. Reviews kept finding programs where the analysis here left out something they needed.
+//
+// An esbuild plugin that leaves out the parts of core.js an app cannot reach, by analyzing its source. A development build
+// gets the same core.js as production, with checks that throw if the app needs something that was left out.
 //
 //   plugins: [require('./src/kyvo/specialize')()]
 //
