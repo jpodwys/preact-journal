@@ -4,7 +4,7 @@
 > published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
 > retired.
 
-A tiny UI framework (1.1 to 2.4 KB brotli, depending on what an app uses; see [Size](#size)) built on one idea: **brute force**. Any
+A tiny UI framework (from 1 KB brotli, and 1.7 KB for the whole core; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
