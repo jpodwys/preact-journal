@@ -4,7 +4,7 @@
 > published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
 > retired.
 
-A tiny UI framework (1.7 KB brotli, 2.4 KB with every helper, or as little as 1.1 KB with unused parts left out; see [Size](#size)) built on one idea: **brute force**. Any
+A tiny UI framework (1.1 to 2.4 KB brotli, depending on what an app uses; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
@@ -104,10 +104,10 @@ your tests needed. It is only as reliable as your tests are thorough. The last c
 
 | App | kyvo alone | Unused parts left out |
 |---|---:|---:|
-| A static `<h1>` | 1,445 B | 980 B |
-| A counter with `store` | 1,561 B | **1,071 B** |
-| A counter with `state` | 1,599 B | 1,100 B |
-| `store`, `state`, `effect` and `ref` together | 1,719 B | 1,207 B |
+| A static `<h1>` | 1,429 B | 977 B |
+| A counter with `store` | 1,555 B | **1,073 B** |
+| A counter with `state` | 1,595 B | 1,106 B |
+| `store`, `state`, `effect` and `ref` together | 1,715 B | 1,210 B |
 
 ## Mental model
 
