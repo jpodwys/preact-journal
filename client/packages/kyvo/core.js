@@ -359,20 +359,20 @@ function diff(i, vnode, svg) {
   } else {
     const s = SVG && (svg || vnode.type == 'svg'), o = old.props.ref, n = vnode.props.ref;
     if (typeof __DEV__ === 'undefined' || __DEV__) {
-      if (!SVG && vnode.type == 'svg') leftOut('SVG', 'there is an <svg>');
-      if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`);
+      if (!SVG && vnode.type == 'svg') leftOut('SVG', 'there is an <svg>', vnode);
+      if (!REF_CHANGES && o && !n) leftOut('REF_CHANGES', `the ref of a <${vnode.type}> is taken away`, vnode);
       if (!LOOSE_STYLES) {
         const was = old.props.style, is = vnode.props.style;
-        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)) || is && !was && old.type)) leftOut('LOOSE_STYLES', `a <${vnode.type}> gets a style it did not have, or loses its style or part of it`);
+        if (typeof was != 'string' && typeof is != 'string' && (is && Object.values(is).some(v => v == null) || was && Object.keys(was).some(k => !(is && k in is)) || is && !was && old.type)) leftOut('LOOSE_STYLES', `a <${vnode.type}> gets a style it did not have, or loses its style or part of it`, vnode);
       }
     }
     // A ref runs for the element's creation and removal, not because the function changed (an inline one always does).
     if (!REF_CHANGES) { if (n && !o) refQueue.push(() => n(i._dom)); }
     else if (!o !== !n) { if (o) o(null); else refQueue.push(() => n(i._dom)); }
-    if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && orderMatters(i._dom, vnode, old)) leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`);
+    if (typeof __DEV__ === 'undefined' || __DEV__) if (!LATE_VALUES && orderMatters(i._dom, vnode, old)) leftOut('LATE_VALUES', `a <${vnode.type}> has a value or checked that may depend on its children or other attributes`, vnode);
     if (typeof __DEV__ === 'undefined' || __DEV__) {
       const why = !UNSET && unset(vnode.props, old.props);
-      if (why) leftOut('UNSET', `a <${vnode.type}> ${why}`);
+      if (why) leftOut('UNSET', `a <${vnode.type}> ${why}`, vnode);
     }
     diffAttrs(i._dom, vnode.props, old.props, s);
     diffChildren(i, vnode.props.children, s);
@@ -623,7 +623,7 @@ function diffChildren(i, kids, svg) {
   const dom = i._dom, was = i._kids, next = [];
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!MOVES && was.length) {
     const why = reordered(was, kids, dom);
-    if (why) leftOut('MOVES', why);
+    if (why) leftOut('MOVES', why, kids.find(v => v.key != null));
   }
   // No children yet (a new element, usually): create and append, with nothing to match or move. Worth its bytes: without
   // it, creating and replacing lists was 15 to 50% slower.

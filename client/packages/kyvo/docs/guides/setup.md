@@ -94,14 +94,18 @@ needs. `leaveOut(names)` goes in the build you ship. They need `acorn`. The app'
 
 ### 1. Record
 
-Build your tests with `__DEV__` defined as `true` and `plugins: [record()]`, and run them. The first time a part is needed, the page
-logs `KYVO_USED <SWITCH> <why>`. Collect the runner's output and write down the parts that never appeared:
+Build your tests with `__DEV__` defined as `true` and `plugins: [record()]`, and run them. The first time a line needs a part, the page
+logs `KYVO_USED <SWITCH> <why> @<where>`. Collect the runner's output and write down the parts that never appeared:
 
 ```js
 const { SWITCHES } = require('./src/kyvo/specialize');
 const used = new Set([...output.matchAll(/KYVO_USED (\w+)/g)].map(m => m[1]));
 fs.writeFileSync('kyvo-left-out.json', JSON.stringify(SWITCHES.filter(n => !used.has(n)), null, 2) + '\n');
 ```
+
+`<where>` is a list of `line:column` places in the test bundle. With a source map it tells you which line of your app needs a part, as
+[`test/record.js`](https://github.com/jpodwys/preact-journal/blob/master/test/record.js) does for the journal. If you change that line to
+need less, add tests for the new code first: a part is only known to be unneeded where a test ran.
 
 Take `ROOTS` only from a test that starts the app the way it ships: specs that mount and unmount always need it.
 
