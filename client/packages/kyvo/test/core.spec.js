@@ -446,6 +446,30 @@ describe('dev: deep freeze on assignment', () => {
     expect(s.a.self).to.equal(a);
   });
 
+  devOnly('freezes the initial values, but not the initial object: fields can be assigned', () => {
+    const s = store({ items: [], user: { name: 'a' }, n: 0 });
+    expect(() => s.items.push(1)).to.throw(TypeError);
+    expect(() => { s.user.name = 'b'; }).to.throw(TypeError);
+    s.n = 1; s.items = [1]; s.added = 2;
+    expect([s.n, s.items.length, s.added]).to.deep.equal([1, 1, 2]);
+  });
+
+  it('leaves a store given as an initial value alone: it can still be written', () => {
+    const cart = store({ n: 0 });
+    const C = () => { state({ cart }); return <p />; };
+    mount(<C />);
+    cart.n = 1;
+    expect(cart.n).to.equal(1);
+  });
+
+  devOnly('freezes the initial values of state, given as an object or a function', () => {
+    let a, b;
+    const C = () => { a = state({ list: [] }); b = state(() => ({ list: [] }), 'b'); return <p />; };
+    mount(<C />);
+    expect(() => a.list.push(1)).to.throw(TypeError);
+    expect(() => b.list.push(1)).to.throw(TypeError);
+  });
+
   devOnly('also applies to state', () => {
     let local;
     const C = (p) => { local = state({}); return <p />; };

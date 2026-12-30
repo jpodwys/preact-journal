@@ -130,7 +130,7 @@ the file changes.
 | gives an effect deps | `EFFECT_DEPS` |
 | uses a string style, or a custom property in a style object | `ANY_STYLE` |
 | sets a `value` or `checked` that may depend on the order it is applied in | `LATE_VALUES` |
-| sets `list`, `form`, `innerHTML` or `outerHTML` | `SPECIAL_ATTRS` |
+| sets `list`, `form`, `innerHTML` or `outerHTML`, or gives an HTML element's `width`, `height`, `spellcheck`, `draggable` or `translate` a string | `SPECIAL_ATTRS` |
 | gives an element that is already there its first style object, takes one or part of one off, or has a `null` in one | `LOOSE_STYLES` |
 | moves a keyed child, or replaces several children at once in a way that could be noticed | `MOVES` |
 | passes `state` a function or `ref` a plain value | `INITS` |
@@ -197,17 +197,17 @@ little more.
 ### The smallest apps
 
 How much of kyvo each app ships, not counting the app's own code, once the build
-[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,721 B, measured the same way (`_` fields
+[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,810 B, measured the same way (`_` fields
 mangled). The more an app uses, the less is left out:
 
 | App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 977 B | 744 B |
-| A counter with `store` | **1,073 B** | 648 B |
-| A counter with `state` | 1,106 B | 615 B |
-| `store`, `state`, `effect` and `ref` together | 1,210 B | 511 B |
+| A static `<h1>` | 1,007 B | 803 B |
+| A counter with `store` | **1,109 B** | 701 B |
+| A counter with `state` | 1,140 B | 670 B |
+| `store`, `state`, `effect` and `ref` together | 1,236 B | 574 B |
 
-Without the recording step, tree shaking alone gets these apps to between 1.4 and 1.7 KB.
+Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.8 KB.
 
 These apps need none of the optional parts, so this is as small as kyvo gets for what they use. A larger app keeps the parts it needs: a
 keyed list whose items move, for one, needs the code that moves them.

@@ -238,8 +238,10 @@ keeps('value before type', app('<input value="2" type="text"/>'), ['LATE_VALUES'
 keeps('value on an input whose type is not known', app('<input type={window.t} value="2"/>'), ['LATE_VALUES']);
 keeps('value on a tag that is not known', `const T = window.t;` + app('<T value="2"/>'), ['LATE_VALUES']);
 
-// ---- list, form, innerHTML
-for (const a of ['list', 'form', 'innerHTML', 'outerHTML']) keeps(a, app(`<input ${a}="x"/>`), ['SPECIAL_ATTRS']);
+// ---- list, form, innerHTML, and what matters only as a string
+for (const a of ['list', 'form', 'width', 'height', 'spellcheck', 'draggable', 'translate', 'innerHTML', 'outerHTML']) keeps(a, app(`<input ${a}="x"/>`), ['SPECIAL_ATTRS']);
+
+keeps('width as a number, draggable as a boolean and the size of an <svg>', app('<div><canvas width={300}/><img draggable={false}/><b draggable/><svg width="24" height="24"/></div>'), []);
 
 // ---- props that cannot be followed keep everything about attributes
 for (const [name, code] of Object.entries({

@@ -120,3 +120,8 @@ hook.unmount();
 const bare = renderHook(() => 'x');
 const str: string = bare.result;
 void [n, str];
+
+// ---- attributes that take HTML's own string as well as the property's type ----
+const strings = <div><img width="100%" height={20} draggable="false" /><textarea spellcheck="false" /><p translate="no" /></div>;
+const values = <div><canvas width={300} height="150" /><img draggable={false} /><textarea spellcheck={false} /><p translate={false} /></div>;
+void [strings, values];
