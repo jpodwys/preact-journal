@@ -14,6 +14,7 @@
     "go": "npm run build && npm run serve",
     "test": "node test/run.js specs dev",
     "record:kyvo": "node test/record.js",
+    "fuzz:kyvo": "node test/fuzz/run.js",
     "test:prod": "node test/run.js specs prod",
     "test:boot": "node test/run.js boot dev",
     "test:boot-prod": "node test/run.js boot prod",
@@ -29,7 +30,7 @@
     "test:gallery": "cd client/packages/kyvo/examples/gallery && node build.js test && karma start karma.conf.js && PROD=1 node build.js test && karma start karma.conf.js",
     "test:spreadsheet": "cd client/packages/kyvo/examples/spreadsheet && node --test --test-force-exit --test-timeout=60000 test/engine.spec.js test/ui.spec.js",
     "test:types": "node client/packages/kyvo/types-test/run.js",
-    "test:all": "npm test && npm run test:prod && npm run test:boot && npm run test:boot-prod && npm run test:server && npm run test:build && npm run test:artifact && npm run test:kyvo && npm run test:examples && npm run test:types"
+    "test:all": "npm test && npm run test:prod && npm run test:boot && npm run test:boot-prod && npm run test:server && npm run test:build && npm run test:artifact && npm run fuzz:kyvo && npm run test:kyvo && npm run test:examples && npm run test:types"
   },
   "dependencies": {
     "acorn": "^8.15.0",

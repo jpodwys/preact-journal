@@ -1,4 +1,5 @@
-# Fails when kyvo-left-out.json, which the build reads, no longer matches what the tests need. Heroku deploys master; with its
+# Fails when kyvo-left-out.json, which the build reads, no longer matches what the tests need, or leaves out something the
+# app turns out to need. Heroku deploys master; with its
 # "Wait for CI to pass before deploy" setting on, a failure here holds the deploy.
 name: kyvo left-out parts
 
@@ -25,3 +26,5 @@ jobs:
       - run: npm run record:kyvo
       - name: Check that kyvo-left-out.json is up to date
         run: git diff --exit-code -- kyvo-left-out.json
+      # The tests only show what they have data for. This tries the app with random data, always the same, on kyvo with and without those parts.
+      - run: npm run fuzz:kyvo

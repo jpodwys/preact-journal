@@ -71,7 +71,9 @@ async function launchChrome () {
   const proc = spawn(findChrome(), [
     '--headless=new', '--remote-debugging-port=0', '--remote-allow-origins=*',
     '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
-    '--disable-gpu', '--disable-extensions', 'about:blank'
+    '--disable-gpu', '--disable-extensions',
+    '--disable-ipc-flooding-protection',   // Chrome drops history changes after about 200 in 10 seconds, which the fuzzer passes
+    'about:blank'
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const entry = { proc, profile };
   live.add(entry);

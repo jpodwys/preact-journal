@@ -15,6 +15,7 @@ The repo name predates the framework: the front end was originally built on Prea
 - `npm run go` builds the front end and starts the server (the server reads `.env`).
 - `npm test` runs the app's specs in headless Chrome. `npm run test:all` also runs the minified bundle, the boot smoke tests, the server middleware spec, the built-artifact test, the framework's specs, the example app and the type checks.
 - `npm run record:kyvo` runs the specs and boot tests to see which optional parts of kyvo the app needs, and writes the rest to `kyvo-left-out.json`, which the build leaves out. Commit that file: Heroku's build only reads it. A test has to exercise a part for it to be seen, so code no test runs can break in production.
+- `npm run fuzz:kyvo` looks for what the tests missed: it drives the whole app at random, on all of kyvo and on kyvo as it ships, and fails if the screen ever differs. CI runs it.
 - Run `git config core.hooksPath .githooks` once per clone, and a push records again and stops if the file has changed.
 
 ## Performance ideas not adopted
