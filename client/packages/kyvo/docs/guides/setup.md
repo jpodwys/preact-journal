@@ -196,15 +196,18 @@ little more.
 
 ### The smallest apps
 
-How much of an app is kyvo, not counting the app's own code (`_` fields mangled). The last column has the
-[unused parts left out](#leaving-out-what-an-app-does-not-use):
+How much of kyvo each app ships, not counting the app's own code, once the build
+[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,721 B, measured the same way (`_` fields
+mangled). The more an app uses, the less is left out:
 
-| App | kyvo alone | Unused parts left out |
+| App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 1,429 B | 977 B |
-| A counter with `store` | 1,555 B | **1,073 B** |
-| A counter with `state` | 1,595 B | 1,106 B |
-| `store`, `state`, `effect` and `ref` together | 1,715 B | 1,210 B |
+| A static `<h1>` | 977 B | 744 B |
+| A counter with `store` | **1,073 B** | 648 B |
+| A counter with `state` | 1,106 B | 615 B |
+| `store`, `state`, `effect` and `ref` together | 1,210 B | 511 B |
 
-These apps need none of the parts that can be left out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
-keyed list, for one, needs the code that moves keyed children.
+Without the recording step, tree shaking alone gets these apps to between 1.4 and 1.7 KB.
+
+These apps need none of the optional parts, so this is as small as kyvo gets for what they use. A larger app keeps the parts it needs: a
+keyed list whose items move, for one, needs the code that moves them.

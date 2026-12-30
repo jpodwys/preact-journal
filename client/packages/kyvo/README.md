@@ -100,14 +100,17 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 `Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
 
 A production build can also [leave out the parts of the core](docs/guides/setup.md#leaving-out-what-an-app-does-not-use) that none of
-your tests needed. It is only as reliable as your tests are thorough. The last column has everything out that the app does not need:
+your tests needed. It is only as reliable as your tests are thorough. This is how
+much of kyvo a small app then ships, and how much of the whole core (1,721 B, measured the same way) that leaves out:
 
-| App | kyvo alone | Unused parts left out |
+| App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 1,429 B | 977 B |
-| A counter with `store` | 1,555 B | **1,073 B** |
-| A counter with `state` | 1,595 B | 1,106 B |
-| `store`, `state`, `effect` and `ref` together | 1,715 B | 1,210 B |
+| A static `<h1>` | 977 B | 744 B |
+| A counter with `store` | **1,073 B** | 648 B |
+| A counter with `state` | 1,106 B | 615 B |
+| `store`, `state`, `effect` and `ref` together | 1,210 B | 511 B |
+
+Without the recording step, tree shaking alone gets these apps to between 1.4 and 1.7 KB.
 
 ## Mental model
 
