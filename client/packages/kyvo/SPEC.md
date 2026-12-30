@@ -41,7 +41,7 @@ the most recent `render()` call wins.
   synchronously (the store already holds the new value when they run).
 - **Convention: replace, don't mutate.** `app.items = [...app.items, x]`.
   In-place mutation (`app.items.push(x)`) is not detected.
-- **Dev only (`__DEV__`): deep-freeze on assignment.** Every assigned value that is a
+- **Dev only (`__DEV__`): deep-freeze of values.** Every initial or assigned value that is a
   plain object or array is frozen recursively, so an in-place mutation throws a
   `TypeError` at the offending line. Only plain objects and arrays are frozen (never DOM
   nodes, `Date`, `Map`, `Set`, class instances). Cyclic structures must not hang.
@@ -103,7 +103,7 @@ Each component instance has one internal record, which holds its props object, i
 
 ### `state(init, key?)`
 - Returns a persistent per-instance `store` (shallow proxy, same rules as `store`,
-  including the dev deep-freeze for assigned values). Reads are always current, and there is no setter.
+  including the dev deep-freeze of values). Reads are always current, and there is no setter.
 - `init` is an object, or a function returning one (called once). Used on the first call
   only; later calls return the same store and ignore `init`.
 - Unkeyed = the default slot; put all fields in one object. Extra slots take a `key`
@@ -194,6 +194,7 @@ showed (and its state); a new one renders nothing, and the effects it queued bef
 run (they run after its next good render). The rest of the tree renders, and its refs and effects run. The first error is then thrown from
 `render()` (for a scheduled render, as an uncaught error). A throwing cleanup or element `ref(null)` is
 treated the same way. The failed render is still the current one: the next write renders it again.
+An attribute value the browser refuses (`size={0}`) is contained too: that attribute keeps what it had, and everything else is rendered.
 Errors from anywhere else in a render (an invalid tag name, say) are not contained.
 
 Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoning and measurements are in `PREACT11-IDEAS.md`):
@@ -209,7 +210,10 @@ Details of the renderer (each is covered by `test/renderer.spec.js`; the reasoni
   `insertBefore`. Dev builds throw on a duplicate key among one element's children (it would otherwise render an extra node).
 - **`value` and `checked` are applied after the children** (and after the other attributes), so a `<select value>` finds its
   options and a range input has its `min`/`max`.
-- **`list` and `form`** are set as attributes (their DOM properties are read-only).
+- **`list` and `form`** are set as attributes (their DOM properties are read-only). So are `width`, `height`, `spellcheck`, `draggable`
+  and `translate` when given a string, which their number or true/false properties would misread (`'100%'`, `'false'`).
+- **`false`** is written to a true/false property (`spellcheck`, `disabled`); for anything else it removes the attribute.
+- **`<foreignObject>`** holds HTML: what is in it is created in the HTML namespace.
 
 ## Helpers (userland, built on `state`, `effect` and `ref`)
 Called in a component's body, like the hooks.

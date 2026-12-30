@@ -465,3 +465,83 @@ describe('attributes with read-only properties', () => {
     expect(host.querySelector('button').hasAttribute('form')).to.equal(false);
   });
 });
+
+describe('attributes whose value a property would misread', () => {
+  const el = vnode => mount(vnode).firstChild;
+
+  it('false turns off what is on by default, and taking the prop away brings the default back', () => {
+    const host = mount(<div><textarea spellcheck={false} /><img draggable={false} /><p translate={false} /></div>);
+    const [area, img, p] = host.firstChild.children;
+    expect([area.spellcheck, img.draggable, p.translate]).to.deep.equal([false, false, false]);
+    render(<div><textarea /><img draggable={null} /><p /></div>, host);
+    expect([area.spellcheck, img.draggable, p.translate]).to.deep.equal([true, true, true]);
+    expect([area, img, p].some(e => e.attributes.length)).to.equal(false);
+  });
+
+  it('as strings they mean what they do in HTML', () => {
+    expect(el(<textarea spellcheck="false" />).spellcheck).to.equal(false);
+    expect(el(<img draggable="false" />).draggable).to.equal(false);
+    expect(el(<div draggable="true" />).draggable).to.equal(true);
+    expect(el(<p translate="no" />).translate).to.equal(false);
+  });
+
+  it('they can change between string, boolean and nothing', () => {
+    const host = mount(<img draggable="false" />), img = host.firstChild;
+    for (const [value, is] of [[true, true], [false, false], ['true', true], [false, false], [null, true], ['false', false], [undefined, true]]) {
+      render(<img draggable={value} />, host);
+      expect(img.draggable, String(value)).to.equal(is);
+    }
+  });
+
+  it('false still leaves no attribute on a true/false one, and clears one that is text', () => {
+    const host = mount(<button disabled hidden title="t" />), button = host.firstChild;
+    render(<button disabled={false} hidden={false} title={false} />, host);
+    expect(button.outerHTML).to.equal('<button></button>');
+  });
+
+  it('width and height keep their unit, and still take a number', () => {
+    const host = mount(<img width="100%" height={20} />), img = host.firstChild;
+    expect([img.getAttribute('width'), img.getAttribute('height')]).to.deep.equal(['100%', '20']);
+    render(<img height="50%" />, host);
+    expect([img.hasAttribute('width'), img.getAttribute('height')]).to.deep.equal([false, '50%']);
+  });
+});
+
+describe('a value the browser refuses', () => {
+  const calls = [];
+  const Row = () => { effect(() => { calls.push('run'); return () => calls.push('clean'); }); return <i />; };
+  const view = (on, size) => <div>{on && <Row key="row" />}<input key="input" size={size} title={'size ' + size} /><b>{size}</b></div>;
+
+  it('is thrown after the render, which finishes: other attributes, siblings and effects are not lost, nor is anything there twice', () => {
+    calls.length = 0;
+    const host = mount(view(false, 5)), input = host.querySelector('input');
+    expect(() => render(view(true, 0), host)).to.throw(/size/);
+    expect([host.querySelectorAll('i').length, input.title, host.querySelector('b').textContent]).to.deep.equal([1, 'size 0', '0']);
+    expect(calls).to.deep.equal(['run']);
+    render(view(true, 7), host);
+    expect([host.querySelectorAll('i').length, input.size]).to.deep.equal([1, 7]);
+    render(view(false, 7), host);
+    expect(host.querySelectorAll('i').length).to.equal(0);
+    expect(calls).to.deep.equal(['run', 'clean']);
+  });
+
+  it('on a new element, the element is there and the next render updates it', () => {
+    const host = document.createElement('div');
+    expect(() => render(<input size={0} />, host)).to.throw(/size/);
+    render(<input size={3} />, host);
+    expect([host.children.length, host.firstChild.size]).to.deep.equal([1, 3]);
+  });
+});
+
+describe('foreignObject', () => {
+  const HTML = 'http://www.w3.org/1999/xhtml', SVG = 'http://www.w3.org/2000/svg';
+  it('holds HTML, also through a component, and an <svg> in that is SVG again', () => {
+    const Card = () => <div><svg><path /></svg><input value="v" /></div>;
+    const host = mount(<svg><foreignObject width="10"><Card /></foreignObject><g /></svg>);
+    const ns = tag => host.querySelector(tag).namespaceURI;
+    expect([ns('foreignObject'), ns('div'), ns('div svg'), ns('path'), ns('input'), ns('g')]).to.deep.equal([SVG, HTML, SVG, SVG, HTML, SVG]);
+    expect(host.querySelector('input').value).to.equal('v');
+    render(<svg><foreignObject width="20"><Card /><p /></foreignObject><g /></svg>, host);
+    expect([ns('p'), host.querySelector('foreignObject').getAttribute('width')]).to.deep.equal([HTML, '20']);
+  });
+});

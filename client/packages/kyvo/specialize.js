@@ -401,7 +401,7 @@ function analyze(code) {
     all.forEach(({ key, value, via }, j) => {
       if (key == 'style' && !(value.type == 'ObjectExpression' && value.properties.every(p => p.type == 'Property' && keyName(p) !== undefined && keyName(p) != '__proto__' && keyName(p)[0] != '-')))
         keep('ANY_STYLE', `${name} has a style that is not an object literal of plain properties`);
-      if (/^(list|form|innerHTML|outerHTML)$/.test(key)) keep('SPECIAL_ATTRS', `${name} has the attribute ${key}`);
+      if (/^(list|form|innerHTML|outerHTML)$/.test(key) || tag != 'svg' && /^(width|height|spellcheck|draggable|translate)$/.test(key) && !(value.type == 'Literal' && typeof value.value != 'string')) keep('SPECIAL_ATTRS', `${name} has the attribute ${key}`);
       if (key == 'checked') keep('LATE_VALUES', `${name} has checked`);
       if (key == 'value') {
         const types = all.filter(a => a.key == 'type');

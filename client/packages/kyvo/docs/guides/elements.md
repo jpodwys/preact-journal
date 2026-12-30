@@ -30,7 +30,8 @@ changes.
 | `children`, `key`, `ref` | Not set on the element. |
 | `on*` | An event listener ([Events](#events)). |
 | `style` | See [Styles](#styles). |
-| A DOM property of the element (`value`, `checked`, `disabled`, `href`, `id`, `hidden`, ...), outside SVG | Sets the property. `null`, `undefined` or `false` clears it. |
+| A DOM property of the element (`value`, `checked`, `disabled`, `href`, `id`, `hidden`, ...), outside SVG | Sets the property. `null` or `undefined` clears it, and so does `false` unless the property is a true/false one, which is set to it (`spellcheck={false}`). |
+| `width`, `height`, `spellcheck`, `draggable`, `translate` given a string | Sets the attribute, so `width="100%"` and `spellcheck="false"` mean what they do in HTML. On a custom element with a `width` property of its own, say, pass a number to set the property. |
 | Anything else (`class`, `for`, `aria-*`, `data-*`, custom attributes, `list`, `form`, all of SVG) | Sets the attribute. `true` sets it empty; `null`, `undefined` or `false` removes it. |
 | `innerHTML`, `outerHTML` | Ignored. Set HTML you trust in a [ref](#refs). |
 
@@ -108,6 +109,8 @@ them:
   <polyline points={points} fill="none" stroke="currentColor" stroke-width="2" />
 </svg>
 ```
+
+Inside a `<foreignObject>` you're back to HTML.
 
 ## Conditionals and text
 

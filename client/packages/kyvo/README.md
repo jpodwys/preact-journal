@@ -4,7 +4,7 @@
 > published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
 > retired.
 
-A tiny UI framework (from 1 KB brotli, and 1.7 KB for the whole core; see [Size](#size)) built on one idea: **brute force**. Any
+A tiny UI framework (from 1 KB brotli, and 1.8 KB for the whole core; see [Size](#size)) built on one idea: **brute force**. Any
 write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
@@ -95,22 +95,22 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 ### Size
 
 `node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
-(`h`, `render`, `store`, `watch`, `state`, `effect`, and `ref`, about 15 B more) is 1.7 KB when `_`-prefixed internal fields are mangled with esbuild's
-`mangleProps: /^_/` and 1.8 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.4 KB mangled.
+(`h`, `render`, `store`, `watch`, `state`, `effect`, and `ref`, about 15 B more) is 1.8 KB when `_`-prefixed internal fields are mangled with esbuild's
+`mangleProps: /^_/` and 1.9 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.5 KB mangled.
 `Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
 
 A production build can also [leave out the parts of the core](docs/guides/setup.md#leaving-out-what-an-app-does-not-use) that none of
 your tests needed. It is only as reliable as your tests are thorough. This is how
-much of kyvo a small app then ships, and how much of the whole core (1,721 B, measured the same way) that leaves out:
+much of kyvo a small app then ships, and how much of the whole core (1,810 B, measured the same way) that leaves out:
 
 | App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 977 B | 744 B |
-| A counter with `store` | **1,073 B** | 648 B |
-| A counter with `state` | 1,106 B | 615 B |
-| `store`, `state`, `effect` and `ref` together | 1,210 B | 511 B |
+| A static `<h1>` | 1,007 B | 803 B |
+| A counter with `store` | **1,109 B** | 701 B |
+| A counter with `state` | 1,140 B | 670 B |
+| `store`, `state`, `effect` and `ref` together | 1,236 B | 574 B |
 
-Without the recording step, tree shaking alone gets these apps to between 1.4 and 1.7 KB.
+Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.8 KB.
 
 ## Mental model
 

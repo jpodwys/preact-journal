@@ -52,7 +52,7 @@ app.items.push(item);
 app.user.name = name;
 ```
 
-You don't have to remember this alone: development builds freeze assigned values, so an in-place change throws at the
+You don't have to remember this alone: development builds freeze the values in a store, so an in-place change throws at the
 line that made it, and with the [type declarations](../guides/typescript.md) `app.items.push(x)` is an error in your
 editor.
 
@@ -64,8 +64,8 @@ const patch = (id, fields) => { app.items = app.items.map(i => i.id === id ? { .
 patch(item.id, { done: true });
 ```
 
-Giving each item its own `store()` doesn't get around this: a store put inside another store's value is frozen like any
-other object in development.
+Giving each item its own `store()` doesn't get around this: a store in an array or object that another store holds is
+frozen with it in development.
 
 ### Several fields
 

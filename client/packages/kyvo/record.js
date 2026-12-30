@@ -28,7 +28,7 @@ const CHECKS = [
   ["!INITS && typeof init != 'function'", "typeof init != 'function'"],
   ['!EFFECT_DEPS && deps', 'deps'],
   ["!ANY_STYLE && name == 'style'", "name == 'style'"],
-  ['!SPECIAL_ATTRS && /', '/'],
+  ['!SPECIAL_ATTRS && (/', '(/'],
   ["!SVG && vnode.type == 'svg'", "vnode.type == 'svg'"],
   ['!REF_CHANGES && o && !n', 'o && !n'],
   ['if (!LOOSE_STYLES) {\n        const was', '{\n        const was'],
