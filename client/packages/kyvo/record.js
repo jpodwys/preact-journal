@@ -1,7 +1,8 @@
 // Experimental. The other way to leave out parts of core.js: record what runs need, instead of working it out from the source.
 //
-//   record()          a plugin for a test build (with __DEV__ true): the whole core, which logs `KYVO_USED <SWITCH> <why>` the
-//                     first time each part is needed. test/record.js collects those into a list.
+//   record()          a plugin for a test build (with __DEV__ true): the whole core, which logs `KYVO_USED <SWITCH> <why> @<line>:<column>,...`
+//                     the first time each place in the bundle needs a part: where the element was made, or else what called
+//                     kyvo, innermost first. test/record.js collects those into a list, and maps them to the source.
 //   leaveOut(names)   a plugin for any build: switches those parts off. A development build then throws if one is needed.
 //
 // The list is only as good as the runs it was recorded from.
@@ -40,6 +41,7 @@ const CHECKS = [
   ['!UNSET && unset(', 'unset('],
   ['!WATCHERS && fns', 'fns']
 ];
+const MADE = 'Object.freeze(el);';
 const LEFT_OUT = /const leftOut = \(name, what\) => .*\n/;
 
 function recording (code) {
@@ -48,8 +50,12 @@ function recording (code) {
     code = code.replace(from, to);
   }
   if (!LEFT_OUT.test(code)) throw new Error('kyvo record: leftOut is not where it was in core.js');
-  return code.replace(LEFT_OUT, `const used = {};
-const leftOut = (name, what) => { if (!used[name]) console.log('KYVO_USED ' + name + ' ' + (used[name] = what)); };
+  if (code.split(MADE).length != 2) throw new Error('kyvo record: h does not freeze what it made as it did in core.js');
+  return code.replace(MADE, MADE + ' made.set(el, new Error().stack);').replace(LEFT_OUT, () => `const used = {}, made = new WeakMap();
+const leftOut = (name, what, el) => {
+  const at = [...(made.get(el) || new Error().stack).matchAll(/:(\\d+:\\d+)\\)?$/gm)].map(m => m[1]).join();
+  if (!used[name + at]) { used[name + at] = 1; console.log('KYVO_USED ' + name + ' ' + what + ' @' + at); }
+};
 `);
 }
 
