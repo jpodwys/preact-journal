@@ -44,10 +44,10 @@ TypeError: Cannot add property 3, object is not extensible
 TypeError: Cannot assign to read only property 'name' of object '#<Object>'
 ```
 
-**Cause:** an object or array was changed in place after being assigned to a store or `state` (`app.items.push(x)`,
+**Cause:** an object or array that a store or `state` holds was changed in place (`app.items.push(x)`,
 `app.user.name = 'x'`, `app.items.sort()`). The wording is the browser's. In production, no render follows.
 **Fix:** assign a new value: `app.items = [...app.items, x]`, `app.user = { ...app.user, name }`. The object you
-assigned is frozen too, so a reference you kept to it throws as well.
+passed in is frozen too, so a reference you kept to it throws as well.
 **No error?** Code outside strict mode ignores the write silently: see [strict mode](../guides/setup.md#strict-mode).
 
 ## render loop

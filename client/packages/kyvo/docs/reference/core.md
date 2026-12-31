@@ -39,7 +39,8 @@ state change re-renders.
 - **`render(null, host)` unmounts**, running every cleanup and `ref(null)`. If it was the root, writes render nothing
   until the next `render`.
 - A changed `key` on the root vnode replaces the whole tree.
-- A component that throws doesn't stop the render; see [Component errors](#component-errors). Any other
+- A component that throws doesn't stop the render; see [Component errors](#component-errors). Nor does an
+  attribute value the browser refuses (`size={0}`): the error is thrown once the render has finished. Any other
   error (an invalid tag name, say) is thrown at once, and the refs and effects that render queued are dropped.
 
 ## `store`
@@ -70,9 +71,8 @@ Object.assign(app, { view: '/', filter: '' });
 - **An unchanged write** (`Object.is`-equal) does nothing: no render, no watchers.
 - **A changed write** stores the value, schedules one render on the next animation frame unless one is pending (every
   write in the same tick, to any store, shares it), then calls the store's watchers, synchronously.
-- **Development builds deep-freeze assigned values** (plain objects and arrays only, cycles handled), so an in-place
-  change throws a `TypeError` at the line. Your own reference to an assigned object is frozen too. The initial object
-  isn't frozen.
+- **Development builds deep-freeze values**, initial and assigned (plain objects and arrays only, cycles handled), so an
+  in-place change throws a `TypeError` at the line. Your own reference to such a value is frozen too.
 - **Types:** `Store<T>`, whose fields are assignable and whose reads are deeply `readonly`
   ([Typing stores](../guides/typescript.md#typing-stores)).
 

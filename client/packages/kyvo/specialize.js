@@ -1,5 +1,8 @@
-// Experimental. An esbuild plugin that leaves out the parts of core.js an app cannot reach; see docs/guides/setup.md. A
-// development build gets the same core.js as production, with checks that throw if the app needs something that was left out.
+// Not recommended on its own: use record.js, which decides from a test run (docs/guides/setup.md) and uses this file only to
+// switch parts off. Reviews kept finding programs where the analysis here left out something they needed.
+//
+// An esbuild plugin that leaves out the parts of core.js an app cannot reach, by analyzing its source. A development build
+// gets the same core.js as production, with checks that throw if the app needs something that was left out.
 //
 //   plugins: [require('./src/kyvo/specialize')()]
 //
@@ -398,7 +401,7 @@ function analyze(code) {
     all.forEach(({ key, value, via }, j) => {
       if (key == 'style' && !(value.type == 'ObjectExpression' && value.properties.every(p => p.type == 'Property' && keyName(p) !== undefined && keyName(p) != '__proto__' && keyName(p)[0] != '-')))
         keep('ANY_STYLE', `${name} has a style that is not an object literal of plain properties`);
-      if (/^(list|form|innerHTML|outerHTML)$/.test(key)) keep('SPECIAL_ATTRS', `${name} has the attribute ${key}`);
+      if (/^(list|form|innerHTML|outerHTML)$/.test(key) || tag != 'svg' && /^(width|height|spellcheck|draggable|translate)$/.test(key) && !(value.type == 'Literal' && typeof value.value != 'string')) keep('SPECIAL_ATTRS', `${name} has the attribute ${key}`);
       if (key == 'checked') keep('LATE_VALUES', `${name} has checked`);
       if (key == 'value') {
         const types = all.filter(a => a.key == 'type');

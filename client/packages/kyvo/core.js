@@ -9,7 +9,7 @@
 //   EFFECT_DEPS    effect(fn, deps): without it an effect runs once
 //   ANY_STYLE      a style that is a string, or has custom properties; without it every style is an object of plain properties
 //   LATE_VALUES    `value` and `checked` are applied after the children and the other attributes
-//   SPECIAL_ATTRS  list, form, innerHTML and outerHTML
+//   SPECIAL_ATTRS  list, form, innerHTML and outerHTML; width, height, spellcheck, draggable and translate given a string
 //   LOOSE_STYLES   an element's style can go away, lose a key or hold null; without it each styled element always has the same keys
 //   MOVES          a keyed child can change position; without it a child is only ever compared with the one that was in its place
 //   INITS          state(() => ...) and ref({...}); without it state gets an object and ref a function
@@ -90,9 +90,12 @@ function flush() {
 
 // ---------------------------------------------------------------- store
 // Shallow, set-trap-only proxy. `notify(key)` is called after every changed write.
+const stores = (typeof __DEV__ === 'undefined' || __DEV__) && new WeakSet();   // dev: every store, so that one is not frozen as another's initial value
 export function store(obj, notify) {
   let fns;
-  return new Proxy(obj, {
+  // The initial values too, or the first in-place change would go unnoticed. Not `obj` itself: assigning to its fields is what a store is for.
+  if (typeof __DEV__ === 'undefined' || __DEV__) for (const v of Object.values(obj)) if (!stores.has(v)) freeze(v);
+  const px = new Proxy(obj, {
     ...(MEMO ? READS : {}),
     set(t, k, v) {
       if (WATCH && k === V) {
@@ -113,6 +116,8 @@ export function store(obj, notify) {
       return true;
     }
   });
+  if (typeof __DEV__ === 'undefined' || __DEV__) stores.add(px);
+  return px;
 }
 
 // MEMO: notes that the component being rendered read `v`, so that it can be asked later whether it still would. A value it then
@@ -260,7 +265,7 @@ const customProperty = style => { for (const k in style) if (k[0] == '-') return
 function setAttr(dom, name, value, old, svg) {
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     if (!ANY_STYLE && name == 'style' && value && (typeof value == 'string' || customProperty(value))) leftOut('ANY_STYLE', 'a style is a string or has a custom property');
-    if (!SPECIAL_ATTRS && /^(list|form|innerHTML|outerHTML)$/.test(name)) leftOut('SPECIAL_ATTRS', `an element has the attribute ${name}`);
+    if (!SPECIAL_ATTRS && (/^(list|form|innerHTML|outerHTML)$/.test(name) || !svg && typeof value == 'string' && /^(width|height|spellcheck|draggable|translate)$/.test(name))) leftOut('SPECIAL_ATTRS', `an element has the attribute ${name}`);
   }
   if (name == 'style') {
     if (ANY_STYLE) {
@@ -289,8 +294,12 @@ function setAttr(dom, name, value, old, svg) {
   } else if (name != 'children' && name != 'key' && name != 'ref' && (!SPECIAL_ATTRS || name != 'innerHTML' && name != 'outerHTML')) {
     // innerHTML and outerHTML are skipped so that data spread into props cannot create markup. Set trusted HTML through a ref.
     // Property when the element has one (value, checked, disabled, href, ...), else attribute.
-    const gone = UNSET && (value == null || value === false);
-    if (!(SVG && svg) && name in dom && (!SPECIAL_ATTRS || name != 'list' && name != 'form')) dom[name] = gone ? '' : value;
+    // Attributes: list and form, whose properties are read-only, and these five when given a string, which their numeric or true/false
+    // properties would misread ('100%' as 0, 'false' as true).
+    const prop = !(SVG && svg) && name in dom && (!SPECIAL_ATTRS || name != 'list' && name != 'form' && !(typeof value == 'string' && /^(width|height|spellcheck|draggable|translate)$/.test(name)));
+    // A true/false property is given false: taking its attribute away can mean true (spellcheck, or draggable on an <img>).
+    const gone = UNSET && (value == null || value === false && !(prop && typeof dom[name] == 'boolean'));
+    if (prop) dom[name] = gone ? '' : value;
     else if (!gone) dom.setAttribute(name, value === true ? '' : value);
     if (gone) dom.removeAttribute(name);
   }
@@ -298,9 +307,11 @@ function setAttr(dom, name, value, old, svg) {
 
 // `value` and `checked` are applied after the children exist (a select needs its options) and after type/min/max (a range clamps).
 const late = k => +(k == 'value' || k == 'checked');
+// The browser refuses some values (`size={0}`). Like an error from a component, that is thrown once the render has finished.
+const trySetAttr = (dom, k, v, old, svg) => { try { setAttr(dom, k, v, old, svg); } catch (e) { later(e); } };
 function diffAttrs(dom, next, prev, svg, pass = 0) {
-  if (UNSET) for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, null, prev[k], svg);
-  for (const k in next) if (next[k] !== prev[k] && (!LATE_VALUES || late(k) == pass)) setAttr(dom, k, next[k], prev[k], svg);
+  if (UNSET) for (const k in prev) if (!(k in next) && (!LATE_VALUES || late(k) == pass)) trySetAttr(dom, k, null, prev[k], svg);
+  for (const k in next) if (next[k] !== prev[k] && (!LATE_VALUES || late(k) == pass)) trySetAttr(dom, k, next[k], prev[k], svg);
 }
 
 // Dev only: does an element need UNSET? Only what differs from the last render is ever written.
@@ -426,7 +437,7 @@ function diff(i, vnode, svg) {
       if (why) leftOut('UNSET', `a <${vnode.type}> ${why}`);
     }
     diffAttrs(i._dom, vnode.props, old.props, s);
-    diffChildren(i, vnode.props.children, s);
+    diffChildren(i, vnode.props.children, s && vnode.type != 'foreignObject');   // what is in a <foreignObject> is HTML
     if (LATE_VALUES) diffAttrs(i._dom, vnode.props, old.props, s, 1);
     if (MEMO) i.d = i._kids.some(k => k._c || k.d);
   }

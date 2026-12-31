@@ -25,7 +25,7 @@ measure('kyvo core + classes()', `import { h, render, store, watch, state, effec
 measure('kyvo core + lazy()', `import { h, render, store, watch, state, effect } from './core.js'; import { lazy } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, lazy];`);
 measure('kyvo core + Exit()', `import { h, render, store, watch, state, effect } from './core.js'; import { Exit } from './helpers.js'; ${keep} [h, render, store, watch, state, effect, Exit];`);
 
-// kyvo's share of the smallest apps: what each imports, alone, first as it is and then without the parts that app does not need.
+// How much of kyvo the smallest apps ship, how much of the whole core that leaves out, and what they ship with tree shaking alone.
 const fs = require('fs'), specialize = require('../specialize'), core = path.join(root, 'core.js');
 const APPS = {
   'a static <h1>': ['h, render', `render(<h1>Hello</h1>, document.body);`],
@@ -35,16 +35,18 @@ const APPS = {
 };
 (async () => {
   const options = { bundle: true, minify: true, mangleProps: /^_/, format: 'esm', write: false, define: { __DEV__: 'false' }, jsxFactory: 'h', logLevel: 'error' };
-  console.log('\nkyvo alone, mangled _, in an app that is        plain   unused parts left out (brotli)');
+  const source = fs.readFileSync(core, 'utf8');
+  const size = async (names, contents) => {
+    const only = { name: 'core', setup(b) { b.onLoad({ filter: /[\\/]core\.js$/ }, () => ({ contents, loader: 'js' })); } };
+    const r = await esbuild.build({ ...options, stdin: { contents: `export { ${names} } from './core.js';`, resolveDir: root }, plugins: [only] });
+    return br(Buffer.from(r.outputFiles[0].text.replace(/export\s*\{[^}]*\};?\s*$/, '')));   // the export list is not kyvo's
+  };
+  const whole = await size('h, render, store, watch, state, effect, ref', source);
+  console.log(`\nThe whole core, mangled _: ${whole} brotli\n${'an app that is'.padEnd(32)}   ships   left out   (tree shaking alone ships)`);
   for (const [name, [names, app]] of Object.entries(APPS)) {
     let need;
     await esbuild.build({ ...options, stdin: { contents: `import { ${names} } from './core.js'; ${app}`, resolveDir: root, loader: 'jsx' }, plugins: [specialize({ log: n => { need = n; } })] });
-    const size = async source => {
-      const only = { name: 'core', setup(b) { b.onLoad({ filter: /[\\/]core\.js$/ }, () => ({ contents: source, loader: 'js' })); } };
-      const r = await esbuild.build({ ...options, stdin: { contents: `export { ${names} } from './core.js';`, resolveDir: root }, plugins: [only] });
-      return br(Buffer.from(r.outputFiles[0].text.replace(/export\s*\{[^}]*\};?\s*$/, '')));   // the export list is not kyvo's
-    };
-    const source = fs.readFileSync(core, 'utf8');
-    console.log(name.padEnd(46), String(await size(source)).padStart(6), String(await size(specialize.specialized(source, { ...need, ...Object.fromEntries(specialize.RECORDED.map(k => [k, false])) }))).padStart(10));
+    const ships = await size(names, specialize.specialized(source, { ...need, ...Object.fromEntries(specialize.RECORDED.map(k => [k, false])) }));
+    console.log(name.padEnd(32), String(ships).padStart(7), String(whole - ships).padStart(10), String(await size(names, source)).padStart(12));
   }
 })();

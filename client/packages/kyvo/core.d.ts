@@ -93,12 +93,15 @@ export type StyleObject = { [K in keyof CSSStyleDeclaration as CSSStyleDeclarati
 type IfEquals<X, Y, A, B> = (<T>() => T extends X ? 1 : 2) extends (<T>() => T extends Y ? 1 : 2) ? A : B;
 type WritableKeys<T> = { [K in keyof T]-?: IfEquals<{ [Q in K]: T[K] }, { -readonly [Q in K]: T[K] }, K, never> }[keyof T];
 
+/** Properties that also take the string HTML has for them, which the framework sets as an attribute. */
+type AsString<K> = K extends 'spellcheck' | 'draggable' ? 'true' | 'false' : K extends 'translate' ? 'yes' | 'no' : K extends 'width' | 'height' ? string : never;
+
 /** DOM properties the framework can set (it assigns a property when the element has one). */
 type Settable<T> = {
   // Index signatures (HTMLFormElement has `[name: string]: any`) must not leak in and make every attribute `any`.
   [K in WritableKeys<T> as string extends K ? never : number extends K ? never
     : K extends `on${string}` | 'style' | 'children' | 'classList' | 'innerHTML' | 'outerHTML' ? never
-    : T[K] extends (...args: any[]) => any ? never : K]?: T[K] | null;
+    : T[K] extends (...args: any[]) => any ? never : K]?: T[K] | AsString<K> | null;
 };
 
 type Handler<E, T> = (e: E & { currentTarget: T }) => unknown;

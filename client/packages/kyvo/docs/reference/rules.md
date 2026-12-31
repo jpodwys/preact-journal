@@ -4,7 +4,7 @@ Every rule kyvo asks you to follow, what happens if you break it, and whether an
 
 | Rule | If you break it | Caught? |
 |---|---|---|
-| [Replace store values](../concepts/state.md#replace-dont-mutate); never change them in place | The change isn't detected, so nothing re-renders | Development: assigned values are deep-frozen, so the change throws a `TypeError` at the line. Types: store reads are `readonly`. Production: silent |
+| [Replace store values](../concepts/state.md#replace-dont-mutate); never change them in place | The change isn't detected, so nothing re-renders | Development: values are deep-frozen, so the change throws a `TypeError` at the line. Types: store reads are `readonly`. Production: silent |
 | In long-lived callbacks (effects, timers, listeners, promise callbacks), [read `props.x`](../concepts/effects.md#stale-props), not destructured names | The callback acts on the value from the render that created it, possibly forever | Effects and `listen` handlers: development [warns](errors.md#stale-prop-warning) once the prop changes. Elsewhere: no |
 | In effects, timers and listeners, read `s.x` from `state`; don't use a name copied out with `const { x } = s` | The callback acts on that render's copy, possibly forever | Effects and `listen` handlers, common cases: development [warns](errors.md#stale-state-copy-warning). Elsewhere: no |
 | [Call `effect`, `listen` and `debounced` unconditionally](../concepts/effects.md#effect-order), in the same order, before any early return | A skipped or extra call shifts the others onto the wrong effect: wrong cleanup, spurious reruns | Development: throws when a render calls a different number than the first, or swaps two |

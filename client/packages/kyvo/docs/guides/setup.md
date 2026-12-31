@@ -12,7 +12,8 @@ src/kyvo/
   jsx.js         export { h } from './core.js';   (one line you add, so JSX needs no import)
   core.d.ts      types: optional, never bundled
   helpers.d.ts
-  specialize.js  an optional esbuild plugin for smaller production builds (below), never bundled
+  record.js      optional esbuild plugins for smaller production builds (below), never bundled
+  specialize.js  used by record.js to switch parts of the core off, never bundled
 ```
 
 `core.js` carries code adapted from Preact: keep [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) with any copy
@@ -129,7 +130,7 @@ the file changes.
 | gives an effect deps | `EFFECT_DEPS` |
 | uses a string style, or a custom property in a style object | `ANY_STYLE` |
 | sets a `value` or `checked` that may depend on the order it is applied in | `LATE_VALUES` |
-| sets `list`, `form`, `innerHTML` or `outerHTML` | `SPECIAL_ATTRS` |
+| sets `list`, `form`, `innerHTML` or `outerHTML`, or gives an HTML element's `width`, `height`, `spellcheck`, `draggable` or `translate` a string | `SPECIAL_ATTRS` |
 | gives an element that is already there its first style object, takes one or part of one off, or has a `null` in one | `LOOSE_STYLES` |
 | moves a keyed child, or replaces several children at once in a way that could be noticed | `MOVES` |
 | passes `state` a function or `ref` a plain value | `INITS` |
@@ -159,8 +160,18 @@ the file changes.
   either way.
 - **The whole app must be in the test run's reach.** Code that arrives separately, from a script tag say, has to be exercised too.
 
-[`specialize.js`](../../specialize.js) is an older way to choose the parts, by analyzing the source. It is not recommended: reviews kept
-finding programs where it left out something they needed. `record.js` still uses it to switch parts off.
+### Why tests, and not tree shaking?
+
+kyvo uses both. Tree shaking drops what you never import, so a helper you don't use costs nothing. But it works on whole functions, and
+most of what's left of kyvo is one function calling another on every render. The code that moves a keyed child sits inside the code that
+updates any children. Every app calls that, so a bundler has to keep all of it.
+
+We could have made each part something you import or switch on. Then you'd have to know which parts your app needs, and forgetting one
+would be a bug.
+
+So the build works it out. We found static analysis too unreliable for this, and landed on a test-driven approach. Your tests already run
+your app, so kyvo watches them and keeps the parts they needed. The catch is that it only knows what your tests show it, which is why
+development builds throw when a part you left out turns out to be needed.
 
 ## Skipping components that have not changed
 
@@ -175,9 +186,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,759 B |
-| Core, `_` fields mangled | 1,738 B |
-| Core and every helper, mangled | 2,444 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,765 B |
+| Core, `_` fields mangled | 1,735 B |
+| Core and every helper, mangled | 2,448 B |
 
 | Helper | Adds |
 |---|---:|
@@ -192,15 +203,18 @@ little more.
 
 ### The smallest apps
 
-How much of an app is kyvo, not counting the app's own code (`_` fields mangled). The last column has the
-[unused parts left out](#leaving-out-what-an-app-does-not-use):
+How much of kyvo each app ships, not counting the app's own code, once the build
+[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,810 B, measured the same way (`_` fields
+mangled). The more an app uses, the less is left out:
 
-| App | kyvo alone | Unused parts left out |
+| App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 1,445 B | 980 B |
-| A counter with `store` | 1,561 B | **1,071 B** |
-| A counter with `state` | 1,599 B | 1,100 B |
-| `store`, `state`, `effect` and `ref` together | 1,719 B | 1,207 B |
+| A static `<h1>` | 1,007 B | 803 B |
+| A counter with `store` | **1,109 B** | 701 B |
+| A counter with `state` | 1,140 B | 670 B |
+| `store`, `state`, `effect` and `ref` together | 1,236 B | 574 B |
 
-These apps need none of the parts that can be left out, so this is as small as kyvo gets. A larger app keeps the parts it uses: a
-keyed list, for one, needs the code that moves keyed children.
+Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.8 KB.
+
+These apps need none of the optional parts, so this is as small as kyvo gets for what they use. A larger app keeps the parts it needs: a
+keyed list whose items move, for one, needs the code that moves them.

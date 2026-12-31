@@ -210,11 +210,12 @@ describe('MEMO: a component runs only when its props or what it read changed', (
   });
 
   it('a render that was cut short is repaired, also when another element is rendered in between', async () => {
-    const g = store({ n: 0, m: 0 }), other = mount(null), { setAttribute } = Element.prototype;
-    const A = () => <i data-x={g.n}><b>{g.n}</b></i>, App = () => <div><A /><u>{g.m}</u></div>;
+    const g = store({ n: 0, m: 0 }), other = mount(null), { createElement } = document;
+    const A = () => <i><em key={g.n} /><b>{g.n}</b></i>, App = () => <div><A /><u>{g.m}</u></div>;
     const host = mount(<App />), cap = captureErrors();
-    Element.prototype.setAttribute = function (k, v) { if (k == 'data-x') throw new Error('cut'); return setAttribute.call(this, k, v); };
-    try { g.n = 1; await frame(); } finally { Element.prototype.setAttribute = setAttribute; cap.restore(); }
+    document.createElement = () => { throw new Error('cut'); };   // the new <em>, before kyvo gets to the <b>
+    try { g.n = 1; await frame(); } finally { document.createElement = createElement; cap.restore(); }
+    expect(cap.errs.map(String)).to.deep.equal(['Error: cut']);
     expect(host.querySelector('b').textContent).to.equal('0');
     render(null, other);
     g.m = 1;
