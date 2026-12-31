@@ -470,6 +470,29 @@ describe('dev: deep freeze on assignment', () => {
     expect(() => b.list.push(1)).to.throw(TypeError);
   });
 
+  it('does not run a getter to freeze what is there: what it needs may come later', () => {
+    let ran = 0;
+    const make = () => ({ user: null, get name() { ran++; return this.user.name; } });
+    const s = store({ form: make() }), t = store(make());
+    s.other = make();
+    expect(ran).to.equal(0);
+    t.user = { name: 'a' };
+    expect(t.name).to.equal('a');
+  });
+
+  devOnly('throws when a value computed by a getter is assigned, and tells nobody of a change', () => {
+    const s = store({ n: 1, get twice() { return this.n * 2; }, get half() { return this.n / 2; }, set half(v) { this.n = v * 2; } }), seen = [];
+    let local;
+    watch(s, k => seen.push(k));
+    expect(() => { s.twice = 4; }).to.throw(/"twice" of a store or state is computed by a getter/);
+    expect(seen).to.deep.equal([]);
+    s.half = 2;
+    expect(s.twice).to.equal(8);
+    const C = () => { local = state({ get one() { return 1; } }); return <p />; };
+    mount(<C />);
+    expect(() => { local.one = 1; }).to.throw(/"one" of a store/);
+  });
+
   devOnly('also applies to state', () => {
     let local;
     const C = (p) => { local = state({}); return <p />; };

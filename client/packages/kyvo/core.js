@@ -80,13 +80,17 @@ const stores = (typeof __DEV__ === 'undefined' || __DEV__) && new WeakSet();   /
 export function store(obj, notify) {
   let fns;
   // The initial values too, or the first in-place change would go unnoticed. Not `obj` itself: assigning to its fields is what a store is for.
-  if (typeof __DEV__ === 'undefined' || __DEV__) for (const v of Object.values(obj)) if (!stores.has(v)) freeze(v);
+  if (typeof __DEV__ === 'undefined' || __DEV__) for (const k in obj) if (!stores.has(held(obj, k))) freeze(held(obj, k));
   const px = new Proxy(obj, {
     set(t, k, v) {
       if (WATCH && k === V) {
         if (typeof __DEV__ === 'undefined' || __DEV__) if (!WATCHERS && fns) leftOut('WATCHERS', 'a store is watched twice');
         if (WATCHERS) (fns || (fns = [])).push(v); else fns = v;
         return true;
+      }
+      if (typeof __DEV__ === 'undefined' || __DEV__) {
+        const own = Object.getOwnPropertyDescriptor(t, k);
+        if (own?.get && !own.set) throw new Error(`"${String(k)}" of a store or state is computed by a getter, so it cannot be assigned; assign what it is computed from`);
       }
       const prev = t[k];
       if (Object.is(prev, v)) return true;
@@ -111,10 +115,12 @@ export const watch = (px, fn) => {
   px[V] = fn;
 };
 
+// Dev: the value a field holds. A getter holds none, and is not run to find out: what it needs may not be there yet.
+const held = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.value;
 function freeze(v) {
   if (v && typeof v == 'object' && !Object.isFrozen(v) && (Array.isArray(v) || Object.getPrototypeOf(v) == Object.prototype)) {
     Object.freeze(v);
-    for (const k in v) freeze(v[k]);
+    for (const k in v) freeze(held(v, k));
   }
 }
 
