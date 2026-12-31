@@ -50,6 +50,16 @@ TypeError: Cannot assign to read only property 'name' of object '#<Object>'
 passed in is frozen too, so a reference you kept to it throws as well.
 **No error?** Code outside strict mode ignores the write silently: see [strict mode](../guides/setup.md#strict-mode).
 
+## computed by a getter
+
+```
+"<name>" of a store or state is computed by a getter, so it cannot be assigned; assign what it is computed from
+```
+
+**Cause:** the store has `get <name>() { ... }` and no setter, and something assigned to it.
+**Fix:** assign the fields the getter reads. In production the write is ignored or throws the browser's own error, depending on
+[strict mode](../guides/setup.md#strict-mode); where it is ignored, a render follows and watchers are told of a change.
+
 ## render loop
 
 ```
