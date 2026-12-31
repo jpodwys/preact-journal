@@ -14,6 +14,7 @@ one karma config (`test/karma.conf.js`), in two modes: `dev` and `prod`. `npm ru
 | `npm run test:server` | `server/middleware/precompressed-static.js` on a real express app: content-hash ETags, `no-cache`, 304 handling, fall-through. Lives in `test/server/`. |
 | `npm run test:build` | The name shortening step in `build-options.js`. Lives in `test/build/`. |
 | `npm run test:artifact` | The real `gulp build` output, served with the real CSP header and service worker. |
+| `npm run fuzz:kyvo` | Nothing in `kyvo-left-out.json` is needed after all: the app does the same with and without those parts, whatever is done to it. Lives in `test/fuzz/`. |
 | `npm run test:kyvo` | The framework's own specs (dev, minified, mangled) and its build plugin, which is also checked on random apps (`specialize-random.js`), on apps written to break it (`specialize-attacks.js`; with `--record` and `--random` the same is asked of `record.js`) and against harmless changes to the markup (`specialize-edits.js`). Lives in `client/packages/kyvo/test/`. |
 | `npm run test:examples` | The example app on kyvo (`client/packages/kyvo/examples/tasks`). |
 | `npm run test:types` | The TypeScript declarations. |
@@ -125,6 +126,22 @@ Scenarios: (1) logged-out: Login renders, the document carries the artifact's CS
 API calls. (2) logged-in: seeded storage, a real click navigates to an entry, a real edit produces the debounced PATCH with the
 right body, FAB plus typing produces the POST, no errors. (3) real `sw.js`: registers, controls the page on the second load,
 and with the origin server stopped and CDP offline the shell and a deep link render from the service worker's cache.
+
+## 6. Random use, with and without the parts of kyvo that are left out
+
+    npm run fuzz:kyvo                         # SEEDS=600 for a longer run; SEED=26 repeats one; ALSO=MOVES leaves out more
+
+`npm run record:kyvo` leaves out what no test needed, so it can be wrong about data no test has. Here each seed picks what is saved, what
+the server answers and when (or that it does not), and 60 steps: clicks, typing, scrolling, going back, arrow keys. It runs on
+all of kyvo and on kyvo as it ships, and after every step the two must show the same HTML, input values, focus and errors,
+with the same elements kept from the step before. Even seeds do only what a user can; odd ones also set the app's state directly.
+
+- The clock, animation frames, network, history and IndexedDB are fakes (`test/fuzz/page.js`), so a seed always does the same.
+- **If it fails,** the parts that seed needed are listed at the end. Write a test that needs them and record again.
+- **"Left out, and was needed"** without a failure means kyvo's development check could not rule out a difference, and there was none.
+- At the end it leaves out `SVG`, which the app needs, and fails if that goes unnoticed.
+
+It does not see other browsers, other code in the page (an extension), or anything a random run did not happen to do.
 
 ## Not covered
 

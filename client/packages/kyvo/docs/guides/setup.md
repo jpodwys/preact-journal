@@ -143,6 +143,12 @@ the file changes.
 | takes an attribute or handler off an element that stays, or gives one that is `null`, `undefined` or `false` | `UNSET` |
 | calls `watch` twice on one store | `WATCHERS` |
 
+### 4. Try data your tests don't have
+
+Tests show which parts your app needs with the data they give it. To look further, drive the app at random with a fixed seed, once on
+all of kyvo and once with `leaveOut`, and compare the page after every step. The journal does this in
+[`test/fuzz`](../../../../../test/fuzz/run.js).
+
 ### What to watch
 
 - **`MOVES`, `LATE_VALUES` and `LOOSE_STYLES` are kept when in doubt.** Whether they matter can depend on the browser, so only what is known
