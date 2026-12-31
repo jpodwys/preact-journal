@@ -417,6 +417,7 @@ Measured by deleting the code by hand; brotli bytes of the journal's page, each 
 Sections 2, 3 and 4 answer one question three ways: which components need to run? `MEMO` in `core.js` answers it once, for `state`, stores and props.
 
 - While a component runs, each store or `state` value it reads is written down with it (`i.u`). `state` is a store, so it needs nothing of its own.
+  For a getter of a store, the values it used are written down, not its result.
 - A render still starts at the root and walks the tree. A component runs only if a prop differs or a value it read is no longer the one it
   read. Otherwise its last output stands and the walk goes on below it. Elements that are the same object as last time are not compared.
 - There are no subscriptions, so nothing to unsubscribe and no order to get right.
@@ -428,7 +429,8 @@ and the bundle is the same, byte for byte.
 **What changes for an app.** A component may depend only on its props, stores and `state`. `s.n++` renders nothing if no component reads
 `s.n`. A component that shows data kept outside a store has to read a value that changes with it (see `shown` in the spreadsheet example). Best is for a parent to do so and pass the values on as props, so that only the children whose value changed run.
 A store's keys cannot be listed, or looked for with `hasOwn`, during a render (development throws; use `in`). An element that other code moved is put back only when its parent runs
-again. In development every skipped component is run anyway, and one that would show something else, or run an effect again, throws.
+again. An effect whose deps hold an object, array or function made during the render used to run after every render; now it runs only when its component
+does, and development does not report it. In development every skipped component is run anyway, and one that would show something else, or run an effect again, throws.
 
 **What still runs.** A component given children, or an object or function made during the render, has a new prop every time. Rows written
 straight into a list's own JSX are part of the list.

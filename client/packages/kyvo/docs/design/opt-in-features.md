@@ -68,7 +68,7 @@ The line that matters is whether the feature is **additive** or changes the **mo
 
 - **Flag the additive rows.** `memo` first (it is the cleanest and already measured), then fragments and error boundaries.
 - **Do not flag the mode rows, with one exception.** A switch that changes behaviour is a fork, so the rule is to adopt such a feature as the default or not at all. `MEMO` is the exception:
-  as the default it would cost every app about 205 B and add a rule that working apps break (a component may depend only on props, stores and `state`), for a gain few of them would notice.
+  as the default it would cost every app about 215 B and add a rule that working apps break (a component may depend only on props, stores and `state`), for a gain few of them would notice.
   Left out, it kept screens with thousands of components out of reach. What keeps the fork in check: kyvo's specs and every example run in both modes (`npm run test:all`), random apps are compared
   between them, and in development a component that breaks the rule throws. If that upkeep outgrows the use, remove the flag rather than add a second one.
 - **Batched writes should be default-on, not a flag.** It fixes a footgun, not a preference: `Object.assign(app, { entries, userId })` runs watchers key by key, mid-update, so a watcher can see

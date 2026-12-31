@@ -223,6 +223,46 @@ describe('MEMO: a component runs only when its props or what it read changed', (
     expect(host.querySelector('b').textContent).to.equal('1');
   });
 
+  counts('a getter is computed again, and its component run, only when something it read changed', async () => {
+    let computed = 0, ran = 0;
+    const g = store({ items: [3, 1], n: 0, get sorted() { computed++; return [...this.items].sort(); }, get first() { return this.sorted[0]; } });
+    const C = () => { ran++; return <i>{g.first}</i>; }, N = () => <b>{g.n}</b>;
+    const host = mount(<div><C /><N /></div>);
+    expect([computed, ran]).to.deep.equal([1, 1]);
+    g.n = 1;
+    await frame();
+    expect([computed, ran, host.textContent]).to.deep.equal([1, 1, '11']);
+    g.items = [5, 2];
+    await frame();
+    expect([computed, ran, host.textContent]).to.deep.equal([2, 2, '21']);
+  });
+
+  it('a getter follows the branch it took, another store, and a value from outside that it returns', async () => {
+    const other = store({ v: 'x' });
+    let outside = 1;
+    const g = store({ on: false, a: 1, n: 0, get pick() { return this.on ? this.a : other.v; }, get out() { return outside; } });
+    const C = () => <i>{g.pick}</i>, O = () => <b>{g.out}</b>, N = () => <u>{g.n}</u>;
+    const host = mount(<div><C /><O /><N /></div>), seen = [];
+    for (const write of [() => { other.v = 'y'; }, () => { g.on = true; }, () => { g.a = 2; }, () => { outside = 3; g.n = 1; }]) {
+      write();
+      await frame();
+      seen.push(host.textContent);
+    }
+    expect(seen).to.deep.equal(['y10', '110', '210', '231']);
+  });
+
+  it('an effect given a new object as a dep every time runs again only when its component does', async () => {
+    const g = store({ a: 0, b: 0 }), log = [];
+    const C = () => { effect(() => { log.push(g.a); }, [{}]); return <i>{g.a}</i>; };
+    mount(<div><C /></div>);
+    g.b = 1;
+    await frame();
+    if (MEMO) expect(log).to.deep.equal([0]);
+    g.a = 1;
+    await frame();
+    expect(log[log.length - 1]).to.equal(1);
+  });
+
   it('a getter of a store that throws stops only the component that reads it', async () => {
     const g = store({ items: [{ name: 'x' }], n: 0, get first() { return this.items[0].name; } });
     const Bad = () => <i>{g.first}</i>, After = () => <b>{g.n}</b>;

@@ -55,7 +55,7 @@ up with its data.
 ## With `MEMO` on
 
 Everything else on this page is kyvo as it comes. [`MEMO`](../../docs/design/render-ideas.md#7-memo-and-partial-renders-behind-a-flag-built-off-by-default),
-a build option of about 205 B, skips components whose props and reads have not changed. The largest sizes whose typical render stays under
+a build option of about 215 B, skips components whose props and reads have not changed. The largest sizes whose typical render stays under
 16.7 ms and that keep up with the data, two searches each:
 
 | Rendered at once | off | on |

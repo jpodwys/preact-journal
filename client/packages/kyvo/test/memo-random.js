@@ -1,7 +1,7 @@
 // usage: node test/memo-random.js [apps=200] [firstSeed=1]      needs Node >= 22 and Chrome (CHROME_BIN to point at one)
 //
 // MEMO must only change how often components run. Each seed makes a random app (components with props, `state`, two stores, keyed
-// lists, conditions, children, effects, refs, controlled inputs, writes during a render, components that throw) and random writes. It runs with
+// lists, getters, conditions, children, effects, refs, controlled inputs, writes during a render, components that throw) and random writes. It runs with
 // MEMO off and on, and after every write both must show the same DOM, have kept the same nodes, and have run the same effects and
 // refs and thrown the same errors.
 //
@@ -18,14 +18,16 @@ function generate(seed) {
   const count = 3 + rnd(4), throws = one(3), renderWrites = one(2);
   const component = i => {
     const has = { state: one(2), list: one(3) };
-    const value = () => pick(['g.n', 'g.x', 'k.n', 'k.on', 'p.v', 'p.w', 'p.z', 'p.z', 'p.o?.v', "'v' in p", ...(has.state ? ['s.n', 's.n', 's.on'] : []), "'t'"]);
+    const value = () => pick(['g.n', 'g.x', 'g.twice', 'g.odd', 'k.n', 'k.on', 'p.v', 'p.w', 'p.z', 'p.z', 'p.o?.v', 'p.o?.v', "'v' in p", ...(has.state ? ['s.n', 's.n', 's.on'] : []), "'t'"]);
+    // As text: `g.odd` is a new array every time, and an effect with one as a dep runs less often with MEMO, as documented.
+    const dep = () => `String(${value()})`;
     const cond = () => pick(['g.on', 'k.on', 'g.n > 1', 'p.v', ...(has.state ? ['s.on', 's.n % 2'] : [])]);
     const shown = v => `{String(${v})}`;
     const child = d => {
       const down = i + 1 < count && !one(3) ? i + 1 + rnd(count - i - 1) : 0;
       if (down) {
         const C = 'C' + down, props = [one(2) && `v={${value()}}`, one(2) && `w={${value()}}`, one(6) && 'f={() => {}}', one(5) && 'o={p}', one(2) && `{...(${cond()} && { z: 5 })}`, one(4) && `key={${pick(["'a'", "'a' + g.n", 'k.n'])}}`].filter(Boolean).join(' ');
-        return pick([`<${C} ${props}/>`, `<${C} ${props}/>`, `<${C} ${props}>${shown(value())}</${C}>`, `{${cond()} && <${C} ${props}/>}`, `{g.list.map(y => <${C} key={y} v={y}/>)}`, `{kept${down} ||= <${C} v="kept"/>}`]);
+        return pick([`<${C} ${props}/>`, `<${C} o={p}/>`, `<${C} ${props}>${shown(value())}</${C}>`, `{${cond()} && <${C} ${props}/>}`, `{g.list.map(y => <${C} key={y} v={y}/>)}`, `{kept${down} ||= <${C} v="kept"/>}`]);
       }
       return pick([
         () => shown(value()), () => `<b title={${value()}}>${shown(value())}</b>`, () => `{${cond()} && <i>${shown(value())}</i>}`, () => `<input value={String(${value()})}/>`, () => '{p.children}',
@@ -37,7 +39,7 @@ function generate(seed) {
     return `let kept${i};
 const C${i} = p => {
   ${has.state ? `const s = state({ n: 0, on: 1 }); effect(() => { live.push(s); return () => { live.splice(live.indexOf(s), 1); }; });` : ''}
-  ${one(2) ? `effect(() => { log('on ${i}'); return () => log('off ${i}'); }, [${one(2) ? value() : ''}]);` : ''}
+  ${one(2) ? `effect(() => { log('on ${i}'); return () => log('off ${i}'); }, [${one(2) ? dep() : ''}]);` : ''}
   ${renderWrites && one(2) ? pick([has.state ? 's.n > 2 && (s.n = 0);' : '', 'g.x > 2 && (g.x = g.x - 1); log(g.x > 9);', 'k.n < 2 && k.n++; log(k.n > 9);']) : ''}
   ${throws && one(3) ? `if (${pick(['g.n == 2', 'k.n == 3', has.state ? 's.n == 1' : 'g.x == 1'])}) throw new Error('C${i}');` : ''}
   ${one(4) ? `if (${cond()}) return ${pick(['null', shown(value()).slice(1, -1), `<em>${shown(value())}</em>`])};` : ''}
@@ -45,7 +47,7 @@ const C${i} = p => {
 };`;
   };
   const code = `import { h, render, store, state, effect } from ${JSON.stringify(CORE)};
-const g = store({ n: 1, x: 0, on: 1, list: [1, 2, 3] }), k = store({ n: 2, on: 0 }), live = [], log = (...a) => window.log.push(a.join(' '));
+const g = store({ n: 1, x: 0, on: 1, list: [1, 2, 3], get twice() { return this.n * 2; }, get odd() { return this.on ? this.list.filter(y => y % 2) : k.n; } }), k = store({ n: 2, on: 0 }), live = [], log = (...a) => window.log.push(a.join(' '));
 ${Array.from({ length: count }, (_, i) => component(count - 1 - i)).join('\n')}
 window.start = root => { render(<C0 v="top"/>, root); };
 window.write = w => { const s = w.live === undefined ? { g, k }[w.to] : live[w.live % (live.length || 1)]; if (s) Object.assign(s, w.set); };`;
@@ -61,7 +63,8 @@ const bundle = async (code, core) => (await esbuild.build({ stdin: { contents: c
 
 // Ways to get MEMO wrong. [what goes wrong, what is there, what replaces it]
 const MISTAKES = [
-  ['a value the component overwrote is forgotten', 'cur && cur.u.push([t, k, t[k]])', 'cur && (cur.u = cur.u.filter(r => r[0] != t || r[1] != k), cur.u.push([t, k, t[k]]))'],
+  ['a value the component overwrote is forgotten', 'if (cur && cur.u.length == n) cur.u.push([t, k, v]);', 'if (cur && cur.u.length == n) cur.u = cur.u.filter(r => r[0] != t || r[1] != k), cur.u.push([t, k, v]);'],
+  ['what a getter read is forgotten', 'v = Reflect.get(t, k, r);', 'v = t[k]; if (Object.getOwnPropertyDescriptor(t, k)?.get) return v;'],
   ['reads are not looked at', 'return u.some(([t, k, v]) => t[k] !== v);', ''],
   ['props are not looked at', 'for (const k in b) if (a[k] !== b[k] || b[k] instanceof Props) return 1;', ''],
   ['a prop that is new goes unnoticed', 'a[k] !== b[k] ||', 'k in a && a[k] !== b[k] ||'],

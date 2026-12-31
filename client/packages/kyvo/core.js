@@ -122,10 +122,15 @@ export function store(obj, notify) {
 
 // MEMO: notes that the component being rendered read `v`, so that it can be asked later whether it still would. A value it then
 // overwrote itself stays in the list: the component decided something on a value that is gone, so it has to run again.
+// A getter reads through the store too, so what it used is noted instead of its result, which may be a new array every time.
 function Props() {}
 const READS = {
-  get: (t, k) => (cur && cur.u.push([t, k, t[k]]), t[k]),
-  has: (t, k) => (READS.get(t, k), k in t)
+  get: (t, k, r) => {
+    const n = cur && cur.u.length, v = Reflect.get(t, k, r);
+    if (cur && cur.u.length == n) cur.u.push([t, k, v]);
+    return v;
+  },
+  has: (t, k) => (READS.get(t, k, t), k in t)
 };
 if (typeof __DEV__ === 'undefined' || __DEV__) READS.ownKeys = t => {
   if (cur) throw new Error('the keys of a store or state are listed during a render (Object.keys, a spread, for...in), which does not see a key added later; read the values by name, or keep them in one object under a key');
