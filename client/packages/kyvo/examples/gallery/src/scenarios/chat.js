@@ -34,7 +34,6 @@ function Room(props) {
     if (!text) return;
     add(props.room, text);
     me.socket.send(text);
-    e.currentTarget.reset();
     chat.drafts = { ...chat.drafts, [props.room]: '' };
   };
 

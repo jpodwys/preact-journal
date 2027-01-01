@@ -268,7 +268,7 @@ describe('DOM details', () => {
   it('setting a handler to null removes it; an unchanged handler is not re-added', () => {
     const adds = [];
     const orig = Element.prototype.addEventListener;
-    Element.prototype.addEventListener = function (t, ...r) { adds.push(t); return orig.call(this, t, ...r); };
+    Element.prototype.addEventListener = function (t, ...r) { if (this.nodeName == 'BUTTON') adds.push(t); return orig.call(this, t, ...r); };
     try {
       const calls = [];
       const fn = () => calls.push(1);

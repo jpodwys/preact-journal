@@ -50,7 +50,7 @@ export function h(type, props, ...children) {
 const leftOut = (name, what) => { throw new Error(`kyvo: ${what}, but this build leaves out ${name}, which that needs. No test recorded it; record again, or remove it from the list of parts left out.`); };
 
 // ---------------------------------------------------------------- scheduling
-let root, rendering, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
+let root, rendering, busy, cur, scheduled, wrote, chain = 0, mountQueue = [], refQueue = [];
 
 // An error from a component or a cleanup is thrown after the render has finished (drain throws the first), not from the middle
 // of it: a render cut short would leave kyvo's records out of step with the page.
@@ -60,7 +60,15 @@ function schedule() {
   if (!scheduled) { scheduled = 1; requestAnimationFrame(flush); }
 }
 
+// What a person does next should meet the page as their last action left it: a render still waiting for its frame runs now, before
+// any handler of a click, Enter or submit. Otherwise a handler made by the last render could act on old values, and a field typed in
+// and submitted within a frame would keep its text ('' was rendered last, and '' is asked for again). Not for other keys: typing
+// faster than an app renders would queue up. Not in the middle of a render (an effect may call click()), nor for a click on an
+// <input>: a checkbox has already changed itself by now, and rendering would undo it.
+const catchUp = e => { if (!busy && (e.key || 'Enter') == 'Enter' && !(e.type == 'click' && 'checked' in e.composedPath()[0])) flush(); };
+
 function flush() {
+  if (!scheduled) return;   // that render has already run
   scheduled = 0;
   if (typeof __DEV__ === 'undefined' || __DEV__) {
     const w = wrote;
@@ -694,25 +702,29 @@ function diffChildren(i, kids, svg) {
   i._kids = next;
 }
 
-function drain() {
+function drain(was) {
   const q = refQueue.concat(mountQueue); // after commit: every ref first, then every effect
   let err, bad;
   mountQueue = [];
   refQueue = [];
   for (const f of q) try { f(); } catch (e) { if (!bad) { bad = 1; err = e; } }
+  busy = was;
   if (bad) throw err;
 }
 
 export function render(vnode, el) {
   if (typeof __DEV__ === 'undefined' || __DEV__) if (!ROOTS && (!vnode || root && root[1] != el)) leftOut('ROOTS', 'render is called with nothing, or with a second element');
   if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 1;
+  const was = busy;
+  busy = 1;
   try {
     const t = el._t;
+    if (!t) for (const e of ['click', 'keydown', 'submit']) el.addEventListener(e, catchUp, true);
     el._t = diff(t, ROOTS ? vnode || '' : vnode);
     if (ROOTS ? el._t !== t && !rootDom(el._t).parentNode : !t) el.appendChild(rootDom(el._t));
   }
-  catch (e) { mountQueue = []; refQueue = []; throw e; }
+  catch (e) { mountQueue = []; refQueue = []; busy = was; throw e; }
   finally { if (typeof __DEV__ === 'undefined' || __DEV__) rendering = 0; }
   root = !ROOTS || vnode ? [vnode, el] : root && root[1] == el ? 0 : root;
-  drain();
+  drain(was);
 }

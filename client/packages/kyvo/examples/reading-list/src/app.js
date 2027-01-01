@@ -10,7 +10,6 @@ function AddBook() {
     const title = s.title.trim();
     if (!title) return;
     addBook(title);
-    e.currentTarget.reset();
     s.title = '';
   };
   return (

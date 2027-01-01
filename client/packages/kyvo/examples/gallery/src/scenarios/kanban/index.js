@@ -17,7 +17,6 @@ export default function Kanban() {
     e.preventDefault();
     if (!s.title.trim()) return;
     add(s.title.trim());
-    e.currentTarget.elements.title.value = '';   // not reset(): the search box is in this form too
     s.title = '';
   };
 
@@ -26,7 +25,7 @@ export default function Kanban() {
   return (
     <div class={classes('kanban', prefs.compact && 'compact')}>
       <form onsubmit={create}>
-        <input name="title" aria-label="New card" placeholder="New card" value={s.title} oninput={e => { s.title = e.target.value; }} />
+        <input aria-label="New card" placeholder="New card" value={s.title} oninput={e => { s.title = e.target.value; }} />
         <button>Add card</button>
         <input aria-label="Search cards" placeholder="Search" oninput={e => search(e.target.value)} />
         <button type="button" aria-expanded={String(s.settings)} onclick={() => { s.settings = !s.settings; }}>Settings</button>

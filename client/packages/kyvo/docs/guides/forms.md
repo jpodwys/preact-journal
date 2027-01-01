@@ -29,8 +29,6 @@ kyvo compares `value` with the value **it rendered last time**, not with what is
   }}
   ```
 
-  [Clearing a field after submit](#clearing-a-field-after-submit) needs the same care.
-
 ## Uncontrolled inputs
 
 If nothing but the user ever sets a field, leave `value` out and read the element when you need it, from the event or a
@@ -85,28 +83,9 @@ function Signup(props) {
 }
 ```
 
-Validation is a function (`errors()`), called inside the handler too: a value computed during render could be a
-keystroke behind when the submit arrives.
+Validation is a function (`errors()`), called inside the handler too, so it always checks what is in the state now.
 
-## Clearing a field after submit
-
-Reset the form as well as the state:
-
-```jsx
-const submit = e => {
-  e.preventDefault();
-  addTask(s.text);
-  e.currentTarget.reset();
-  s.text = '';
-};
-```
-
-Setting only the state can leave the text in the field. If the user types and submits before the next render, kyvo last
-rendered `''` and is asked for `''` again, so it writes nothing.
-
-- `reset()` puts **every** field of the form back to its initial HTML value. To clear one field and leave the others alone,
-  set that input's `value` to `''` instead.
-- After an `await`, `e.currentTarget` is `null`: keep the form in a variable first.
+To empty a field after a submit, set its state back: `s.email = ''`.
 
 ## Editing in place
 

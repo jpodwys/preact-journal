@@ -4,8 +4,9 @@
 > published as a website, [jpodwys.github.io/preact-journal](https://jpodwys.github.io/preact-journal/). This README is the older single-page reference and will be
 > retired.
 
-A tiny UI framework (from 1 KB brotli, and 1.8 KB for the whole core; see [Size](#size)) built on one idea: **brute force**. Any
-write to a store schedules one re-render of the whole tree from the root on the next animation frame, and a small keyed
+A tiny UI framework (from 1.1 KB brotli, and 1.9 KB for the whole core; see [Size](#size)) built on one idea: **brute force**. Any
+write to a store schedules one re-render of the whole tree from the root on the next animation frame (or before the next
+click, Enter or submit, if that comes first), and a small keyed
 vdom diff keeps that cheap. There are no subscriptions, no context, no per-component scheduling and no `memo`, because
 nothing you display needs to know *what* changed. The one thing you do say is when work must restart:
 [`effect`](#effectfn-deps).
@@ -95,22 +96,22 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 ### Size
 
 `node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
-(`h`, `render`, `store`, `watch`, `state`, `effect`, and `ref`, about 15 B more) is 1.8 KB when `_`-prefixed internal fields are mangled with esbuild's
-`mangleProps: /^_/` and 1.9 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.6 KB mangled.
+(`h`, `render`, `store`, `watch`, `state`, `effect`, and `ref`, about 15 B more) is 1.9 KB, a little less when `_`-prefixed internal fields are mangled with esbuild's
+`mangleProps: /^_/`; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.7 KB mangled.
 `Exit` is the largest helper, about 500 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
 
 A production build can also [leave out the parts of the core](docs/guides/setup.md#leaving-out-what-an-app-does-not-use) that none of
 your tests needed. It is only as reliable as your tests are thorough. This is how
-much of kyvo a small app then ships, and how much of the whole core (1,810 B, measured the same way) that leaves out:
+much of kyvo a small app then ships, and how much of the whole core (1,902 B, measured the same way) that leaves out:
 
 | App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 1,007 B | 803 B |
-| A counter with `store` | **1,109 B** | 701 B |
-| A counter with `state` | 1,140 B | 670 B |
-| `store`, `state`, `effect` and `ref` together | 1,236 B | 574 B |
+| A static `<h1>` | 1,130 B | 772 B |
+| A counter with `store` | **1,202 B** | 700 B |
+| A counter with `state` | 1,232 B | 670 B |
+| `store`, `state`, `effect` and `ref` together | 1,333 B | 569 B |
 
-Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.8 KB.
+Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.9 KB.
 
 ## Mental model
 
@@ -135,7 +136,7 @@ Without the recording step, tree shaking alone gets these apps to between 1.5 an
 | Something computed from state | a plain function of the store, called in the component | n/a |
 
 Consequences worth internalizing: reads need no subscription (any component can read any store by importing it);
-writes are synchronous but rendering never is (a write does not change the DOM until the next frame); and
+writes are synchronous but rendering never is (a write does not change the DOM until the next frame, or the next click, Enter or submit); and
 renders are cheap because the diff touches only what changed, but they are not free (see [Performance](#performance)).
 
 ## API
@@ -506,7 +507,7 @@ names). The gallery's "Another library" scenario runs this.
 | One unkeyed `state` and one unkeyed `ref` per component; extra slots need a key | The second call throws | Dev only |
 | Call `state`, `effect`, `ref`, `listen` and `debounced` only while a component renders | There is no component for them to belong to | Dev: throws `called outside a component render`. Production: undefined behaviour |
 | Give work that depends on a value that value in `deps` (or key the component by it) | An effect with no `deps` keeps the first render's value: it shows the old id | No |
-| In a handler, recompute from state; do not use a value computed during render | It can be a keystroke behind: two events can arrive before the next frame. Make it a function (`const errors = () => check(s)`) and call it where needed | No |
+| In a handler, recompute from state; do not use a value computed during render | It can be a keystroke behind: an `input`, `change`, `blur` or pointer event can arrive before the next frame. Make it a function (`const errors = () => check(s)`) and call it where needed | No |
 | Numeric style values need units | The browser ignores `top: 40` | Dev: throws, naming the property (and any value the browser ignores, or a name it does not know) |
 | A component returns one element, a string, a number or null; no fragments | It renders nothing | Dev: throws, naming what it returned (an array, `true`, a function, a plain object) |
 | Children are strings, numbers and elements, not objects | An object or `Date` child is dropped; a function child of an element is drawn as its source | Dev: throws, naming it (a function child of a *component* is allowed: render props) |

@@ -44,6 +44,7 @@ it('counts clicks', async () => {
 
 - **A store write doesn't change the DOM until the next frame.** After a click, a direct store write, a timer or a
   resolved promise, `await settle()` (or a helper that retries an assertion until it passes) before asserting.
+- **A click, Enter or a submit renders what was written before it**, never what its own handlers write.
 - **`render(vnode, host)` is synchronous**, so it can force a render when a test needs one immediately.
 - **Avoid fixed sleeps.** Wait for the condition you expect instead:
 

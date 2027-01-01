@@ -12,7 +12,7 @@ Every rule kyvo asks you to follow, what happens if you break it, and whether an
 | Don't put values in `deps` that should not restart the work | Needless restarts: a socket reconnects on every render | No |
 | One unkeyed `state` and one unkeyed `ref` per component; extra slots need a key | The second call would share the first's slot or object | Development: throws |
 | Call `state`, `effect` and `ref` only [during a render](errors.md#called-outside-a-component-render) | There is no component for them to belong to | Development: throws. Types: no. Production: fails with an unrelated error |
-| [In a handler, recompute derived values](../concepts/state.md#reading-in-handlers); don't use one computed during render | It can be a keystroke behind: two events can arrive before the next frame | No |
+| [In a handler, recompute derived values](../concepts/state.md#reading-in-handlers); don't use one computed during render | It can be a keystroke behind: an `input`, `change`, `blur` or pointer event can arrive before the next frame | No |
 | Give list items [stable, unique keys](../guides/lists-and-keys.md#stable-keys) | State, focus and effects move to the wrong row when the list changes | Duplicates: development throws. Unstable or missing keys: no |
 | [Key unkeyed siblings of a list](../guides/lists-and-keys.md#mixed-children), or wrap the list in its own element | A sibling after a list that changes length loses its state | No |
 | A component returns one element, a string, a number or nothing | It renders nothing | Development: throws, naming the component and what it returned |
