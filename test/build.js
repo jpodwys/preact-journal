@@ -62,6 +62,7 @@ module.exports = async function build (suite, mode) {
     define: { ...shipped.define, SW_SOURCE: JSON.stringify(sw) },
     reserveProps: /^__karma__$/,   // boot.spec.js reads window.__karma__, which karma itself defines
     plugins: [bootEntry, process.env.KYVO === 'record' ? record() : appKyvo],
+    sourcemap: process.env.KYVO === 'record' && 'external',   // test/record.js says which lines need a part
     logLevel: 'warning'
   });
   if(prod) await minifyLikeProduction(outfile);

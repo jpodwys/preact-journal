@@ -10,7 +10,7 @@ import { listen, debounced, lazy, Exit, classes } from './kyvo/helpers.js';
 | [`listen`](#listen) | `listen(target, event, fn, opts?)` | An event listener that exists while the component does. | about 40 B |
 | [`debounced`](#debounced) | `debounced(fn, ms, key?)` | A stable, debounced trigger whose pending call is never lost. | about 120 B |
 | [`lazy`](#lazy) | `lazy(load, Loading?, Failed?)` | A component whose code loads on first render. | about 150 B |
-| [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 400 B |
+| [`Exit`](#exit) | `<Exit tag? ...>{children}</Exit>` | A wrapper that keeps removed keyed children until their exit animation ends. | about 500 B |
 
 Each is plain code built on the core, and costs nothing in a bundle that doesn't import it (sizes are brotli; see
 [Setup and builds](../guides/setup.md#size)). `listen`, `debounced` and `lazy` are built on
@@ -118,7 +118,8 @@ has left `children` on the page until its exit animation finishes. When a keyed 
 1. `Exit` keeps rendering it with its **last props**, after the nearest earlier sibling still shown.
 2. It sets `data-exit` (the key) and `inert` on the child's element, so the stylesheet can animate it and nothing can
    click, focus or read it.
-3. Once every animation and transition on that element (`getAnimations()`) has finished, it removes the child.
+3. Once every animation and transition on that element has finished, it removes the child. Those of its pseudo-elements and
+   of elements inside it do not count.
 
 - **No animation** (no `[data-exit]` rule, or reduced motion turning it off): the child goes on the next frame.
 - **A key that comes back** while leaving keeps its element and state; its exit is cancelled.
