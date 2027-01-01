@@ -3,7 +3,7 @@
 **All of the UI, none of the ceremony, from 1 KB**
 
 kyvo shrinks to fit your app: the build can [leave out what your tests never used](guides/setup.md#leaving-out-what-an-app-does-not-use),
-so a counter ships with 1.1 KB of it. The whole core is 1.8 KB, and every helper brings it to 2.5 KB.
+so a counter ships with 1.1 KB of it. The whole core is 1.8 KB, and every helper brings it to 2.6 KB.
 
 [Tutorial](tutorial.md) · [Gallery](https://jpodwys.github.io/preact-journal/gallery/) · [Coming from React](coming-from-react.md)
 

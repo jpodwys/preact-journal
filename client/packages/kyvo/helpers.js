@@ -102,6 +102,7 @@ export function Exit(props) {
   x.was = out.filter(c => c?.key != null);
   // After the commit: each child is one node, in order, so the node for out[i] is childNodes[i].
   effect(() => {
+    const left = new Map();   // each element that has just left, and what it has to wait for
     out.forEach((v, i) => {
       const el = x.el.childNodes[i], k = v?.key != null && id(v);
       if (!el?.dataset) return;
@@ -113,8 +114,18 @@ export function Exit(props) {
       x.wait.add(el);
       el.dataset.exit = k;
       el.inert = true;   // on its way out: no clicks, focus or screen reader
-      // Whatever the [data-exit] rule started. A key that comes back takes the attribute off, which cancels it.
-      Promise.all(el.getAnimations().map(a => a.finished)).then(
+      left.set(el, []);
+    });
+    // Whatever the [data-exit] rule started. Asked once for the whole list, after every attribute is set: asking each
+    // element makes the browser work out styles again each time. Only an element's own animations count, not those of its
+    // pseudo-elements or of what is inside it.
+    if (left.size) for (const { effect: e, finished } of x.el.getAnimations({ subtree: true })) {
+      if (!e.pseudoElement) left.get(e.target)?.push(finished);
+    }
+    left.forEach((ends, el) => {
+      const k = el.dataset.exit;
+      // A key that comes back takes the attribute off, which cancels the animation.
+      Promise.all(ends).then(
         () => { x.wait.delete(el); if (el.dataset.exit === k) { x.gone.add(k); s.n++; } },
         () => x.wait.delete(el)
       );

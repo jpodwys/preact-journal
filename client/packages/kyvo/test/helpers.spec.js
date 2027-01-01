@@ -609,6 +609,34 @@ describe('Exit', () => {
     await until(() => items(host).join() === 'a,c');
   });
 
+  it('waits only for what runs on the child itself, not inside it or on its pseudo-elements', async () => {
+    const extra = document.head.appendChild(document.createElement('style'));
+    extra.textContent = `.busy::before { content: 'x'; animation: kyvo-out 60s infinite } .busy b { animation: kyvo-out 60s infinite }`;
+    try {
+      const view = keys => <Exit tag="ul">{keys.map(k => <li key={k} class="anim busy"><b>{k}</b></li>)}</Exit>;
+      const host = mount(view(['a', 'b']));
+      render(view(['a']), host);
+      expect(items(host)).to.deep.equal(['a', 'b*']);
+      await until(() => items(host).join() === 'a');
+    } finally { extra.remove(); }
+  });
+
+  it('asks the browser for animations once, however many children leave, and not at all when none do', async () => {
+    const own = Element.prototype.getAnimations;
+    let asked = 0;
+    Element.prototype.getAnimations = function (...args) { asked++; return own.apply(this, args); };
+    try {
+      const host = mount(list(['a', 'b', 'c', 'd']));
+      render(list(['d', 'c', 'b', 'a']), host);
+      expect(asked).to.equal(0);
+      render(list(['d']), host);
+      expect(items(host)).to.deep.equal(['d', 'c*', 'b*', 'a*']);
+      expect(asked).to.equal(1);
+      await until(() => items(host).join() === 'd');
+      expect(asked).to.equal(1);
+    } finally { Element.prototype.getAnimations = own; }
+  });
+
   it('removing the whole Exit takes its leaving children with it, and nothing runs afterwards', async () => {
     const host = mount(list(['a', 'b']));
     render(list(['a']), host);
