@@ -6,7 +6,10 @@ export default function Notes() {
   const s = state({ draft: '' });
   const submit = e => {
     e.preventDefault();
-    if (s.draft.trim()) { addNote(s.draft.trim()); s.draft = ''; }
+    if (!s.draft.trim()) return;
+    addNote(s.draft.trim());
+    e.currentTarget.reset();
+    s.draft = '';
   };
   return (
     <section aria-label="Notes">

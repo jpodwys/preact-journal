@@ -110,6 +110,16 @@ describe('Field notes app', () => {
     expect(get(host, 'textbox', 'Note text').value).to.equal('buy more milk');
   });
 
+  it('clears the field when a note is typed and submitted before the next render', async () => {
+    const host = await boot('/notes'), input = get(host, 'textbox', 'New note');
+    input.value = 'quick';   // plain events: fire renders after each one
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    get(host, 'form', 'Add note').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(get(host, 'list', 'Note list').textContent).to.equal('quick');
+    expect(input.value).to.equal('');
+  });
+
   it('edits and deletes a note from its page', async () => {
     const host = await boot('/notes');
     fire.input(get(host, 'textbox', 'New note'), 'draft');

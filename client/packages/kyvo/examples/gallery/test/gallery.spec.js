@@ -776,4 +776,22 @@ describe('gallery', () => {
     await until(() => expect($$('.column li').length).to.equal(3));
     localStorage.removeItem('gallery:kanban');
   });
+
+  // Last, because what these add stays in the examples' stores.
+  for (const [id, form, label] of [['todos', 'form', 'New todo'], ['chat', 'form', 'Message'], ['kanban', '.kanban form', 'New card']]) {
+    it(`${id}: the field is cleared when it is typed and submitted before the next render`, async () => {
+      const key = 'gallery:kanban', saved = localStorage.getItem(key);
+      await go(id);
+      const input = labelled(label), search = id === 'kanban' && labelled('Search cards');
+      if (search) search.value = 'kept';   // another field of the same form
+      input.value = 'Quick one';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      $(form).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await frame();
+      expect(demo().textContent).to.include('Quick one');
+      expect(input.value).to.equal('');
+      if (search) expect(search.value).to.equal('kept');
+      if (saved == null) localStorage.removeItem(key); else localStorage.setItem(key, saved);
+    });
+  }
 });

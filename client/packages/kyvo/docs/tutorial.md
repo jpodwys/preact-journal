@@ -117,6 +117,7 @@ function AddBook() {
     const title = s.title.trim();
     if (!title) return;
     addBook(title);
+    e.currentTarget.reset();
     s.title = '';
   };
 
@@ -136,6 +137,8 @@ Add `<AddBook />` under the heading in `App`. From here on, each step's `import`
   state on every render; the object you pass is used only the first time.
 - A write is readable at once (`s.title` is the new value on the next line); the screen follows on the next frame, and
   several writes share one render.
+- `reset()` empties the field itself. [Clearing a field](guides/forms.md#clearing-a-field-after-submit) says why setting the
+  state is not always enough.
 
 ## Step 5: saving
 

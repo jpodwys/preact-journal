@@ -30,6 +30,7 @@ export default function Todos() {
     e.preventDefault();
     if (!s.text.trim()) return;
     todos.items = [...todos.items, { id: todos.next++, text: s.text.trim() }];
+    e.currentTarget.reset();
     s.text = '';
   };
   return (
