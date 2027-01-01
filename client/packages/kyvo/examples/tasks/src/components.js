@@ -55,16 +55,16 @@ function AddForm() {
   // Two independent local slots in one component: the default one and a keyed one.
   const f = state({ title: '', touched: false });
   const stats = state({ added: 0 }, 'stats');
-  const title = f.title.trim();
-  const error = !f.touched ? '' : !title ? 'Title required' : title.length > 40 ? 'Too long' : '';
+  // A function, so that submit checks and saves what is in the state now. A value from the render can miss the last letter typed.
+  const problem = () => (!f.title.trim() ? 'Title required' : f.title.trim().length > 40 ? 'Too long' : '');
+  const error = f.touched && problem();
   const submit = e => {
     e.preventDefault();
     f.touched = true;
-    if (title && title.length <= 40) {
-      addTask(title);
-      Object.assign(f, { title: '', touched: false });
-      stats.added++;
-    }
+    if (problem()) return;
+    addTask(f.title.trim());
+    Object.assign(f, { title: '', touched: false });
+    stats.added++;
   };
   return (
     <form onsubmit={submit} aria-label="Add task">
