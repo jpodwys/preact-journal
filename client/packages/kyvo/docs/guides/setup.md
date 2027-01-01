@@ -193,7 +193,7 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 | `listen` | about 40 B |
 | `debounced` | about 120 B |
 | `lazy` | about 150 B |
-| `Exit` | about 400 B |
+| `Exit` | about 500 B |
 
 `state`, `effect` and `ref` are separate imports and tree-shake individually, so an app that only uses stores leaves them out (about 155 B less), and `ref` adds about 15 B to the core when it is used. A helper that's not imported adds nothing. Inside an app's bundle, compression across the whole file usually shaves a
 little more.

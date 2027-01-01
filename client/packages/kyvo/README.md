@@ -96,8 +96,8 @@ Leave `__DEV__` undefined while developing and tests run with all dev checks on.
 
 `node test/size.js` (from this folder) bundles with esbuild, minified, `__DEV__` false, and prints brotli q11 bytes. Core alone
 (`h`, `render`, `store`, `watch`, `state`, `effect`, and `ref`, about 15 B more) is 1.8 KB when `_`-prefixed internal fields are mangled with esbuild's
-`mangleProps: /^_/` and 1.9 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.5 KB mangled.
-`Exit` is the largest helper, about 400 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
+`mangleProps: /^_/` and 1.9 KB when they are not; with every helper (`classes`, `listen`, `debounced`, `lazy`, `Exit`) it is 2.6 KB mangled.
+`Exit` is the largest helper, about 500 B, and `lazy` about 150 B; each costs nothing in a bundle that does not import it, and neither do `state`, `effect` and `ref`, which tree-shake individually (an app that only uses stores leaves them out: about 155 B less). These are the library's own sizes; an app's build may shave a little more.
 
 A production build can also [leave out the parts of the core](docs/guides/setup.md#leaving-out-what-an-app-does-not-use) that none of
 your tests needed. It is only as reliable as your tests are thorough. This is how
@@ -408,7 +408,7 @@ have finished, it goes:
 - An enter animation is plain CSS (an `animation` on the element, or `@starting-style`); `Exit` is only for leaving.
 - A transition needs the element to have been drawn once before it leaves (one in the same frame as its creation just goes).
 
-Costs about 400 B brotli in a bundle that uses it. See the gallery's "Exit animations" and the tasks example.
+Costs about 500 B brotli in a bundle that uses it. See the gallery's "Exit animations" and the tasks example.
 
 ## Patterns
 
