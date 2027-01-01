@@ -29,9 +29,6 @@ kyvo compares `value` with the value **it rendered last time**, not with what is
   }}
   ```
 
-  The same goes for a field that is filled in and submitted before a single render, as a barcode scanner can do: setting its state
-  back to `''` leaves the text there, because `''` was also the last value rendered. If that matters, call the form's `reset()` too.
-
 ## Uncontrolled inputs
 
 If nothing but the user ever sets a field, leave `value` out and read the element when you need it, from the event or a
