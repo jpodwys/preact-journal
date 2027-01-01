@@ -212,6 +212,9 @@ export function visible() {
 }
 ```
 
+A getter in the store (`get visible() { ... }`, read as `app.visible`) works the same way, also when a build
+[skips components that have not changed](../guides/setup.md#skipping-components-that-have-not-changed).
+
 ### Reading in handlers
 
 A value computed during render can be a keystroke behind by the time a handler runs, since two events can arrive before

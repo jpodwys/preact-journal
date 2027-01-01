@@ -35,7 +35,7 @@ function Map(props) {
 ## Ownership
 
 - **Nodes the library adds** inside the element, or beside kyvo's own children, stay, and stay where they are unless kyvo's own children
-  change places. Children that the library puts in another order are put back at the next render.
+  change places. Children that the library puts in another order are put back at the next render (with `MEMO`, the next one that renders that element again).
 - **An element the library moves elsewhere** (a tooltip moved to `<body>`) stays where it was put, keeps being updated,
   and is removed from there when kyvo removes it.
 - **Attributes the library adds** stay until kyvo's own value for that attribute changes. Then kyvo writes its value:

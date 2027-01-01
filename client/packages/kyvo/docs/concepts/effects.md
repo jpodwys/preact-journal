@@ -61,6 +61,10 @@ make the work start over, and list exactly that.
 | `app.userId` (connect as whom) | yes | yes |
 | `app.theme` (only used to format a message) | no: read it when needed | no |
 
+List values that stay the same until something changes. An object, array or function made during the render is new every time, so
+the work restarts whenever the component runs: after every render, or less often in a build that
+[skips components that have not changed](../guides/setup.md#skipping-components-that-have-not-changed).
+
 ## Stale props
 
 This is the one place the rule is explained; other pages link here. An effect's function is a closure over the render

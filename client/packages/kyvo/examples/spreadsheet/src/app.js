@@ -1,6 +1,6 @@
 // The screen: demo buttons, the formula bar, the grid and a status line.
 import { cellName, parseName, isError } from './formula.js';
-import { app, sheet, els, select, commit, setMemo, reset, focusGrid, activeId, cascades } from './state.js';
+import { app, sheet, shown, els, select, commit, setMemo, reset, focusGrid, activeId, cascades } from './state.js';
 import { Grid, editKey } from './grid.js';
 
 // A button press commits any edit first (the editor loses focus), then hands the keyboard back to the grid.
@@ -13,7 +13,7 @@ const Toolbar = () => (
     <Button name="ranges" label="Range sums" title="G1 + 1: the large sums in column D change" onPress={cascades.ranges} />
     <Button name="cycle" label="Cycle" title="Make A1 depend on the end of its own chain, or undo that" onPress={cascades.cycle} />
     <Button name="reset" label="Reset" title="Forget your edits" onPress={reset} />
-    <label><input type="checkbox" checked={sheet.memo} onchange={e => { setMemo(e.target.checked); focusGrid(); }} />Memo</label>
+    <label><input type="checkbox" checked={shown().memo} onchange={e => { setMemo(e.target.checked); focusGrid(); }} />Memo</label>
   </div>
 );
 
@@ -30,7 +30,7 @@ const NameBox = () => (
 );
 
 const FormulaBar = () => {
-  const value = sheet.value(activeId());
+  const value = shown().value(activeId());
   return (
     <div class="formulabar">
       <NameBox />
@@ -50,7 +50,7 @@ const FormulaBar = () => {
 };
 
 export const App = ({ components }) => {
-  sheet.newPass();
+  shown().newPass();
   return (
     <div class="sheet">
       <Toolbar />

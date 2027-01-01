@@ -70,7 +70,10 @@ dozen rows, and a virtualized list of 10,000 items renders about the same few do
 It stops being enough when a screen keeps **thousands of elements mounted** and updates them many times a second. There,
 frameworks that update only what changed go further. kyvo has built and measured memo, read tracking, per-component
 re-rendering and signals ([Render ideas](../design/render-ideas.md)); each helped only large unvirtualized screens and
-brought back stale UI, so none is in the core. See [Performance](../guides/performance.md).
+brought back stale UI, so kyvo as it comes has none of them. A build can
+[turn on skipping](../guides/setup.md#skipping-components-that-have-not-changed) for such a screen: components whose props
+and reads have not changed then do not run, and in return they may depend on nothing else. See
+[Performance](../guides/performance.md).
 
 ## Why the rest follows
 

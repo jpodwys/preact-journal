@@ -7,7 +7,7 @@ someone would notice its absence on a realistic screen.
 |---|---|
 | Fragments and array returns | Wrap siblings in one element. |
 | Context | Import a store. Every component sees current values without subscribing. |
-| `memo`, `shouldUpdate`, selectors | Virtualize long lists. `memo` was built, measured and removed; [the recipe](../design/memo.md) puts it back. |
+| `memo`, `shouldUpdate`, selectors | Virtualize long lists. `memo` was built, measured and removed; [the recipe](../design/memo.md) puts it back. A build option [skips unchanged components](../guides/performance.md#skipping-what-has-not-changed) for you. |
 | Subscriptions, read tracking, signals | Not needed: everything re-renders. See [How kyvo works](../concepts/how-kyvo-works.md). |
 | Deep reactivity | Replace values; development builds freeze them so in-place changes throw. |
 | Portals | Render a modal at the end of the app's root element and position it with CSS. |

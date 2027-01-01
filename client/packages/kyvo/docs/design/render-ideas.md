@@ -8,9 +8,9 @@ one `diff`. Treat them as a description of each idea, not as something that will
 kyvo re-renders the whole tree on every store write and diffs. That is the design, and it is fast enough for the journal (a
 root render is about 0.5 ms with 20,000 entries because `VirtualScroll` renders about 60 rows). This file records every
 idea we explored for making renders cheaper, what each cost, what it bought, and, for the ones we built, **how to put them back**.
-None of them is in `core.js`. Nothing here is a recommendation to add one; it is so the next person does not redo the work.
+None of them is in `core.js`, except the one in section 7, which is off unless a build asks for it. Nothing here is a recommendation to add one; it is so the next person does not redo the work.
 
-All measurements except those in section 6: Apple M4 Mac mini, headless Chrome 157, one run at a time. `x4` = Chrome CPU throttling rate 4 (a rough
+All measurements except those in sections 6 and 7: Apple M4 Mac mini, headless Chrome 157, one run at a time. `x4` = Chrome CPU throttling rate 4 (a rough
 stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Single runs differ by about 5%.
 
 ## Summary
@@ -26,6 +26,7 @@ stand-in for a mid-range phone). Sizes are brotli q11. Medians unless noted. Sin
 | **Compiled memo** (a build step caches JSX) | prototype, not adopted (section 6) | +78 B (rows only) to +275 B in the journal | about 10x when little changes in 1,000 rows; half the time in the journal | a compiler mistake shows stale UI |
 | **Calling components directly** (a build step) | prototype, not adopted (section 6) | **-9 B** | 10 to 20% on lists | an error in a component takes its parent down |
 | **Small changes to `core.js`** | measured, not adopted (section 6) | -1 to +22 B each | at most 8 to 9% on large lists | |
+| **Memo and partial renders behind a flag** (`MEMO`) | in `core.js`, **off by default** (section 7) | 0 B off, about **+200 B** on | 1,000 rows: 78 to 97% less script when little changes, about the same when everything does | a component may depend only on props, stores and `state` |
 
 Rule of thumb from all of it: none of these matter until an app **renders thousands of elements at once** (about 1,000 plain rows on
 a fast desktop, about 300 on a phone-speed CPU). Virtualize first (it caps a list at about 60 rows), then `memo` the rows. Everything
@@ -410,6 +411,63 @@ Measured by deleting the code by hand; brotli bytes of the journal's page, each 
 | Clearing an element's attributes that are no longer given | 7 B | the same |
 | `state` slots by key | 4 B | too little |
 | `toLowerCase` on event names, the check for a removed handler, nested arrays, attributes that are `true` | 1 to 2 B each | too little |
+
+## 7. Memo and partial renders behind a flag (built, off by default)
+
+Sections 2, 3 and 4 answer one question three ways: which components need to run? `MEMO` in `core.js` answers it once, for `state`, stores and props.
+
+- While a component runs, each store or `state` value it reads is written down with it (`i.u`). `state` is a store, so it needs nothing of its own.
+  For a getter of a store, the values it used are written down, not its result.
+- A render still starts at the root and walks the tree. A component runs only if a prop differs or a value it read is no longer the one it
+  read. Otherwise its last output stands and the walk goes on below it. Elements that are the same object as last time are not compared.
+- There are no subscriptions, so nothing to unsubscribe and no order to get right.
+- `render()` called directly runs everything, and so does the first render after one that was cut short. A component that threw runs again next time, and one that was handed another's whole `props` object always runs.
+
+Turn it on in the build, for development too: `specialize({ memo: true })`, or `leaveOut(names, { memo: true })`. Without it the code is dropped
+and the bundle is the same, byte for byte.
+
+**What changes for an app.** A component may depend only on its props, stores and `state`. `s.n++` renders nothing if no component reads
+`s.n`. A component that shows data kept outside a store has to read a value that changes with it (see `shown` in the spreadsheet example). Best is for a parent to do so and pass the values on as props, so that only the children whose value changed run.
+A store's keys cannot be listed, or looked for with `hasOwn`, during a render (development throws; use `in`). An element that other code moved is put back only when its parent runs
+again. An effect whose deps hold an object, array or function made during the render used to run after every render; now it runs only when its component
+does, and development does not report it. In development every skipped component is run anyway, and one that would show something else, or run an effect again, throws.
+
+**What still runs.** A component given children, or an object or function made during the render, has a new prop every time. Rows written
+straight into a list's own JSX are part of the list.
+
+Script ms per update, production build, 1,000 rows, headless Chrome 159 on a cloud machine, median of 6 pages:
+
+| Update | off | on | off, x4 | on, x4 |
+|---|---:|---:|---:|---:|
+| a store value one small component reads | 2.9 | 0.2 | 18.7 | 0.9 |
+| `state` in one row | 3.2 | 0.1 | 18.8 | 0.8 |
+| select a row | 3.0 | 0.4 | 18.4 | 1.6 |
+| change one row | 3.2 | 0.3 | 18.0 | 1.8 |
+| change every 10th row | 3.1 | 0.5 | 18.3 | 4.1 |
+| change every row | 3.2 | 3.3 | 18.7 | 19.5 |
+| select, each row given an inline handler | 3.3 | 3.4 | 19.3 | 19.8 |
+
+Dashboard, iteration 4 with live data (script plus layout per frame, p50, median of 3 runs, x1): 1,000 pinned rows 19.6 to 16.1 ms, 12,000 tiles
+95.4 to 29.9 ms, the default settings 27.2 to 24.0 ms. Layout is not affected, and it is half or more of the first.
+
+### What it costs when it does not help
+
+2,000 tiny components (one element each), script ms per update and heap per component, same machine, median of 4 pages (heap: lowest of 2). Real components do more, so the
+check is a smaller share of them.
+
+| Each component | every one changes: off / on | none changes: off / on | heap: off / on |
+|---|---:|---:|---:|
+| takes 1 prop | 1.9 / 2.0 | 1.2 / 0.2 | 417 / 419 B |
+| takes 20 props | 4.1 / 5.7 | 3.4 / 1.5 | 1,269 / 1,271 B |
+| reads 1 store value | 1.8 / 1.8 | 1.6 / 0.2 | 402 / 511 B |
+| reads 6 store values | 1.7 / 2.8 | 1.4 / 0.4 | 403 / 693 B |
+| gets an inline handler | 1.5 / 1.7 | 1.3 / 0.2 | 568 / 586 B |
+
+The worst case is well under 1 µs a component, and it takes components that read or take a lot, do almost nothing and nearly all change. A list that reads a store value once per item inside
+its own loop records every read; reading it once before the loop avoids that. Tried and left out: recording reads in one flat array (about 200 B less per component with 6 reads, no clear
+difference in time, 8 to 11 B more to download) and comparing props in one pass. Giving up on components that change every time was not tried: it could save no more than the above.
+
+The journal shows no clear difference, so it leaves the flag off. `test/memo-random.js` compares random apps with the flag on and off.
 
 ## Where the raw data lives
 

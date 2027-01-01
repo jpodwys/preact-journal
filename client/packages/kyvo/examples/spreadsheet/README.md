@@ -119,6 +119,9 @@ positions; nobody saw or captured it. Renders were quick, so the likely remedy i
   are graph edges; large ones are kept as rectangles. An edit recalculates what depends on it, precedents first; what
   never becomes ready is circular.
 - The sheet is mutable and outside kyvo. One number in a store (`rev`) says it changed.
+  Rows read it and pass each cell its value, so with kyvo's [`MEMO`](../../docs/guides/setup.md#skipping-components-that-have-not-changed) on (`MEMO=1`) an edit runs only the cells
+  that show something else. On a cloud machine, script per render went from 1.6 to 0.8 ms for an edit and to 0.5 ms for moving the selection.
+  The recalculation (5 to 10 ms there) is the same.
 - `src/grid.js`: only cells near the viewport exist. Headers are sticky. The scroller and one editor stay mounted, so
   scrolling the active cell away loses neither focus nor a half-typed edit.
 - Only saving is debounced. Recalculation and rendering happen at once.

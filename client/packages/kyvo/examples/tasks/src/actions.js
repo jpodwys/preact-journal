@@ -1,4 +1,4 @@
-import { tasks } from './store.js';
+import { tasks, visible } from './store.js';
 
 let seq = 0;
 const set = items => { tasks.items = items; };
@@ -19,11 +19,12 @@ export const removeTask = id => {
 };
 
 // Swap with the neighbour that is currently VISIBLE (a filter may hide the adjacent item).
-export const moveTask = (id, dir, visibleIds) => {
-  const other = visibleIds[visibleIds.indexOf(id) + dir];
-  if (other == null) return;
+// The order is looked up here, on the click, so that the rows need not be handed it.
+export const moveTask = (id, dir) => {
+  const shown = visible(), at = shown.findIndex(t => t.id === id), other = at < 0 ? undefined : shown[at + dir];
+  if (!other) return;
   const items = tasks.items.slice();
-  const a = items.findIndex(t => t.id === id), b = items.findIndex(t => t.id === other);
+  const a = items.findIndex(t => t.id === id), b = items.indexOf(other);
   [items[a], items[b]] = [items[b], items[a]];
   set(items);
 };

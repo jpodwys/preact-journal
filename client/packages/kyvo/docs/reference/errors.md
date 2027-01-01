@@ -1,6 +1,6 @@
 # Dev errors
 
-Every error a development build throws, and its one warning: what causes each and how to fix it. Production builds remove these checks, and
+Every error a development build throws, and its warnings: what causes each and how to fix it. Production builds remove these checks, and
 the mistake then fails silently, as noted under each. Errors thrown while rendering are rethrown after the render
 finishes: from `render()`, or for a scheduled render, as an uncaught error in the console.
 
@@ -13,6 +13,20 @@ kyvo: <what the app did>, but this build leaves out <SWITCH>, which that needs. 
 **Cause:** the build [leaves out parts of the core](../guides/setup.md#leaving-out-what-an-app-does-not-use), and the running code needs
 one of them: nothing recorded it.
 **Fix:** record again, so the part comes back. If only a test does this, make the test match what the app does.
+
+## Skipped, but would have changed
+
+```
+<Component>: it was not rendered again, because its props and what it read from stores and state are the same, but it would now
+show something else. ...
+```
+
+Only in a build that [skips components that have not changed](../guides/setup.md#skipping-components-that-have-not-changed), and once per component.
+
+**Cause:** the component depends on something that is not a prop, a store or `state`: a variable outside it, the page, the
+time, or a store value that is written but never read (`s.n++` to force a render). "Would now run an effect again" is the same, for an effect's deps.
+**Fix:** take the value as a prop, or read it from a store. For data kept outside a store, read a number in a store that changes with it, and pass
+the values on as props (the [spreadsheet](../../examples/spreadsheet/README.md) does). In production the screen stays old.
 
 ## Changing an element
 
@@ -209,6 +223,21 @@ debounced: used twice with the key "" in one component, so the second would take
 
 **Cause:** two `debounced` calls in one render with the same key, or both without one.
 **Fix:** give each its own key: `debounced(save, 500, 'save')`.
+
+## Ran again for nothing warning
+
+```
+Row: 50 or more of these ran again in one render though nothing in what they are given seems to have changed, because
+"onSelect" is a new function on every render. Create the handler inside Row, or pass a shared function and an id.
+```
+
+Only in a build that [skips components that have not changed](../guides/setup.md#skipping-components-that-have-not-changed), and once per component. Nothing is wrong
+on screen, but these components cannot be skipped.
+
+**Cause:** a function, object or array made during the parent's render is passed as a prop. It holds the same as last time, but it is a new one.
+**Fix:** see [giving rows a handler](../guides/performance.md#giving-rows-a-handler).
+**Limits:** functions are compared by their source, so one that uses another value inside looks the same. It says nothing about fewer than 50, about a single slow
+component, or about components with children, which are new on every render anyway.
 
 ## Stale prop warning
 

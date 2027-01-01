@@ -7,6 +7,7 @@
 //   node measure.js phone    the dashboards and the app screen on a phone over USB (phone app, phone limits [name])
 //   node measure.js memory   whether memory grows in a long session: dashboard 4 live, then the app screen scrolling
 //                            (add minutes for the live run, default 20; the scrolling run is a quarter of that)
+//   node measure.js memo ... any of these with kyvo's MEMO on (measure.js memo limits, measure.js memo phone limits)
 // Smooth: a typical render under 16.7 ms, at least 58 frames a second, and the page keeping up with the data it is sent.
 // A "render" is a kyvo flush plus a forced layout (see instrument.js); paint is not included.
 // Nothing is recorded unless what is being measured is visible.
@@ -245,13 +246,14 @@ async function memory(target, minutes) {
 }
 
 (async () => {
-  const args = process.argv.slice(2), onPhone = args[0] === 'phone';
+  const all = process.argv.slice(2), args = all.filter(a => a !== 'memo'), memo = args.length < all.length, onPhone = args[0] === 'phone';
   if (onPhone) args.shift();
   const [mode = '', extra = ''] = args;
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'kyvo-dashboard-'));
   let device;
   try {
-    await buildApp({ prod: true, outdir: site });
+    await buildApp({ prod: true, outdir: site, memo });
+    console.log(`MEMO ${memo ? 'on' : 'off'}`);
     if (onPhone) device = await phone(site);
     if (mode === 'limits') await limits(device ? [device] : [desktop(site), desktop(site, 4)], extra.toLowerCase());
     else if (mode === 'app') await appScreen(device || desktop(site, +extra || 1));

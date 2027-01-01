@@ -4,6 +4,7 @@
 //                     the first time each place in the bundle needs a part: where the element was made, or else what called
 //                     kyvo, innermost first. test/record.js collects those into a list, and maps them to the source.
 //   leaveOut(names)   a plugin for any build: switches those parts off. A development build then throws if one is needed.
+//                     `{ memo: true }` as a second argument turns MEMO on (see core.js).
 //
 // The list is only as good as the runs it was recorded from.
 const fs = require('fs');
@@ -59,11 +60,11 @@ const leftOut = (name, what, el) => {
 `);
 }
 
-function leaveOut (names) {
+function leaveOut (names, { memo } = {}) {
   const unknown = names.filter(n => !SWITCHES.includes(n));
   if (unknown.length) throw new Error('kyvo: there is no such part to leave out: ' + unknown.join(', '));
   const need = Object.fromEntries(SWITCHES.map(n => [n, !names.includes(n)]));
-  return rewrite('kyvo-leave-out', code => specialized(code, need));
+  return rewrite('kyvo-leave-out', code => specialized(code, need, memo));
 }
 
 module.exports = { record: () => rewrite('kyvo-record', recording), recording, leaveOut };
