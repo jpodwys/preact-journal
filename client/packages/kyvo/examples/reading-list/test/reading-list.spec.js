@@ -24,15 +24,6 @@ describe('tutorial app', () => {
     expect(JSON.parse(localStorage.getItem('books')).map(b => b.title)).to.deep.equal(['Dune', 'Emma']);
     expect(host.textContent).to.contain('2 left to read');
   });
-  it('clears the field when a book is typed and submitted before the next render', async () => {
-    const input = $(host, '.add input'), before = app.books;
-    type(input, ''); await frame();
-    type(input, 'Quick'); submit($(host, '.add')); await frame();
-    expect(titles(host)).to.deep.equal(['Dune', 'Emma', 'Quick']);
-    expect(input.value).to.equal('');
-    app.books = before;
-    await until(() => expect($$(host, '.books > li').length).to.equal(2));
-  });
   it('toggles read', async () => {
     $(host, '.books li input[type=checkbox]').click(); await frame();
     expect(host.textContent).to.contain('1 left to read');

@@ -33,9 +33,7 @@ Take a click handler that does `app.count++`:
 2. **Watchers.** Any [`watch`](../reference/core.md#watch) listeners on that store run *now*, with the new value stored.
 3. **The rest of the handler.** `app.count` already reads as the new value. More writes, to any store, share the same
    pending render. The DOM hasn't changed yet.
-4. **The frame.** kyvo re-renders from the root: every component runs, and the diff writes only what changed. If the user
-   clicks, presses Enter or submits a form before that frame, the render runs first, so their handlers and fields are up
-   to date. (Not for a click on an `<input>`: a checkbox has already changed itself by then.)
+4. **The frame.** kyvo re-renders from the root: every component runs, and the diff writes only what changed.
 5. **After the commit.** New refs run, then effects that are new or whose restart list changed, parent first. Then the
    browser paints.
 

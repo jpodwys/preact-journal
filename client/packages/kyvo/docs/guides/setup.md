@@ -183,9 +183,9 @@ Production (minified, `__DEV__` false), brotli at quality 11, measured by [`test
 
 | Bundle | Brotli |
 |---|---:|
-| Core: `render`, `store`, `watch`, `state`, `effect` | 1,934 B |
-| Core, `_` fields mangled | 1,913 B |
-| Core and every helper, mangled | 2,679 B |
+| Core: `render`, `store`, `watch`, `state`, `effect` | 1,765 B |
+| Core, `_` fields mangled | 1,735 B |
+| Core and every helper, mangled | 2,448 B |
 
 | Helper | Adds |
 |---|---:|
@@ -201,17 +201,17 @@ little more.
 ### The smallest apps
 
 How much of kyvo each app ships, not counting the app's own code, once the build
-[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,902 B, measured the same way (`_` fields
+[leaves out what the app does not use](#leaving-out-what-an-app-does-not-use). The whole core is 1,810 B, measured the same way (`_` fields
 mangled). The more an app uses, the less is left out:
 
 | App | kyvo you ship | Left out of the core |
 |---|---:|---:|
-| A static `<h1>` | 1,130 B | 772 B |
-| A counter with `store` | **1,202 B** | 700 B |
-| A counter with `state` | 1,232 B | 670 B |
-| `store`, `state`, `effect` and `ref` together | 1,333 B | 569 B |
+| A static `<h1>` | 1,007 B | 803 B |
+| A counter with `store` | **1,109 B** | 701 B |
+| A counter with `state` | 1,140 B | 670 B |
+| `store`, `state`, `effect` and `ref` together | 1,236 B | 574 B |
 
-Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.9 KB.
+Without the recording step, tree shaking alone gets these apps to between 1.5 and 1.8 KB.
 
 These apps need none of the optional parts, so this is as small as kyvo gets for what they use. A larger app keeps the parts it needs: a
 keyed list whose items move, for one, needs the code that moves them.

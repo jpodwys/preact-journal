@@ -27,14 +27,14 @@ describe('Tasks example app', () => {
       expect(host.textContent).to.include('1 left');
     });
 
-    it('adds a task and clears the input when it is typed and submitted before the next render', async () => {
+    it('keeps the last letter when Enter comes before it has been rendered', async () => {
       const host = boot([]), input = get(host, 'textbox', 'New task');
-      await settle();
-      input.value = 'quick';   // plain events: fire renders after each one
+      fire.type(input, 'mil');
+      input.value = 'milk';   // plain events: fire renders after each one
       input.dispatchEvent(new Event('input', { bubbles: true }));
       get(host, 'form', 'Add task').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       await settle();
-      expect(titles(host)).to.deep.equal(['quick']);
+      expect(titles(host)).to.deep.equal(['milk']);
       expect(input.value).to.equal('');
     });
 

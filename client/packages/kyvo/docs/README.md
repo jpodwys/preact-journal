@@ -1,9 +1,9 @@
 # kyvo
 
-**All of the UI, none of the ceremony, from 1.1 KB**
+**All of the UI, none of the ceremony, from 1 KB**
 
 kyvo shrinks to fit your app: the build can [leave out what your tests never used](guides/setup.md#leaving-out-what-an-app-does-not-use),
-so a counter ships with 1.2 KB of it. The whole core is 1.9 KB, and every helper brings it to 2.7 KB.
+so a counter ships with 1.1 KB of it. The whole core is 1.8 KB, and every helper brings it to 2.6 KB.
 
 [Tutorial](tutorial.md) · [Gallery](https://jpodwys.github.io/preact-journal/gallery/) · [Coming from React](coming-from-react.md)
 
@@ -34,7 +34,7 @@ render(<div><Add /><Badge /></div>, document.body);
 [How kyvo works](concepts/how-kyvo-works.md) explains why that's enough.
 
 - **Small enough to read.** The whole core is [one file](../core.js) of about 500 lines of code, and much of that is development checks that
-  never ship. In production all of it is 1.9 KB.
+  never ship. In production all of it is 1.8 KB.
 - **Fast where it counts.** A [10,000-item list](../examples/dashboard/README.md#an-app-screen) and a
   [million-cell spreadsheet](../examples/spreadsheet/README.md) scroll at 60 fps on mobile.
 - **Never in your way.** Re-renders maintain typing, focus and selection, and other libraries can

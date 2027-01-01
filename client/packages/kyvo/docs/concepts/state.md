@@ -215,8 +215,8 @@ export function visible() {
 ### Reading in handlers
 
 A value computed during render can be a keystroke behind by the time a handler runs, since two events can arrive before
-the next frame. kyvo renders first for a click, Enter or a submit, but not for other events, nor after a write in the same
-handler. Call the function in the handler instead:
+the next frame. On a slow device this happens at ordinary typing speed: with frames of 250 ms, a form that submitted a title read
+during render saved "mil" for "milk". Call the function in the handler instead:
 
 ```jsx
 // a function, not a value
