@@ -1,6 +1,6 @@
 import { h } from '../../packages/kyvo/core';
 import fetchMock from 'fetch-mock';
-import { mount, fireEvent, waitFor, nextRender } from '../../../test/mount';
+import { mount, within, fireEvent, waitFor, nextRender } from '../../../test/mount';
 import { mockUpdateEntry, mockCreateEntry, lastBody } from '../../../test/api-mocks';
 import { app, selected } from '../../js/app-state';
 import { handleRouteChange } from '../../js/actions/global-actions';
@@ -38,6 +38,7 @@ describe('entry', () => {
     });
   }
 
+  const onScreen = () => within(env.host.querySelector('.page:not([inert])'));   // not the pages beside it
   const $ed = () => env.host.querySelector('#ed');
   const $et = () => env.host.querySelector('#et');
   // Browsers edit the existing text node while the user types; do the same so
@@ -90,8 +91,84 @@ describe('entry', () => {
       entryIndex: 1
     });
     const row = $ed().parentElement;
-    expect(env.getByRole('button', { name: 'Previous entry' }).parentElement).to.equal(row);
-    expect(env.getByRole('button', { name: 'Next entry' }).parentElement).to.equal(row);
+    expect(onScreen().getByRole('button', { name: 'Previous entry' }).parentElement).to.equal(row);
+    expect(onScreen().getByRole('button', { name: 'Next entry' }).parentElement).to.equal(row);
+  });
+
+  it('opens a search result, whose list row is a copy of the entry', () => {
+    const entries = [{ id: 1, date: '2024-01-02', text: 'beach one' }, { id: 2, date: '2024-01-01', text: 'beach two' }];
+    env = mountEntry({ filterText: 'beach', entry: entries[1], entries });
+    expect($et().textContent).to.equal('beach two');
+    expect(env.host.querySelectorAll('.page').length).to.equal(2);
+  });
+
+  describe('swiping', () => {
+    const items = [{ id: 1, date: '2024-01-03', text: 'one' }, { id: 2, date: '2024-01-02', text: 'two' }, { id: 3, date: '2024-01-01', text: 'three' }];
+    const open = (index = 1) => {
+      history.replaceState(null, '', '/entry/' + items[index].id);
+      env = mountEntry({ entry: items[index], viewEntries: items, entryIndex: index });
+    };
+    const fire = (type, x, time, props) => {
+      const e = new PointerEvent(type, { clientX: x, clientY: 300, bubbles: true, isPrimary: true, pointerType: 'touch', ...props });
+      Object.defineProperty(e, 'timeStamp', { value: time });
+      $et().dispatchEvent(e);
+    };
+    // Moves `dx` in ten steps over `ms`, rests for `rest`, and lets go.
+    const drag = (dx, { ms = 100, rest = 0, end = 'pointerup', ...props } = {}) => {
+      fire('pointerdown', 500, 0, props);
+      for(let i = 1; i <= 10; i++) fire('pointermove', 500 + dx * i / 10, ms * i / 10, props);
+      fire(end, 500 + dx, ms + rest, props);
+    };
+    const at = id => expect(location.pathname).to.equal('/entry/' + id);
+
+    it('a flick to the left opens the next entry, and to the right the previous one', () => {
+      open();
+      drag(-100);
+      at(3);
+      env.cleanup();
+      open();
+      drag(100);
+      at(1);
+    });
+
+    it('the row follows the finger', () => {
+      open();
+      const { left } = env.host.querySelector('.row').getBoundingClientRect();   // the test page has a margin
+      fire('pointerdown', 500, 0);
+      fire('pointermove', 420, 50);
+      expect(env.host.querySelector('.row').style.translate).to.equal(left - 80 + 'px');
+      fire('pointercancel', 420, 60);
+      expect(env.host.querySelector('.row').style.translate).to.equal('');
+    });
+
+    it('a slow drag moves on only past halfway', () => {
+      open();
+      drag(-innerWidth * .4, { ms: 2000, rest: 200 });
+      at(2);
+      drag(-innerWidth * .6, { ms: 2000, rest: 200 });
+      at(3);
+    });
+
+    it('stays when the browser takes the touch for a vertical scroll', () => {
+      open();
+      drag(-20, { end: 'pointercancel' });
+      at(2);
+    });
+
+    it('stays at the last entry, which has nothing after it', () => {
+      open(2);
+      drag(-300);
+      at(3);
+    });
+
+    it('leaves the mouse, a second finger, and an entry being typed in alone', () => {
+      open();
+      drag(-100, { pointerType: 'mouse' });
+      drag(-100, { isPrimary: false });
+      $et().focus();
+      drag(-100);
+      at(2);
+    });
   });
 
   describe('navigation arrows on /entry', () => {
@@ -99,22 +176,22 @@ describe('entry', () => {
 
     it('hides the left arrow at the first entry and shows the right rotated', () => {
       env = mountEntry({ entry: items[0], viewEntries: items, entryIndex: 0 });
-      expect(env.getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.true;
-      const next = env.getByRole('button', { name: 'Next entry' });
+      expect(onScreen().getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.true;
+      const next = onScreen().getByRole('button', { name: 'Next entry' });
       expect(next.classList.contains('hidden')).to.be.false;
       expect(next.classList.contains('rotate180')).to.be.true;
     });
 
     it('hides the right arrow at the last entry', () => {
       env = mountEntry({ entry: items[2], viewEntries: items, entryIndex: 2 });
-      expect(env.getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.false;
-      expect(env.getByRole('button', { name: 'Next entry' }).classList.contains('hidden')).to.be.true;
+      expect(onScreen().getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.false;
+      expect(onScreen().getByRole('button', { name: 'Next entry' }).classList.contains('hidden')).to.be.true;
     });
 
     it('shows both arrows for a middle entry', () => {
       env = mountEntry({ entry: items[1], viewEntries: items, entryIndex: 1 });
-      expect(env.getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.false;
-      expect(env.getByRole('button', { name: 'Next entry' }).classList.contains('hidden')).to.be.false;
+      expect(onScreen().getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.false;
+      expect(onScreen().getByRole('button', { name: 'Next entry' }).classList.contains('hidden')).to.be.false;
     });
 
     it('clicking the left arrow navigates (replace) to the previous entry', () => {
@@ -122,7 +199,7 @@ describe('entry', () => {
       const replaceSpy = sinon.spy(history, 'replaceState');
       try {
         env = mountEntry({ entry: items[1], viewEntries: items, entryIndex: 1 });
-        fireEvent.click(env.getByRole('button', { name: 'Previous entry' }));
+        fireEvent.click(onScreen().getByRole('button', { name: 'Previous entry' }));
         expect(replaceSpy.calledOnce).to.be.true;
         expect(location.pathname).to.equal('/entry/1');
       } finally {
@@ -133,7 +210,7 @@ describe('entry', () => {
     it('clicking the right arrow navigates (replace) to the next entry', () => {
       history.replaceState(null, '', '/entry/2');
       env = mountEntry({ entry: items[1], viewEntries: items, entryIndex: 1 });
-      fireEvent.click(env.getByRole('button', { name: 'Next entry' }));
+      fireEvent.click(onScreen().getByRole('button', { name: 'Next entry' }));
       expect(location.pathname).to.equal('/entry/3');
     });
 
@@ -149,16 +226,16 @@ describe('entry', () => {
       });
       await shows('two', '2024-01-02');
 
-      fireEvent.click(env.getByRole('button', { name: 'Next entry' }));
+      fireEvent.click(onScreen().getByRole('button', { name: 'Next entry' }));
       expect(location.pathname).to.equal('/entry/3');
       expect(selected()[0].id).to.equal(3);
       await shows('three', '2024-01-01');
 
-      fireEvent.click(env.getByRole('button', { name: 'Previous entry' }));
+      fireEvent.click(onScreen().getByRole('button', { name: 'Previous entry' }));
       await shows('two', '2024-01-02');
-      fireEvent.click(env.getByRole('button', { name: 'Previous entry' }));
+      fireEvent.click(onScreen().getByRole('button', { name: 'Previous entry' }));
       await shows('one', '2024-01-03');
-      expect(env.getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.true;
+      expect(onScreen().getByRole('button', { name: 'Previous entry' }).classList.contains('hidden')).to.be.true;
     });
   });
 
@@ -172,7 +249,7 @@ describe('entry', () => {
       );
       return waitFor(() => expect($ed().textContent).to.equal(entries[0].date));
     };
-    const next = () => fireEvent.click(env.getByRole('button', { name: 'Next entry' }));
+    const next = () => fireEvent.click(onScreen().getByRole('button', { name: 'Next entry' }));
 
     it('saves a pending date edit to the entry it was typed in, not the date of the entry moved to', async () => {
       await open([{ id: 1, date: '2021-05-05', text: 'one' }, { id: 2, date: '2020-01-01', text: 'two' }]);
@@ -256,8 +333,8 @@ describe('entry', () => {
         view: '/new',
         entry: { id: 1000, date: '', text: '', newEntry: true }
       });
-      expect(env.queryByRole('button', { name: 'Previous entry' })).to.not.exist;
-      expect(env.queryByRole('button', { name: 'Next entry' })).to.not.exist;
+      expect(onScreen().queryByRole('button', { name: 'Previous entry' })).to.not.exist;
+      expect(onScreen().queryByRole('button', { name: 'Next entry' })).to.not.exist;
       expect($ed()).to.exist;
       expect($et()).to.exist;
     });
