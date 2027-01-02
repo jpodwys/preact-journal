@@ -1,5 +1,5 @@
 import xhr from '../api';
-import { findObjectIndexById } from '../utils';
+import { findObjectIndexById, day } from '../utils';
 import { get, set as idbSet } from '../idb';
 // import exportAllEntries from '../export-entries';   // export is switched off, see components/menu
 import { app, viewEntries, set, selected } from '../app-state';
@@ -156,7 +156,7 @@ function resendDelete (id){
 export function newEntry (){
   const entry = {
     id: Date.now(),
-    date: new Date().toLocaleDateString('en-CA'),
+    date: day(),
     text: '',
     needsSync: true,
     newEntry: true

@@ -374,7 +374,7 @@ describe('App — integration journeys', () => {
       mockDeleteEntry(2);
       await bootApp();
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
       fireEvent.input(await env.findBySelector('#fi'), 'second');
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
       await clickRowButton(2, 'Delete entry');
@@ -463,7 +463,7 @@ describe('App — integration journeys', () => {
 
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2));
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
 
       // /search with no filter shows the Favorites / On this day menu.
       await env.findByText('Favorites');

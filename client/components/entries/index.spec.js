@@ -32,7 +32,7 @@ describe('entries', () => {
     expect(env.getByText('2024-01-01')).to.exist;
     expect(env.getByText('second')).to.exist;
     // Rows are 83px tall in the virtual list.
-    expect(env.host.firstElementChild.style.height).to.equal(2 * 83 + 'px');
+    expect(env.host.querySelector('[style*=height]').style.height).to.equal(2 * 83 + 'px');
   });
 
   it('passes filterText through so previews highlight the match', () => {

@@ -8,6 +8,9 @@ function sortObjectsByDate (list /* , sort = 'desc' */) {
   return list.sort((a, b) => (a.date < b.date) - (a.date > b.date) /* ) * (sort === 'desc' ? 1 : -1 */);
 };
 
+// Today as 2026-06-30, or the day that many days ago.
+const day = (ago = 0) => new Date(Date.now() - ago * 864e5).toLocaleDateString('en-CA');
+
 function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
   list = list.filter(entry => !entry.deleted);
@@ -19,6 +22,19 @@ function applyFilters (view, query, filter, /* sort, */ list) {
     const i = obj.text.toLowerCase().indexOf(query), start = Math.max(0, i - 40);
     return i < 0 ? obj.date.includes(query) ? obj : [] : { ...obj, previewText: (start ? '...' : '') + obj.text.substr(start) };
   });
+};
+
+// '2026-12-10' is ['2026', 'Dec', 'Thursday the 10th']. A date is whatever was typed: one that cannot be read is ['', '', text].
+// All in UTC, which is how a date without a time is read: in local time it would be the 9th in America.
+function readDate (text) {
+  const date = new Date(text), n = date.getUTCDate();
+  if(date.toJSON()?.substr(0, 10) !== text) return ['', '', text];
+  return [
+    text.substr(0, 4),
+    date.toUTCString().substr(8, 3),
+    'Sun Mon Tues Wednes Thurs Fri Satur'.split(' ')[date.getUTCDay()] + 'day the ' + n +
+      ((n < 4 || n > 20) && ['', 'st', 'nd', 'rd'][n % 10] || 'th')
+  ];
 };
 
 function getViewFromPathname (href) {
@@ -40,7 +56,9 @@ function clearData (userId) {
 export {
   findObjectIndexById,
   sortObjectsByDate,
+  day,
   applyFilters,
+  readDate,
   getViewFromPathname,
   clearData
 };
