@@ -1,5 +1,5 @@
 import xhr from '../api';
-import { findObjectIndexById } from '../utils';
+import { findObjectIndexById, thisDay } from '../utils';
 import { get, set as idbSet } from '../idb';
 // import exportAllEntries from '../export-entries';   // export is switched off, see components/menu
 import { app, viewEntries, set, selected } from '../app-state';
@@ -179,8 +179,7 @@ export function shiftEntry (count){
   if(entry) route('/entry/' + entry.id, true);
 };
 
-// An ordinary search for the month and day, so it also finds today's entry and any text that mentions the date.
-export const searchThisDay = () => { app.filterText = new Date().toLocaleDateString('en-CA').slice(5); };
+export const searchThisDay = () => { app.filterText = thisDay(); };
 
 // Any entry, but not one from the last 30 days, which is still fresh in memory, unless there is nothing older.
 export const openRandomEntry = () => {

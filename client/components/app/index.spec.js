@@ -511,8 +511,7 @@ describe('App — integration journeys', () => {
       await bootApp();
       const rows = () => env.host.querySelectorAll('.entry-preview').length;
 
-      await clickText('1 entry on this day');
-      // The search goes by text as well, and includes today's entry, which the line does not count.
+      await clickText('3 entries on this day');
       await env.findBySelector('#fi');
       expect(env.host.querySelector('#fi').value).to.equal(today.slice(5));
       expect(rows()).to.equal(3);
@@ -521,7 +520,7 @@ describe('App — integration journeys', () => {
       expect(env.host.querySelector('.on-this-day')).to.be.null;
 
       await goBack();
-      await env.findByText('1 entry on this day');
+      await env.findByText('3 entries on this day');
       expect(rows()).to.equal(4);
       expect(app.filterText).to.equal('');
     });

@@ -8,12 +8,8 @@ function sortObjectsByDate (list /* , sort = 'desc' */) {
   return list.sort((a, b) => (a.date < b.date) - (a.date > b.date) /* ) * (sort === 'desc' ? 1 : -1 */);
 };
 
-// The entries written on today's month and day, in an earlier year. Goes by the date alone: text that mentions the date does not count.
-// Formatting a date is slow, and this runs at every render of the main list, so today's is formatted once and not for each entry.
-const onThisDay = list => {
-  const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4);
-  return list.filter(({ date }) => date.slice(4) === day && date < today);
-};
+// What "On this day" searches for, such as 06-30: an ordinary search, so text that mentions it counts as well.
+const thisDay = () => new Date().toLocaleDateString('en-CA').slice(5);
 
 function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
@@ -47,7 +43,7 @@ function clearData (userId) {
 export {
   findObjectIndexById,
   sortObjectsByDate,
-  onThisDay,
+  thisDay,
   applyFilters,
   getViewFromPathname,
   clearData

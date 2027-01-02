@@ -3,7 +3,7 @@ import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';
-import { onThisDay } from '../../js/utils';
+import { applyFilters, thisDay } from '../../js/utils';
 import { searchThisDay } from '../../js/actions/entry-actions';
 
 const renderer = (filterText, fresh) => items =>
@@ -15,8 +15,8 @@ export default () => {
     return <h2 class="center-text fade-up entry-text">It's empty in here!</h2>
   }
 
-  // Search results are this list too: the line is only for the main one.
-  const count = app.view === '/entries' ? onThisDay(entries).length : 0;
+  // Search results are this list too: the line is only for the main one. It counts what the search it opens will find.
+  const count = app.view === '/entries' ? applyFilters('/search', thisDay(), '', entries).length : 0;
 
   // The line is beside the virtual list, not a row in it: every row there has to be 83px tall.
   return (

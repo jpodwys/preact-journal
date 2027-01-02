@@ -2,7 +2,6 @@ import { get, set } from 'idb-keyval';
 import {
   findObjectIndexById,
   sortObjectsByDate,
-  onThisDay,
   applyFilters,
   getViewFromPathname,
   clearData
@@ -120,21 +119,6 @@ describe('utils', () => {
       expect(filtered.map(o => o.date)).to.deep.equal(['2018', '2017']);
       expect(frozen.map(o => o.date)).to.deep.equal(['2017', '2018']);
       expect(frozen[0].previewText).to.be.undefined;
-    });
-  });
-
-  describe('onThisDay', () => {
-    it('should return entries written on this day in earlier years, by date alone', () => {
-      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
-      const found = onThisDay([
-        { date: year - 1 + day, text: '' },
-        { date: year - 3 + day, text: '' },
-        { date: today, text: 'today' },
-        { date: year + 1 + day, text: 'next year' },
-        { date: '2001-99-99', text: 'mentions ' + (year - 1) + day },
-        { date: '', text: '' }
-      ]);
-      expect(found.map(o => o.date)).to.deep.equal([year - 1 + day, year - 3 + day]);
     });
   });
 

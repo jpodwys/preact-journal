@@ -59,9 +59,10 @@ describe('entries', () => {
     const today = new Date().toLocaleDateString('en-CA'), year = +today.slice(0, 4);
     const past = n => ({ id: n, date: year - n + today.slice(4), text: 'past ' + n });
 
-    it('counts the entries from earlier years', () => {
-      env = mountEntries({ view: '/entries', entries: [past(1), past(3), { id: 50, date: today, text: 'now' }] });
-      expect(env.getByText('2 entries on this day')).to.exist;
+    it('counts what the search finds: this day in any year, and text that mentions it', () => {
+      env = mountEntries({ view: '/entries', entries: [past(1), { id: 50, date: today, text: 'now' },
+        { id: 51, date: '2001-99-99', text: 'since ' + past(3).date }, { id: 52, date: '2001-99-98', text: 'other' }] });
+      expect(env.getByText('3 entries on this day')).to.exist;
     });
 
     it('says "entry" for one', () => {
@@ -70,7 +71,7 @@ describe('entries', () => {
     });
 
     it('is absent with nothing to show, and appears when such an entry arrives', async () => {
-      env = mountEntries({ view: '/entries', entries: [{ id: 50, date: today, text: 'now' }] });
+      env = mountEntries({ view: '/entries', entries: [{ id: 50, date: '2001-99-99', text: 'other' }] });
       expect(env.host.querySelector('.on-this-day')).to.be.null;
       app.entries = [...app.entries, past(1)];
       await env.findByText('1 entry on this day');
