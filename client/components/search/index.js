@@ -20,6 +20,11 @@ export default () => app.filter || app.filterText ? <Entries /> : (
       <span>Random entry</span>
     </li>
 
+    <li onclick={() => route('/months')}>
+      <Icon icon="grid"/>
+      <span>By month</span>
+    </li>
+
     <li onclick={() => { route('/search'); app.filter = 'favorites'; }}>
       <Icon icon="star-filled"/>
       <span>Favorites</span>
