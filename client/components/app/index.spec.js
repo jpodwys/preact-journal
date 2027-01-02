@@ -630,6 +630,31 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('the scroll position', () => {
+    it('is kept when going back, each time, to search results as well as to the list', async () => {
+      await seedEntries(Array.from({ length: 200 }, (_, i) => ({ id: i + 1, date: '2001-99-99', text: 'row ' + i })));
+      mockSyncEntries();
+      await bootApp();
+      const openAndBack = async y => {
+        await env.findBySelector('a[href="/entry/1"]');
+        scrollTo(0, y);
+        await waitFor(() => expect(env.host.querySelector('a[href="/entry/1"]')).to.be.null);   // the rows further down are drawn
+        fireEvent.click(env.host.querySelector('.entry-preview a'));
+        await env.findBySelector('#et');
+        expect(scrollY).to.equal(0);
+        await goBack();
+        await waitFor(() => expect(scrollY).to.equal(y));
+        scrollTo(0, 0);
+      };
+      await openAndBack(5000);
+      await openAndBack(7000);
+
+      await click('header a[href="/search"]');
+      fireEvent.input(await env.findBySelector('#fi'), 'row');
+      await openAndBack(6000);
+    });
+  });
+
   describe('expired session', () => {
     const storedAccounts = () => JSON.parse(localStorage.getItem('accounts') || '[]');
 
