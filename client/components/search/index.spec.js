@@ -1,10 +1,12 @@
 import { h } from '../../packages/kyvo/core';
 import { mount, fireEvent } from '../../../test/mount';
+import { preserveLocation } from '../../js/actions/spec-helpers';
 import { app } from '../../js/app-state';
 import Search from './index';
 
 describe('search', () => {
   let env;
+  preserveLocation();
   beforeEach(() => localStorage.clear());
   afterEach(() => { if(env) env.cleanup(); env = null; });
 

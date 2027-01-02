@@ -35,10 +35,10 @@ const clickListener = e => {
 };
 
 // Call it in the body of a component that stays mounted. `onChange(url)` hears of the URL on mount and of every
-// navigation after it; it is the first render's function.
+// navigation after it, with a second argument when that was a step back or forward; it is the first render's function.
 const useNavigation = onChange => {
   listen(document, 'click', clickListener);
-  listen(window, 'popstate', () => onChange(location.pathname));
+  listen(window, 'popstate', () => onChange(location.pathname, 1));
   effect(() => {
     notify = onChange;
     onChange(location.pathname);

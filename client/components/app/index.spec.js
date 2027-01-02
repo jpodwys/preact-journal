@@ -476,6 +476,51 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('the history of the search menu', () => {
+    const openMenu = async () => {
+      await seedEntries([{ id: 1, date: '2001-99-99', text: 'liked', favorited: true }, { id: 2, date: '2001-' + new Date().toLocaleDateString('en-CA').slice(5), text: 'this day' }]);
+      mockSyncEntries();
+      await bootApp();
+      await click('header a[href="/search"]');
+      await env.findByText('Favorites');
+    };
+    const rows = () => env.host.querySelectorAll('.entry-preview').length;
+    const toList = async () => {
+      await goBack();
+      await waitFor(() => expect(location.pathname).to.equal('/entries'));
+      await waitFor(() => expect(rows()).to.equal(2));
+    };
+
+    [['Favorites', 1], [/on this day/i, 2]].forEach(([name, row]) =>
+      it(`goes back from ${name} to the menu, and from there to the list`, async () => {
+        await openMenu();
+        await clickText(name);
+        await env.findBySelector(`a[href="/entry/${row}"]`);
+        expect(rows()).to.equal(1);
+
+        // By way of an entry, the results are still there.
+        await click(`a[href="/entry/${row}"]`);
+        await env.findBySelector('#et');
+        await goBack();
+        await waitFor(() => expect(rows()).to.equal(1));
+
+        await goBack();
+        await env.findByText('Favorites');
+        expect(location.pathname).to.equal('/search');
+        expect(app.filter + app.filterText).to.equal('');
+        await toList();
+      }));
+
+    it('does not show the menu twice after a search is cleared', async () => {
+      await openMenu();
+      await clickText('Favorites');
+      await env.findBySelector('a[href="/entry/1"]');
+      await click('[aria-label="Clear filters"]');
+      await env.findByText('Favorites');
+      await toList();
+    });
+  });
+
   describe('login', () => {
     beforeEach(() => {
       // Override outer setup: start logged-out

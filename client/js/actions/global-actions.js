@@ -1,17 +1,19 @@
 import { app, set } from '../app-state';
 import { getViewFromPathname } from '../utils';
 import { route } from '../navigation';
-import { newEntry } from './entry-actions';
+import { newEntry, clearFilters } from './entry-actions';
 
 
 export function toggleDarkMode () {
   set({ dark: !app.dark, dialogMode: '' });
 };
 
-export function handleRouteChange (url) {
+export function handleRouteChange (url, popped) {
   const view = getViewFromPathname(url);
   if(view !== '/' && !app.userId) return route('/', true);
   if(view !== app.view) app.view = view;
+  // Back from a canned search to the search menu. If that is already what shows (the search was cleared), one step further.
+  else if(popped && view === '/search') app.filter || app.filterText ? clearFilters() : history.back();
   handleRoute(view, url);
 };
 
