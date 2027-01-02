@@ -115,6 +115,18 @@ describe('utils', () => {
       expect(filtered.map(o => o.date)).to.deep.equal([year - 1 + day, year - 3 + day]);
     });
 
+    it('should search text and date within the entries from this day', () => {
+      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
+      const list = [
+        { date: year - 1 + day, text: 'beach' },
+        { date: year - 2 + day, text: 'hike' },
+        { date: '2001-99-99', text: 'beach' }
+      ];
+      const dates = query => applyFilters('/search', query, 'day', list).map(o => o.date);
+      expect(dates('beach')).to.deep.equal([year - 1 + day]);
+      expect(dates(String(year - 2))).to.deep.equal([year - 2 + day]);
+    });
+
     it('should match text case-insensitively and add a previewText starting near the match', () => {
       const long = 'x'.repeat(100) + 'Needle';
       const filtered = applyFilters('/search', 'needle', '', /* 'desc', */ [{ date: '2020', text: long }]);

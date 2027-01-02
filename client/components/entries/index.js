@@ -3,7 +3,7 @@ import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';
-import { isOnThisDay } from '../../js/utils';
+import { onThisDay } from '../../js/utils';
 
 const renderer = (filterText, fresh) => items =>
   items.map(entry => <EntryPreview entry={entry} filterText={filterText} fresh={fresh.includes(entry.id)}/>);
@@ -15,7 +15,7 @@ export default () => {
   }
 
   // Search results are this list too: the line is only for the main one.
-  const count = app.view === '/entries' ? entries.filter(isOnThisDay).length : 0;
+  const count = app.view === '/entries' ? onThisDay(entries).length : 0;
 
   // The line is beside the virtual list, not a row in it: every row there has to be 83px tall.
   return (
