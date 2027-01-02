@@ -159,6 +159,30 @@ svg {
 
 /* Entry */
 
+/* Each page scrolls by itself, so its neighbours come in at their own top. */
+.pager {
+  position: fixed;
+  inset: 50px 0 0;
+  overflow: clip;
+  touch-action: pan-y;   /* for a touch on a neighbour, which is inert */
+}
+
+.row {
+  height: 100%;
+  will-change: translate;
+}
+
+.page {
+  position: absolute;
+  top: 0;   /* not height: 100%, which in quirks mode makes the header as tall as the page */
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px max(15px, 50% - 400px) 60px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
 .entry-date {
   margin: 0 12.5px;
   padding: 0;
@@ -180,10 +204,27 @@ svg {
   min-height: calc(100vh - 200px);
 }
 
+/* On this day */
+
+.on-this-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.on-this-day > .rotate180 {
+  margin-left: auto;
+}
+
 /* Entry preview */
 
 .entry-preview {
   position: relative;
+  margin-left: 60px;
 }
 
 .entry-preview--icons {
@@ -210,6 +251,35 @@ svg {
   background-color: #ff0;
 }
 
+/* Entries list: the year and month beside the entries */
+
+.list-year, .list-month {
+  position: sticky;
+  float: left;
+  clear: left;
+  width: 50px;
+}
+
+.list-year {
+  top: 50px;
+  height: 22px;
+  padding-top: 13px;
+  background-color: var(--theme-white);
+}
+
+/* Below the year, which it slides under when the next month pushes it out. */
+.list-month {
+  z-index: -1;
+  top: 75px;
+  padding: 10px 0;
+  font-size: 20px;
+}
+
+/* Closer to its year. Not a margin on the year, which would then reach into the next one and be covered by it. */
+.list-year + section > .list-month {
+  margin-top: -10px;
+}
+
 /* Header */
 
 header {
@@ -233,6 +303,7 @@ header > :first-child {
 }
 
 header > .h3 {
+  flex: 1;
   padding: 14px 15px;
   font-size: 22px;
 }
@@ -310,6 +381,31 @@ header > .add-entry {
   }
 }
 
+/* Months */
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 6px 0 18px;
+}
+
+.month-block {
+  height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  font: inherit;
+  color: var(--theme-text);
+  cursor: pointer;
+}
+
+.month-block:disabled {
+  border: 1px solid #8885;
+  opacity: .7;
+  cursor: default;
+}
+
 /* Dialog */
 
 .menu {
@@ -331,7 +427,7 @@ header > .add-entry {
   border-radius: 5px 5px 0 0;
 }
 
-body.dark .menu-username {
+body.dark .menu-username, body.dark .on-this-day {
   background-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -403,7 +499,7 @@ body.dark {
   color: var(--theme-dark-text);
 }
 
-body.dark header {
+body.dark header, body.dark .list-year {
   background-color: var(--theme-dark);
 }
 

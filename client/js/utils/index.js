@@ -8,6 +8,9 @@ function sortObjectsByDate (list /* , sort = 'desc' */) {
   return list.sort((a, b) => (a.date < b.date) - (a.date > b.date) /* ) * (sort === 'desc' ? 1 : -1 */);
 };
 
+// Today as 2026-06-30, or the day that many days ago.
+const day = (ago = 0) => new Date(Date.now() - ago * 864e5).toLocaleDateString('en-CA');
+
 function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
   list = list.filter(entry => !entry.deleted);
@@ -20,6 +23,25 @@ function applyFilters (view, query, filter, /* sort, */ list) {
     return i < 0 ? obj.date.includes(query) ? obj : [] : { ...obj, previewText: (start ? '...' : '') + obj.text.substr(start) };
   });
 };
+
+// '2026-12-10' is ['2026', 'Dec', 'Thursday the 10th']. A date is whatever was typed: one that cannot be read is ['', '', text].
+// All in UTC, which is how a date without a time is read: in local time it would be the 9th in America.
+function readDate (text) {
+  const date = new Date(text), n = date.getUTCDate();
+  if(date.toJSON()?.substr(0, 10) !== text) return ['', '', text];
+  return [
+    text.substr(0, 4),
+    date.toUTCString().substr(8, 3),
+    'Sun Mon Tues Wednes Thurs Fri Satur'.split(' ')[date.getUTCDay()] + 'day the ' + n +
+      ((n < 4 || n > 20) && ['', 'st', 'nd', 'rd'][n % 10] || 'th')
+  ];
+};
+
+// What "On this day" searches for, such as 06-30: an ordinary search, so text that mentions it counts as well.
+const thisDay = () => day().slice(5);
+// How many entries the "On this day" search would find, and the text that says so.
+const countThisDay = list => applyFilters('/search', thisDay(), '', list).length;
+const thisDayText = count => `${count || 'No'} ${count === 1 ? 'entry' : 'entries'} on this day`;
 
 function getViewFromPathname (href) {
   if(href.includes('/new')) return '/new';
@@ -40,7 +62,12 @@ function clearData (userId) {
 export {
   findObjectIndexById,
   sortObjectsByDate,
+  day,
   applyFilters,
+  readDate,
+  thisDay,
+  countThisDay,
+  thisDayText,
   getViewFromPathname,
   clearData
 };

@@ -1,5 +1,5 @@
 import xhr from '../api';
-import { findObjectIndexById } from '../utils';
+import { findObjectIndexById, day, thisDay } from '../utils';
 import { get, set as idbSet } from '../idb';
 // import exportAllEntries from '../export-entries';   // export is switched off, see components/menu
 import { app, viewEntries, set, selected } from '../app-state';
@@ -156,7 +156,7 @@ function resendDelete (id){
 export function newEntry (){
   const entry = {
     id: Date.now(),
-    date: new Date().toLocaleDateString('en-CA'),
+    date: day(),
     text: '',
     needsSync: true,
     newEntry: true
@@ -179,8 +179,18 @@ export function shiftEntry (count){
   if(entry) route('/entry/' + entry.id, true);
 };
 
+export const searchThisDay = () => { app.filterText = thisDay(); };
+
 export function clearFilters () {
   set({ filter: '', filterText: '' });
+};
+
+// Any entry, but not one from the last 30 days, which is still fresh in memory, unless there is nothing older.
+export const openRandomEntry = () => {
+  const recent = day(30);
+  const all = app.entries.filter(e => !e.deleted), old = all.filter(e => e.date < recent), from = old.length ? old : all;
+  const entry = from[Math.floor(Math.random() * from.length)];
+  if(entry) route('/entry/' + entry.id);
 };
 
 // export function exportEntries () {

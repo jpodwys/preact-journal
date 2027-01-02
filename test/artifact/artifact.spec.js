@@ -103,6 +103,32 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     });
   });
 
+  test('a link to an entry opens at its place in the row, and a swipe and an arrow key move on', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      const list = [1, 2, 3, 4, 5].map(id => ({ id, date: '2024-01-0' + (6 - id), text: 'entry number ' + id }));
+      const swipe = `(() => {
+        const el = document.getElementById('et');
+        const fire = (type, clientX) => el.dispatchEvent(new PointerEvent(type, { clientX, clientY: 300, bubbles: true, isPrimary: true, pointerType: 'touch' }));
+        fire('pointerdown', 10);
+        for(let i = 1; i <= 10; i++) fire('pointermove', 10 + innerWidth * i / 14);
+        fire('pointerup', 10 + innerWidth * 10 / 14);
+      })()`;
+      const showing = id => `location.pathname === '/entry/${id}' && document.getElementById('et')?.innerText === 'entry number ${id}'
+        && Math.abs(document.getElementById('et').parentElement.getBoundingClientRect().left) < 1
+        && document.getElementById('et').getBoundingClientRect().top < 200`;
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load (logged out)' });
+      await seed(s, list);
+      await s.goto('/entry/4');
+      await s.waitFor(showing(4), { label: 'direct link' });
+      await s.evaluate(swipe);
+      await s.waitFor(showing(3), { label: 'swiped to the one before' });
+      await s.evaluate(`document.dispatchEvent(Object.assign(new Event('keydown'), { keyCode: 37 }))`);
+      await s.waitFor(showing(2), { label: 'arrow key' });
+      assertClean(s);
+    });
+  });
+
   test('2. logged-in: seeded entries render, link navigates, edit PATCHes, create POSTs', { timeout: 60000 }, async () => {
     await withApp(async (s) => {
       await s.goto('/');
@@ -302,6 +328,44 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     });
   });
 
+  // The line is above the virtual list, so the list starts lower than it does without it.
+  test('7. a long list has its rows drawn at every scroll position with the "on this day" line above it', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load' });
+      const lastYear = await s.evaluate(`(d => d.slice(0, 4) - 1 + d.slice(4))(new Date().toLocaleDateString('en-CA'))`);
+      // One row is from this day. The rest have dates that sort below it and are no one's today.
+      await seed(s, [{ id: 1, date: lastYear, text: 'a year ago' },
+        ...Array.from({ length: 300 }, (_, i) => ({ id: i + 2, date: '2001-99-99', text: 'row ' + (i + 1) }))]);
+      await s.reload();
+      await s.waitFor(`document.body.innerText.includes('1 entry on this day')`, { label: 'the line' });
+      await sleep(400);   // the list's entrance animation
+      const problems = await s.evaluate(`(async () => {
+        const line = document.querySelector('.${cls('on-this-day')}'), list = line.nextElementSibling, bad = [];
+        if(line.getBoundingClientRect().bottom > list.getBoundingClientRect().top) bad.push('line overlaps the list');
+        const end = document.documentElement.scrollHeight - innerHeight;
+        if(end < 300 * 83 - innerHeight) bad.push('page is too short: ' + end);
+        // Steps that are not a multiple of the row height, then back up, then both ends.
+        const stops = [];
+        for(let y = 0; y < end; y += 517) stops.push(y);
+        for(const y of [...stops, end, ...stops.reverse()]) {
+          scrollTo(0, y);
+          await new Promise(r => setTimeout(r, 50));
+          const top = list.getBoundingClientRect().top;
+          const rows = new Map([...list.querySelectorAll('.${cls('entry-preview')}')].map(r => [Math.round((r.getBoundingClientRect().top - top) / 83), r]));
+          const first = Math.max(0, Math.floor(-top / 83)), last = Math.min(300, Math.floor((innerHeight - top - 1) / 83));
+          for(let i = first; i <= last; i++) {
+            const text = rows.get(i) && rows.get(i).innerText;
+            if(!text || !text.trim().endsWith(i ? 'row ' + i : 'a year ago')) bad.push('at ' + y + ', row ' + i + ' is ' + text);
+          }
+        }
+        return bad;
+      })()`);
+      assert.deepEqual(problems, []);
+      assertClean(s);
+    });
+  });
+
   // The build shortens icon names (build-options.js SHORT_NAMES). A name shortened where it is used but not in the icon
   // table, or the other way round, draws an empty icon: every icon on every screen must have its path.
   test('6. every icon on every screen is drawn', { timeout: 60000 }, async () => {
@@ -327,6 +391,10 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
       await drawn('an entry that is not', has('[aria-label="Delete entry"]'));
       await s.goto('/search');
       await drawn('search', has('#fi'));
+      await s.goto('/months');
+      await drawn('the months', `document.body.innerText.includes('By month') && document.body.innerText.includes('2024')`);
+      await s.goto('/search');
+      await s.waitFor(has('#fi'), { label: 'search again' });
       await s.click('[aria-label="Toggle favorites filter"]');
       await drawn('search, favorites', has('a[href="/entry/5"]'));
       assertClean(s);

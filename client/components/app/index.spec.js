@@ -242,6 +242,25 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('entries that arrive while one is open', () => {
+    it('keeps the editor, and what is typed in it, when its place in the list changes', async () => {
+      await seedEntries([1, 2, 3, 4].map(id => ({ id, date: '2024-01-0' + (9 - id), text: 'entry ' + id })));
+      mockSyncEntries();
+      await bootApp();
+      await click('a[href="/entry/2"]');
+      const editor = await env.findBySelector('#et'), beside = () => [...env.host.querySelectorAll('.page[inert] .entry-text')].map(e => e.textContent).sort();
+      expect(beside()).to.deep.equal(['entry 1', 'entry 3']);
+      editor.innerText = 'typing';
+
+      // One above both, and one on each side of the open entry.
+      app.entries = [['2024-02-01', 'top'], ['2024-01-07x', 'before'], ['2024-01-06x', 'after']].map(([date, text], i) => ({ id: 10 + i, date, text })).concat(app.entries);
+      await waitFor(() => expect(beside()).to.not.deep.equal(['entry 1', 'entry 3']));
+      expect(env.host.querySelector('#et')).to.equal(editor);
+      expect(editor.innerText).to.equal('typing');
+      expect(beside()).to.deep.equal(['after', 'before']);
+    });
+  });
+
   describe('delete entry', () => {
     const seeded = { id: 5, date: '2024-01-01', text: 'will be gone' };
 
@@ -374,7 +393,7 @@ describe('App — integration journeys', () => {
       mockDeleteEntry(2);
       await bootApp();
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
       fireEvent.input(await env.findBySelector('#fi'), 'second');
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
       await clickRowButton(2, 'Delete entry');
@@ -463,7 +482,7 @@ describe('App — integration journeys', () => {
 
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2));
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
 
       // /search with no filter shows the Favorites / On this day menu.
       await env.findByText('Favorites');
@@ -473,6 +492,79 @@ describe('App — integration journeys', () => {
 
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
       expect(env.host.querySelector('a[href="/entry/1"]'), 'beach entry visible').to.exist;
+    });
+  });
+
+  describe('the history of the search menu', () => {
+    const openMenu = async () => {
+      await seedEntries([{ id: 1, date: '2001-99-99', text: 'liked', favorited: true }, { id: 2, date: '2001-' + new Date().toLocaleDateString('en-CA').slice(5), text: 'this day' }]);
+      mockSyncEntries();
+      await bootApp();
+      await click('header a[href="/search"]');
+      await env.findByText('Favorites');
+    };
+    const rows = () => env.host.querySelectorAll('.entry-preview').length;
+    const toList = async () => {
+      await goBack();
+      await waitFor(() => expect(location.pathname).to.equal('/entries'));
+      await waitFor(() => expect(rows()).to.equal(2));
+    };
+
+    [['Favorites', 1], [/on this day/i, 2]].forEach(([name, row]) =>
+      it(`goes back from ${name} to the menu, and from there to the list`, async () => {
+        await openMenu();
+        await clickText(name);
+        await env.findBySelector(`a[href="/entry/${row}"]`);
+        expect(rows()).to.equal(1);
+
+        // By way of an entry, the results are still there.
+        await click(`a[href="/entry/${row}"]`);
+        await env.findBySelector('#et');
+        await goBack();
+        await waitFor(() => expect(rows()).to.equal(1));
+
+        await goBack();
+        await env.findByText('Favorites');
+        expect(location.pathname).to.equal('/search');
+        expect(app.filter + app.filterText).to.equal('');
+        await toList();
+      }));
+
+    it('does not show the menu twice after a search is cleared', async () => {
+      await openMenu();
+      await clickText('Favorites');
+      await env.findBySelector('a[href="/entry/1"]');
+      await click('[aria-label="Clear filters"]');
+      await env.findByText('Favorites');
+      await toList();
+    });
+  });
+
+  describe('on this day', () => {
+    it('the line opens a search for the month and day, and going back shows the whole list', async () => {
+      const today = new Date().toLocaleDateString('en-CA'), lastYear = today.slice(0, 4) - 1 + today.slice(4);
+      await seedEntries([
+        { id: 1, date: today, text: 'written today' },
+        { id: 2, date: lastYear, text: 'a year ago' },
+        { id: 3, date: '2001-99-99', text: 'mentions ' + lastYear },
+        { id: 4, date: '2001-99-98', text: 'some other day' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+      const rows = () => env.host.querySelectorAll('.entry-preview').length;
+
+      await clickText('3 entries on this day');
+      await env.findBySelector('#fi');
+      expect(env.host.querySelector('#fi').value).to.equal(today.slice(5));
+      expect(rows()).to.equal(3);
+      expect(location.pathname).to.equal('/search');
+      expect(env.getByText('a year ago')).to.exist;
+      expect(env.host.querySelector('.on-this-day')).to.be.null;
+
+      await goBack();
+      await env.findByText('3 entries on this day');
+      expect(rows()).to.equal(4);
+      expect(app.filterText).to.equal('');
     });
   });
 
@@ -510,6 +602,29 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('random entry', () => {
+    it('opens an entry from the search screen, with its neighbours a step away, and goes back to that screen', async () => {
+      const today = new Date().toLocaleDateString('en-CA');
+      await seedEntries([
+        { id: 1, date: today, text: 'written today' },
+        { id: 2, date: '2001-06-02', text: 'long ago' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+
+      await click('header a[href="/search"]');
+      await clickText('Random entry');
+      await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('long ago'));
+      // The pages beside it, if they are drawn, have the button too.
+      fireEvent.click([...env.host.querySelectorAll('[aria-label="Previous entry"]')].find(el => !el.closest('[inert]')));
+      await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('written today'));
+
+      await goBack();
+      await env.findByText('Random entry');
+      expect(location.pathname).to.equal('/search');
+    });
+  });
+
   describe('account switch', () => {
     beforeEach(async () => {
       localStorage.clear();
@@ -536,6 +651,31 @@ describe('App — integration journeys', () => {
       const accounts = JSON.parse(localStorage.getItem('accounts'));
       expect(accounts.find(a => a.id === 2).active).to.be.true;
       expect(accounts.find(a => a.id === 1).active).to.be.false;
+    });
+  });
+
+  describe('by month', () => {
+    it('opens a month from the search screen, and goes back to the months and then to an empty search', async () => {
+      await seedEntries([
+        { id: 1, date: '2021-06-01', text: 'beach day' },
+        { id: 2, date: '2021-06-20', text: 'mountain hike' },
+        { id: 3, date: '2020-02-02', text: 'snow' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+
+      await click('header a[href="/search"]');
+      await clickText('By month');
+      const year = (await env.findByText('2021')).closest('section');
+      fireEvent.click(within(year).getByText('Jun').closest('button'));
+      await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2));
+      expect(env.host.querySelector('#fi').value).to.equal('2021-06');
+
+      await goBack();
+      await env.findByText('2020');
+      await goBack();
+      await env.findByText('Favorites');
+      expect(app.filterText).to.equal('');
     });
   });
 
@@ -582,6 +722,31 @@ describe('App — integration journeys', () => {
       const accounts = storedAccounts();
       expect(accounts.map(a => a.id)).to.deep.equal([2]);
       expect(accounts[0].active).to.be.true;
+    });
+  });
+
+  describe('the scroll position', () => {
+    it('is kept when going back, each time, to search results as well as to the list', async () => {
+      await seedEntries(Array.from({ length: 200 }, (_, i) => ({ id: i + 1, date: '2001-99-99', text: 'row ' + i })));
+      mockSyncEntries();
+      await bootApp();
+      const openAndBack = async y => {
+        await env.findBySelector('a[href="/entry/1"]');
+        scrollTo(0, y);
+        await waitFor(() => expect(env.host.querySelector('a[href="/entry/1"]')).to.be.null);   // the rows further down are drawn
+        fireEvent.click(env.host.querySelector('.entry-preview a'));
+        await env.findBySelector('#et');
+        expect(scrollY).to.equal(0);
+        await goBack();
+        await waitFor(() => expect(scrollY).to.equal(y));
+        scrollTo(0, 0);
+      };
+      await openAndBack(5000);
+      await openAndBack(7000);
+
+      await click('header a[href="/search"]');
+      fireEvent.input(await env.findBySelector('#fi'), 'row');
+      await openAndBack(6000);
     });
   });
 

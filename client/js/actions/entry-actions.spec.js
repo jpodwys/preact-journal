@@ -13,6 +13,7 @@ import {
   shiftEntry,
   toggleFavorite,
   // toggleSort,   // sort order is switched off
+  openRandomEntry,
   clearFilters,
   // exportEntries   // export is switched off
 } from './entry-actions';
@@ -849,6 +850,40 @@ describe('entryActions', () => {
       ] });
       toggleSort();
       expect(ids(viewEntries())).to.deep.equal([1, 2]);
+    });
+  });
+
+  describe('openRandomEntry', () => {
+    const daysAgo = n => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA');
+    let random;
+    beforeEach(() => { random = sinon.stub(Math, 'random'); });
+    afterEach(() => random.restore());
+    // Where it goes for the lowest and the highest number Math.random can give.
+    const reach = () => [0, 1 - Number.EPSILON / 2].map(n => {
+      random.returns(n);
+      openRandomEntry();
+      return location.pathname;
+    });
+
+    it('should pick from every entry older than 30 days, leaving out recent and deleted ones', () => {
+      seed({ entries: [
+        { id: 1, date: daysAgo(0), text: 'a' },
+        { id: 2, date: daysAgo(400), text: '', deleted: true },
+        { id: 3, date: daysAgo(40), text: 'c' },
+        { id: 4, date: daysAgo(500), text: 'd' },
+        { id: 5, date: daysAgo(20), text: 'e' }
+      ] });
+      expect(reach()).to.deep.equal(['/entry/3', '/entry/4']);
+    });
+
+    it('should pick from the recent entries when there are no others', () => {
+      seed({ entries: [{ id: 1, date: daysAgo(0), text: 'a' }, { id: 2, date: daysAgo(2), text: 'b' }] });
+      expect(reach()).to.deep.equal(['/entry/1', '/entry/2']);
+    });
+
+    it('should do nothing when there are no entries', () => {
+      const before = location.pathname;
+      expect(reach()).to.deep.equal([before, before]);
     });
   });
 

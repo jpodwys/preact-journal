@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import {
+  readDate,
   findObjectIndexById,
   sortObjectsByDate,
   applyFilters,
@@ -119,6 +120,23 @@ describe('utils', () => {
       expect(filtered.map(o => o.date)).to.deep.equal(['2018', '2017']);
       expect(frozen.map(o => o.date)).to.deep.equal(['2017', '2018']);
       expect(frozen[0].previewText).to.be.undefined;
+    });
+  });
+
+  describe('readDate', () => {
+    it('names the year, the month and the day, whatever the time zone', () => {
+      expect(readDate('2026-12-10')).to.deep.equal(['2026', 'Dec', 'Thursday the 10th']);
+      expect(readDate('2024-02-29')).to.deep.equal(['2024', 'Feb', 'Thursday the 29th']);
+    });
+
+    it('gives every day of a month its ending', () => {
+      const ends = [...Array(31)].map((_, i) => readDate('2026-01-' + String(i + 1).padStart(2, '0'))[2].slice(-2)).join(' ');
+      expect(ends).to.equal('st nd rd ' + 'th '.repeat(17) + 'st nd rd ' + 'th '.repeat(7) + 'st');
+    });
+
+    it('gives back what is not a date as it was typed', () => {
+      ['', 'some day', '2026', '2026-02-31', '2026-13-01', '5/4/2026', '2026-12-10 evening'].forEach(text =>
+        expect(readDate(text)).to.deep.equal(['', '', text]));
     });
   });
 

@@ -1,9 +1,11 @@
 import { effect } from '../../packages/kyvo/core';
 import { listen } from '../../packages/kyvo/helpers';
 
-// New pages start at the top; history entries keep their scroll position.
+// New pages start at the top; history entries keep their scroll position, as their state. The browser restores it by itself too, but
+// before the page is drawn again, and so only as far down as the page being left is tall.
 const { pushState } = history;
 history.pushState = (a, b, url) => {
+  history.replaceState(scrollY, null);
   pushState.call(history, a, b, url);
   scrollTo(0, 0);
 };
@@ -35,10 +37,13 @@ const clickListener = e => {
 };
 
 // Call it in the body of a component that stays mounted. `onChange(url)` hears of the URL on mount and of every
-// navigation after it; it is the first render's function.
+// navigation after it, with a second argument when that was a step back or forward; it is the first render's function.
 const useNavigation = onChange => {
   listen(document, 'click', clickListener);
-  listen(window, 'popstate', () => onChange(location.pathname));
+  listen(window, 'popstate', () => {
+    onChange(location.pathname, 1);
+    requestAnimationFrame(() => scrollTo(0, history.state));   // after the render that onChange asked for
+  });
   effect(() => {
     notify = onChange;
     onChange(location.pathname);
