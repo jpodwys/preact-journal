@@ -18,7 +18,7 @@ describe('search', () => {
     it('shows the Favorites and "On this day" menu when no filter is set', () => {
       env = mountSearch();
       expect(env.getByText('Favorites')).to.exist;
-      expect(env.getByText('On this day')).to.exist;
+      expect(env.getByText('No entries on this day')).to.exist;
       expect(env.queryByText("It's empty in here!")).to.be.null;
     });
 
@@ -42,9 +42,17 @@ describe('search', () => {
       await env.findByText("It's empty in here!");
     });
 
+    it('counts what "On this day" will find, and keeps up as entries arrive', async () => {
+      const day = new Date().toLocaleDateString('en-CA').slice(4), other = { id: 9, date: '2001-99-99', text: 'other' };
+      env = mountSearch({ view: '/search', entries: [{ id: 1, date: '2020' + day, text: 'past' }, other, { id: 2, deleted: 1, date: '2021' + day, text: '' }] });
+      expect(env.getByText('1 entry on this day')).to.exist;
+      app.entries = [{ id: 3, date: '2022' + day, text: 'past' }, ...app.entries];
+      await env.findByText('2 entries on this day');
+    });
+
     it('sets filterText to today\'s month-day slice when "On this day" is clicked', () => {
       env = mountSearch();
-      fireEvent.click(env.getByText('On this day'));
+      fireEvent.click(env.getByText('No entries on this day'));
       expect(app.filterText).to.equal(new Date().toLocaleDateString('en-CA').slice(5));
     });
   });

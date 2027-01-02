@@ -1,5 +1,6 @@
 import { app } from '../../js/app-state';
 import { searchThisDay, openRandomEntry } from '../../js/actions/entry-actions';
+import { countThisDay, thisDayText } from '../../js/utils';
 import Entries from '../entries';
 import Icon from '../icon';
 
@@ -12,7 +13,7 @@ export default () => app.filter || app.filterText ? <Entries /> : (
     </li>
     <li onclick={searchThisDay}>
       <Icon icon="calendar"/>
-      <span>On this day</span>
+      <span>{thisDayText(countThisDay(app.entries))}</span>
     </li>
     <li onclick={openRandomEntry}>
       <Icon icon="dice"/>

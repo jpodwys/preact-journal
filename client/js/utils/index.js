@@ -24,6 +24,10 @@ function applyFilters (view, query, filter, /* sort, */ list) {
   });
 };
 
+// How many entries the "On this day" search would find, and the text that says so.
+const countThisDay = list => applyFilters('/search', thisDay(), '', list).length;
+const thisDayText = count => `${count || 'No'} ${count === 1 ? 'entry' : 'entries'} on this day`;
+
 function getViewFromPathname (href) {
   if(href.includes('/new')) return '/new';
   var i = href.lastIndexOf('/');
@@ -45,6 +49,8 @@ export {
   sortObjectsByDate,
   thisDay,
   applyFilters,
+  countThisDay,
+  thisDayText,
   getViewFromPathname,
   clearData
 };

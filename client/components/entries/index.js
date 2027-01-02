@@ -3,7 +3,7 @@ import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';
-import { applyFilters, thisDay } from '../../js/utils';
+import { countThisDay, thisDayText } from '../../js/utils';
 import { searchThisDay } from '../../js/actions/entry-actions';
 
 const renderer = (filterText, fresh) => items =>
@@ -16,7 +16,7 @@ export default () => {
   }
 
   // Search results are this list too: the line is only for the main one. It counts what the search it opens will find.
-  const count = app.view === '/entries' ? applyFilters('/search', thisDay(), '', entries).length : 0;
+  const count = app.view === '/entries' ? countThisDay(entries) : 0;
 
   // The line is beside the virtual list, not a row in it: every row there has to be 83px tall.
   return (
@@ -24,7 +24,7 @@ export default () => {
       {count > 0 &&
         <a href="/search" class="on-this-day dark-fill" onclick={e => { if(plainClick(e)) searchThisDay(); }}>
           <Icon icon="calendar"/>
-          {`${count} ${count > 1 ? 'entries' : 'entry'} on this day`}
+          {thisDayText(count)}
           <Icon icon="left" class="rotate180"/>
         </a>
       }
