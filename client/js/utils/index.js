@@ -9,7 +9,8 @@ function sortObjectsByDate (list /* , sort = 'desc' */) {
 };
 
 // What "On this day" searches for, such as 06-30: an ordinary search, so text that mentions it counts as well.
-const thisDay = () => new Date().toLocaleDateString('en-CA').slice(5);
+const day = (ago = 0) => new Date(Date.now() - ago * 864e5).toLocaleDateString('en-CA');
+const thisDay = () => day().slice(5);
 
 function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
@@ -32,7 +33,7 @@ function readDate (text) {
   return [
     text.substr(0, 4),
     date.toUTCString().substr(8, 3),
-    ['Sun', 'Mon', 'Tues', 'Wednes', 'Thurs', 'Fri', 'Satur'][date.getUTCDay()] + 'day the ' + n +
+    'Sun Mon Tues Wednes Thurs Fri Satur'.split(' ')[date.getUTCDay()] + 'day the ' + n +
       ((n < 4 || n > 20) && ['', 'st', 'nd', 'rd'][n % 10] || 'th')
   ];
 };
@@ -56,6 +57,7 @@ function clearData (userId) {
 export {
   findObjectIndexById,
   sortObjectsByDate,
+  day,
   thisDay,
   applyFilters,
   readDate,

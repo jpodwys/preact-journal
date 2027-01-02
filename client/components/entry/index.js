@@ -1,4 +1,4 @@
-import { effect, ref } from '../../packages/kyvo/core';
+import { ref } from '../../packages/kyvo/core';
 import { debounced } from '../../packages/kyvo/helpers';
 import Icon from '../icon';
 import { app, viewEntries, selected } from '../../js/app-state';
@@ -39,17 +39,17 @@ const Page = ({ entry, index, offset }) => {
     s.unsaved = true;
     upsert({ entry, property: e.target.id === 'ed' ? 'date' : 'text', date: read('ed'), text: read('et') });
   };
+  const arrow = (by, turn, label) => app.view !== '/new' &&
+    <Icon
+      icon="left"
+      onclick={() => shiftEntry(by)}
+      class={viewEntries()[index + by] ? turn : 'hidden'}
+      role="button"
+      aria-label={label}/>;
   return (
     <div class="page" inert={!active} style={{ left: offset + '00%' }}>
       <div class="entry-header nav-set dark-fill">
-        {app.view !== '/new' &&
-          <Icon
-            icon="left"
-            onclick={() => shiftEntry(-1)}
-            class={index > 0 ? '' : 'hidden'}
-            role="button"
-            aria-label="Previous entry"/>
-        }
+        {arrow(-1, '', 'Previous entry')}
         <h1
           id={active && 'ed'}
           key={s.date}
@@ -58,14 +58,7 @@ const Page = ({ entry, index, offset }) => {
           class="entry-date">
           {s.date}
         </h1>
-        {app.view !== '/new' &&
-          <Icon
-            icon="left"
-            onclick={() => shiftEntry(1)}
-            class={index < viewEntries().length - 1 ? 'rotate180' : 'hidden'}
-            role="button"
-            aria-label="Next entry"/>
-        }
+        {arrow(1, 'rotate180', 'Next entry')}
       </div>
       <div
         id={active && 'et'}
@@ -88,6 +81,7 @@ let row, slide, held, from, start, last, time, speed, offset;
 
 export default () => {
   const [entry, index] = selected();
+  const slots = ref(() => []);
   const near = by => by ? app.view === '/entry' && viewEntries()[index + by] : entry;
 
   // From `x` pixels off to its place. The curve sets off at 1.7 times its average speed, so this is never slower than the finger.
@@ -102,7 +96,23 @@ export default () => {
 
   // Another entry is on screen, before the browser paints. After a swipe the row is where the finger left it; an arrow goes
   // straight to its entry, to keep up with a key held down.
-  effect(() => { row && settle(held ? 0 : offset); }, [entry && pageKey(entry)]);
+  // This is not an effect with deps, as it would be the only one in the app: 58 B of kyvo.
+  const shown = entry && pageKey(entry);
+  if(slots.shown !== shown) {
+    slots.shown = shown;
+    row ? settle(held ? 0 : offset) : offset = held = 0;
+  }
+
+  // Each page keeps its place among three while it is drawn, and a new one takes the place of one that went. So no element ever
+  // moves, which is 182 B of kyvo. Each place is an element of its own, as two pages can be replaced at once. CSS puts the pages
+  // side by side, whatever their order here.
+  const pages = {};
+  [-1, 0, 1].forEach(by => {
+    const e = near(by);
+    if(e) pages[pageKey(e)] = <Page key={pageKey(e)} entry={e} index={index + by} offset={by}/>;
+  });
+  const added = Object.keys(pages).filter(key => !slots.includes(key));
+  [0, 1, 2].forEach(i => { if(!pages[slots[i]]) slots[i] = added.pop(); });
 
   const move = e => {
     if(!held) return;
@@ -143,7 +153,7 @@ export default () => {
   return (
     <div class="pager fade-up" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
       <div class="row" ref={el => { row = el; }}>
-        {[-1, 0, 1].map(by => near(by) && <Page key={pageKey(near(by))} entry={near(by)} index={index + by} offset={by}/>)}
+        {[0, 1, 2].map(i => <div>{pages[slots[i]]}</div>)}
       </div>
     </div>
   );

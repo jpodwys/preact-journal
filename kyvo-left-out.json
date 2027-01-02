@@ -1,9 +1,11 @@
 [
+  "EFFECT_DEPS",
   "INITS",
   "ANY_STYLE",
   "LATE_VALUES",
   "SPECIAL_ATTRS",
   "LOOSE_STYLES",
+  "MOVES",
   "ROOTS",
   "REF_CHANGES",
   "ODD_KEYS",
