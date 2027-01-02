@@ -4,6 +4,7 @@ import EntryPreview from '../entry-preview';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';
 import { onThisDay } from '../../js/utils';
+import { searchThisDay } from '../../js/actions/entry-actions';
 
 const renderer = (filterText, fresh) => items =>
   items.map(entry => <EntryPreview entry={entry} filterText={filterText} fresh={fresh.includes(entry.id)}/>);
@@ -21,7 +22,7 @@ export default () => {
   return (
     <div>
       {count > 0 &&
-        <a href="/search" class="on-this-day dark-fill" onclick={e => { if(plainClick(e)) app.filter = 'day'; }}>
+        <a href="/search" class="on-this-day dark-fill" onclick={e => { if(plainClick(e)) searchThisDay(); }}>
           <Icon icon="calendar"/>
           {`${count} ${count > 1 ? 'entries' : 'entry'} on this day`}
           <Icon icon="left" class="rotate180"/>

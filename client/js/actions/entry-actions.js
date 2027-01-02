@@ -179,6 +179,9 @@ export function shiftEntry (count){
   if(entry) route('/entry/' + entry.id, true);
 };
 
+// An ordinary search for the month and day, so it also finds today's entry and any text that mentions the date.
+export const searchThisDay = () => { app.filterText = new Date().toLocaleDateString('en-CA').slice(5); };
+
 export function clearFilters () {
   set({ filter: '', filterText: '' });
 };

@@ -2,6 +2,7 @@ import { get, set } from 'idb-keyval';
 import {
   findObjectIndexById,
   sortObjectsByDate,
+  onThisDay,
   applyFilters,
   getViewFromPathname,
   clearData
@@ -101,32 +102,6 @@ describe('utils', () => {
       expect(filtered[0].text).to.equal(query);
     });
 
-    it('should return entries written on this day in earlier years, by date alone', () => {
-      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
-      const filtered = applyFilters('/search', '', 'day', [
-        { date: year - 3 + day, text: '' },
-        { date: year - 1 + day, text: '' },
-        { date: year - 2 + day, text: '', deleted: true },
-        { date: today, text: 'today' },
-        { date: year + 1 + day, text: 'next year' },
-        { date: '2001-99-99', text: 'mentions ' + (year - 1) + day },
-        { date: '', text: '' }
-      ]);
-      expect(filtered.map(o => o.date)).to.deep.equal([year - 1 + day, year - 3 + day]);
-    });
-
-    it('should search text and date within the entries from this day', () => {
-      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
-      const list = [
-        { date: year - 1 + day, text: 'beach' },
-        { date: year - 2 + day, text: 'hike' },
-        { date: '2001-99-99', text: 'beach' }
-      ];
-      const dates = query => applyFilters('/search', query, 'day', list).map(o => o.date);
-      expect(dates('beach')).to.deep.equal([year - 1 + day]);
-      expect(dates(String(year - 2))).to.deep.equal([year - 2 + day]);
-    });
-
     it('should match text case-insensitively and add a previewText starting near the match', () => {
       const long = 'x'.repeat(100) + 'Needle';
       const filtered = applyFilters('/search', 'needle', '', /* 'desc', */ [{ date: '2020', text: long }]);
@@ -145,6 +120,21 @@ describe('utils', () => {
       expect(filtered.map(o => o.date)).to.deep.equal(['2018', '2017']);
       expect(frozen.map(o => o.date)).to.deep.equal(['2017', '2018']);
       expect(frozen[0].previewText).to.be.undefined;
+    });
+  });
+
+  describe('onThisDay', () => {
+    it('should return entries written on this day in earlier years, by date alone', () => {
+      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
+      const found = onThisDay([
+        { date: year - 1 + day, text: '' },
+        { date: year - 3 + day, text: '' },
+        { date: today, text: 'today' },
+        { date: year + 1 + day, text: 'next year' },
+        { date: '2001-99-99', text: 'mentions ' + (year - 1) + day },
+        { date: '', text: '' }
+      ]);
+      expect(found.map(o => o.date)).to.deep.equal([year - 1 + day, year - 3 + day]);
     });
   });
 

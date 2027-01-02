@@ -19,7 +19,6 @@ function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
   list = list.filter(entry => !entry.deleted);
   if(filter === 'favorites') list = list.filter(entry => entry.favorited);
-  if(filter === 'day') list = onThisDay(list);
   list = sortObjectsByDate(list /* , sort */);
   if(!query) return list;
   query = query.toLowerCase();

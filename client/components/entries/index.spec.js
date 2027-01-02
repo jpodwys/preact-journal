@@ -83,14 +83,14 @@ describe('entries', () => {
       expect(env.host.querySelector('.on-this-day')).to.be.null;
     });
 
-    it('filters by day when clicked, but not when opening a new tab', () => {
+    it('searches for the month and day when clicked, but not when opening a new tab', () => {
       env = mountEntries({ view: '/entries', entries: [past(1)] });
       const line = env.host.querySelector('.on-this-day');
       env.host.addEventListener('click', e => e.preventDefault());   // nothing routes here, so the browser would follow the link
       line.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
-      expect(app.filter).to.equal('');
+      expect(app.filterText).to.equal('');
       fireEvent.click(line);
-      expect(app.filter).to.equal('day');
+      expect(app.filterText).to.equal(today.slice(5));
     });
   });
 

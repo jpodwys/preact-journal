@@ -1,4 +1,5 @@
 import { app } from '../../js/app-state';
+import { searchThisDay } from '../../js/actions/entry-actions';
 import Entries from '../entries';
 import Icon from '../icon';
 
@@ -9,7 +10,7 @@ export default () => app.filter || app.filterText ? <Entries /> : (
       <Icon icon="star-filled"/>
       <span>Favorites</span>
     </li>
-    <li onclick={() => { app.filter = 'day'; }}>
+    <li onclick={searchThisDay}>
       <Icon icon="calendar"/>
       <span>On this day</span>
     </li>

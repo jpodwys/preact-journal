@@ -124,14 +124,6 @@ describe('header', () => {
       expect(env.getByRole('button', { name: 'Toggle favorites filter' }).getAttribute('icon')).to.equal('star-empty');
     });
 
-    it('says so, and leaves the star empty, when the list is filtered by this day', () => {
-      env = mountHeader(Object.assign({}, SEARCH_VIEW_DEFAULTS, { filter: 'day', filterText: '' }));
-      expect(env.host.querySelector('#fi').placeholder).to.equal('On this day');
-      expect(env.getByRole('button', { name: 'Toggle favorites filter' }).getAttribute('icon')).to.equal('star-empty');
-      fireEvent.click(env.getByRole('button', { name: 'Toggle favorites filter' }));
-      expect(app.filter).to.equal('favorites');
-    });
-
     it('uses star-filled when the favorites filter is on', () => {
       env = mountHeader(Object.assign({}, SEARCH_VIEW_DEFAULTS, { filter: 'favorites' }));
       expect(env.getByRole('button', { name: 'Toggle favorites filter' }).getAttribute('icon')).to.equal('star-filled');
