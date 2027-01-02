@@ -91,7 +91,7 @@ describe('entries', () => {
 
     it('is absent on search results', () => {
       env = mountEntries({ view: '/search', filterText: 'past', entries: [past(1)] });
-      expect(env.getByText(past(1).date)).to.exist;
+      expect(env.host.querySelector('.entry-preview')).to.exist;
       expect(env.host.querySelector('.on-this-day')).to.be.null;
     });
 

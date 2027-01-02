@@ -489,7 +489,7 @@ describe('App — integration journeys', () => {
       await click('header a[href="/search"]');
       await clickText('Random entry');
       await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('long ago'));
-      await clickButton('Previous entry');
+      await click('.page:not([inert]) [aria-label="Previous entry"]');   // the pages beside it have the button too
       await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('written today'));
 
       await goBack();
