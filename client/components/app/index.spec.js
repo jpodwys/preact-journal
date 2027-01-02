@@ -242,6 +242,25 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('entries that arrive while one is open', () => {
+    it('keeps the editor, and what is typed in it, when its place in the list changes', async () => {
+      await seedEntries([1, 2, 3, 4].map(id => ({ id, date: '2024-01-0' + (9 - id), text: 'entry ' + id })));
+      mockSyncEntries();
+      await bootApp();
+      await click('a[href="/entry/2"]');
+      const editor = await env.findBySelector('#et'), beside = () => [...env.host.querySelectorAll('.page[inert] .entry-text')].map(e => e.textContent).sort();
+      expect(beside()).to.deep.equal(['entry 1', 'entry 3']);
+      editor.innerText = 'typing';
+
+      // One above both, and one on each side of the open entry.
+      app.entries = [['2024-02-01', 'top'], ['2024-01-07x', 'before'], ['2024-01-06x', 'after']].map(([date, text], i) => ({ id: 10 + i, date, text })).concat(app.entries);
+      await waitFor(() => expect(beside()).to.not.deep.equal(['entry 1', 'entry 3']));
+      expect(env.host.querySelector('#et')).to.equal(editor);
+      expect(editor.innerText).to.equal('typing');
+      expect(beside()).to.deep.equal(['after', 'before']);
+    });
+  });
+
   describe('delete entry', () => {
     const seeded = { id: 5, date: '2024-01-01', text: 'will be gone' };
 

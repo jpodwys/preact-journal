@@ -103,6 +103,32 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     });
   });
 
+  test('a link to an entry opens at its place in the row, and a swipe and an arrow key move on', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      const list = [1, 2, 3, 4, 5].map(id => ({ id, date: '2024-01-0' + (6 - id), text: 'entry number ' + id }));
+      const swipe = `(() => {
+        const el = document.getElementById('et');
+        const fire = (type, clientX) => el.dispatchEvent(new PointerEvent(type, { clientX, clientY: 300, bubbles: true, isPrimary: true, pointerType: 'touch' }));
+        fire('pointerdown', 10);
+        for(let i = 1; i <= 10; i++) fire('pointermove', 10 + innerWidth * i / 14);
+        fire('pointerup', 10 + innerWidth * 10 / 14);
+      })()`;
+      const showing = id => `location.pathname === '/entry/${id}' && document.getElementById('et')?.innerText === 'entry number ${id}'
+        && Math.abs(document.getElementById('et').parentElement.getBoundingClientRect().left) < 1
+        && document.getElementById('et').getBoundingClientRect().top < 200`;
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load (logged out)' });
+      await seed(s, list);
+      await s.goto('/entry/4');
+      await s.waitFor(showing(4), { label: 'direct link' });
+      await s.evaluate(swipe);
+      await s.waitFor(showing(3), { label: 'swiped to the one before' });
+      await s.evaluate(`document.dispatchEvent(Object.assign(new Event('keydown'), { keyCode: 37 }))`);
+      await s.waitFor(showing(2), { label: 'arrow key' });
+      assertClean(s);
+    });
+  });
+
   test('2. logged-in: seeded entries render, link navigates, edit PATCHes, create POSTs', { timeout: 60000 }, async () => {
     await withApp(async (s) => {
       await s.goto('/');

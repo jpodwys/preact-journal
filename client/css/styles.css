@@ -159,6 +159,30 @@ svg {
 
 /* Entry */
 
+/* Each page scrolls by itself, so its neighbours come in at their own top. */
+.pager {
+  position: fixed;
+  inset: 50px 0 0;
+  overflow: clip;
+  touch-action: pan-y;   /* for a touch on a neighbour, which is inert */
+}
+
+.row {
+  height: 100%;
+  will-change: translate;
+}
+
+.page {
+  position: absolute;
+  top: 0;   /* not height: 100%, which in quirks mode makes the header as tall as the page */
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px max(15px, 50% - 400px) 60px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
 .entry-date {
   margin: 0 12.5px;
   padding: 0;
