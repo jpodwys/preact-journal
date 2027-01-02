@@ -3,11 +3,24 @@ import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';
 import Icon from '../icon';
 import { plainClick } from '../../js/navigation';
-import { applyFilters, thisDay } from '../../js/utils';
+import { applyFilters, readDate, thisDay } from '../../js/utils';
 import { searchThisDay } from '../../js/actions/entry-actions';
 
+const year = entry => readDate(entry.date)[0], month = entry => readDate(entry.date)[1];
+
+// The labels are sticky: each stays in view beside its own entries, and the next one pushes it out.
 const renderer = (filterText, fresh) => items =>
-  items.map(entry => <EntryPreview entry={entry} filterText={filterText} fresh={fresh.includes(entry.id)}/>);
+  [...Map.groupBy(items, year)].map(([name, items]) =>
+    <section>
+      <div class="list-year">{name}</div>
+      {[...Map.groupBy(items, month)].map(([name, items]) =>
+        <section>
+          <div class="list-month">{name}</div>
+          {items.map(entry => <EntryPreview entry={entry} filterText={filterText} fresh={fresh.includes(entry.id)}/>)}
+        </section>
+      )}
+    </section>
+  );
 
 export default () => {
   const { filterText, fresh } = app, entries = viewEntries();

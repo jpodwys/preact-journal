@@ -24,6 +24,19 @@ function applyFilters (view, query, filter, /* sort, */ list) {
   });
 };
 
+// '2026-12-10' is ['2026', 'Dec', 'Thursday the 10th']. A date is whatever was typed: one that cannot be read is ['', '', text].
+// All in UTC, which is how a date without a time is read: in local time it would be the 9th in America.
+function readDate (text) {
+  const date = new Date(text), n = date.getUTCDate();
+  if(date.toJSON()?.substr(0, 10) !== text) return ['', '', text];
+  return [
+    text.substr(0, 4),
+    date.toUTCString().substr(8, 3),
+    ['Sun', 'Mon', 'Tues', 'Wednes', 'Thurs', 'Fri', 'Satur'][date.getUTCDay()] + 'day the ' + n +
+      ((n < 4 || n > 20) && ['', 'st', 'nd', 'rd'][n % 10] || 'th')
+  ];
+};
+
 function getViewFromPathname (href) {
   if(href.includes('/new')) return '/new';
   var i = href.lastIndexOf('/');
@@ -45,6 +58,7 @@ export {
   sortObjectsByDate,
   thisDay,
   applyFilters,
+  readDate,
   getViewFromPathname,
   clearData
 };
