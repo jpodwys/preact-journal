@@ -3,6 +3,7 @@ import { countThisDay, thisDayText } from '../../js/utils';
 import { route } from '../../js/navigation';
 import { searchThisDay } from '../../js/actions/entry-actions';
 import Entries from '../entries';
+import { openRandomEntry } from '../../js/actions/entry-actions';
 import Icon from '../icon';
 
 // With nothing to search for, offer other ways to find an entry; otherwise the results are the entries list (which has its own empty state).
@@ -14,6 +15,10 @@ export default () => app.filter || app.filterText ? <Entries /> : (
       <span>{thisDayText(countThisDay(app.entries))}</span>
     </li>
 
+    <li onclick={openRandomEntry}>
+      <Icon icon="dice"/>
+      <span>Random entry</span>
+    </li>
 
     <li onclick={() => { route('/search'); app.filter = 'favorites'; }}>
       <Icon icon="star-filled"/>

@@ -583,6 +583,29 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('random entry', () => {
+    it('opens an entry from the search screen, with its neighbours a step away, and goes back to that screen', async () => {
+      const today = new Date().toLocaleDateString('en-CA');
+      await seedEntries([
+        { id: 1, date: today, text: 'written today' },
+        { id: 2, date: '2001-06-02', text: 'long ago' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+
+      await click('header a[href="/search"]');
+      await clickText('Random entry');
+      await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('long ago'));
+      // The pages beside it, if they are drawn, have the button too.
+      fireEvent.click([...env.host.querySelectorAll('[aria-label="Previous entry"]')].find(el => !el.closest('[inert]')));
+      await waitFor(() => expect(env.host.querySelector('#et').innerText).to.equal('written today'));
+
+      await goBack();
+      await env.findByText('Random entry');
+      expect(location.pathname).to.equal('/search');
+    });
+  });
+
   describe('account switch', () => {
     beforeEach(async () => {
       localStorage.clear();
