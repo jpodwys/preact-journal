@@ -1,11 +1,9 @@
 import { app, viewEntries } from '../../js/app-state';
 import { route } from '../../js/navigation';
 
-const NAMES = 'JanFebMarAprMayJunJulAugSepOctNovDec';
-
 // Every month written in, newest year first. A month opens an ordinary search for it, such as 2026-06.
 export default () => {
-  const counts = {}, now = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const counts = {}, now = new Date().toLocaleDateString('en-CA');
   // A date is whatever was typed: one that does not start with a month is in no block.
   viewEntries().forEach(({ date }) => {
     const key = date.slice(0, 7);
@@ -21,16 +19,16 @@ export default () => {
         <section>
           <div class="first-row">{year}</div>
           <div class="month-grid">
-            {[...Array(12).keys()].map(i => {
-              const key = year + '-' + String(i + 1).padStart(2, '0'), count = counts[key];
-              // A month still to come has no block, unless something is dated in it.
+            {Array(12).fill().map((_, i) => {
+              const key = year + '-' + String(i + 101).slice(1), count = counts[key];
+              // '2026-06' sorts before any day in it. A month still to come has no block, unless something is dated in it.
               return (count || key <= now) && (
                 <button
                   class="month-block"
                   disabled={!count}
                   style={{ background: `rgba(66, 133, 244, ${count ? Math.min(count, 20) / 40 + .1 : 0})` }}
                   onclick={() => { app.filterText = key; route('/search'); }}>
-                  <div>{NAMES.substr(i * 3, 3)}</div>
+                  <div>{new Date(key).toUTCString().substr(8, 3)}</div>
                   <small>{count || '–'}</small>
                 </button>
               );

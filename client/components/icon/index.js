@@ -10,7 +10,7 @@ const paths = {
   "star-empty": "M12 2l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7L2 9.5 9 9zm0 5l-1.5 4-4.5 0 3.5 2.5-1 4 3.5-2 3.5 2-1-4 3.5-2.5-4.5 0z",
   "star-filled": "M12 2l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7L2 9.5 9 9z",
   calendar: "M3 5q0-2 2-2h1V2h2v1h8V2h2v1h1q2 0 2 2v15q0 2-2 2H5q-2 0-2-2zm2 3v12h14V8zm2 2h5v5H7z",
-  grid: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
+  grid: "M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z",
   logout: "M3 5q0-2 2-2h9q2 0 2 2v2h-2V5H5v14h9v-2h2v2q0 2-2 2H5q-2 0-2-2zm13 2l5 5-5 5v-3H9v-4h7z",
   // download: "M5 20h14v-2H5m14-9h-4V3H9v6H5l7 7 7-7z",
   contrast: "M12 3a9 9 0 100 18 9 9 0 100-18m0 2a7 7 0 010 14z",
