@@ -55,7 +55,7 @@ describe('service worker', () => {
   });
 
   describe('fetch — view routes fall through to cached "/"', () => {
-    ['/entries', '/search', '/entry/123'].forEach((urlPath) => {
+    ['/entries', '/search', '/months', '/entry/123'].forEach((urlPath) => {
       it(`GET ${urlPath} responds with the cached / asset`, async () => {
         const cached = h.fakeResponse({ body: 'shell' });
         h.store.set('/', cached);

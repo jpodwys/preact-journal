@@ -526,6 +526,31 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('by month', () => {
+    it('opens a month from the search screen, and goes back to the months and then to an empty search', async () => {
+      await seedEntries([
+        { id: 1, date: '2021-06-01', text: 'beach day' },
+        { id: 2, date: '2021-06-20', text: 'mountain hike' },
+        { id: 3, date: '2020-02-02', text: 'snow' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+
+      await click('header a[href="/search"]');
+      await clickText('By month');
+      const year = (await env.findByText('2021')).closest('section');
+      fireEvent.click(within(year).getByText('Jun').closest('button'));
+      await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2));
+      expect(env.host.querySelector('#fi').value).to.equal('2021-06');
+
+      await goBack();
+      await env.findByText('2020');
+      await goBack();
+      await env.findByText('Favorites');
+      expect(app.filterText).to.equal('');
+    });
+  });
+
   describe('login', () => {
     beforeEach(() => {
       // Override outer setup: start logged-out

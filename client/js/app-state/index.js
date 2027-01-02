@@ -79,7 +79,7 @@ watch(app, (key, next, prev) => {
   switch (key) {
     case 'view':
       app.dialogMode = '';
-      if (prev === '/search' && next === '/entries') set({ filter: '', filterText: '' });
+      if (prev === '/search' && (next === '/entries' || next === '/months')) set({ filter: '', filterText: '' });
       // falls through: a list coming into view starts the window
     case 'fresh':
       clearTimeout(freshTimer);

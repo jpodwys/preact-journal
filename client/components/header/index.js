@@ -36,10 +36,14 @@ export default () => {
 				<span class="h3 fade-down">{`${entryCount} Entries`}</span>
 			}
 
-			{(view === '/search' || isEntry) &&
+			{(view === '/search' || view === '/months' || isEntry) &&
 				<a href={view !== '/search' && (filter || filterText) ? '/search' : '/entries'} onclick={onBack} aria-label="Back">
 					<Icon icon="back" key="header-back" class="fade-up"/>
 				</a>
+			}
+
+			{view === '/months' &&
+				<span class="h3 fade-up">By month</span>
 			}
 
 			{view === '/search' &&
