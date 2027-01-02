@@ -1,6 +1,7 @@
 import { app } from '../../js/app-state';
-import { day } from '../../js/utils';
+import { countThisDay, thisDayText } from '../../js/utils';
 import { route } from '../../js/navigation';
+import { searchThisDay } from '../../js/actions/entry-actions';
 import Entries from '../entries';
 import Icon from '../icon';
 
@@ -8,9 +9,9 @@ import Icon from '../icon';
 // Favorites and On this day are a step in the history of their own, so that going back shows this menu again (handleRouteChange).
 export default () => app.filter || app.filterText ? <Entries /> : (
   <ul class="menu fade-up dark-fill entry-text">
-    <li onclick={() => { route('/search'); app.filterText = day().slice(5); }}>
+    <li onclick={() => { route('/search'); searchThisDay(); }}>
       <Icon icon="calendar"/>
-      <span>On this day</span>
+      <span>{thisDayText(countThisDay(app.entries))}</span>
     </li>
 
 

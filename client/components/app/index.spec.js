@@ -521,6 +521,34 @@ describe('App — integration journeys', () => {
     });
   });
 
+  describe('on this day', () => {
+    it('the line opens a search for the month and day, and going back shows the whole list', async () => {
+      const today = new Date().toLocaleDateString('en-CA'), lastYear = today.slice(0, 4) - 1 + today.slice(4);
+      await seedEntries([
+        { id: 1, date: today, text: 'written today' },
+        { id: 2, date: lastYear, text: 'a year ago' },
+        { id: 3, date: '2001-99-99', text: 'mentions ' + lastYear },
+        { id: 4, date: '2001-99-98', text: 'some other day' }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+      const rows = () => env.host.querySelectorAll('.entry-preview').length;
+
+      await clickText('3 entries on this day');
+      await env.findBySelector('#fi');
+      expect(env.host.querySelector('#fi').value).to.equal(today.slice(5));
+      expect(rows()).to.equal(3);
+      expect(location.pathname).to.equal('/search');
+      expect(env.getByText('a year ago')).to.exist;
+      expect(env.host.querySelector('.on-this-day')).to.be.null;
+
+      await goBack();
+      await env.findByText('3 entries on this day');
+      expect(rows()).to.equal(4);
+      expect(app.filterText).to.equal('');
+    });
+  });
+
   describe('login', () => {
     beforeEach(() => {
       // Override outer setup: start logged-out

@@ -302,6 +302,44 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
     });
   });
 
+  // The line is above the virtual list, so the list starts lower than it does without it.
+  test('7. a long list has its rows drawn at every scroll position with the "on this day" line above it', { timeout: 60000 }, async () => {
+    await withApp(async (s) => {
+      await s.goto('/');
+      await s.waitFor(`document.body.innerText.includes('Login')`, { label: 'first load' });
+      const lastYear = await s.evaluate(`(d => d.slice(0, 4) - 1 + d.slice(4))(new Date().toLocaleDateString('en-CA'))`);
+      // One row is from this day. The rest have dates that sort below it and are no one's today.
+      await seed(s, [{ id: 1, date: lastYear, text: 'a year ago' },
+        ...Array.from({ length: 300 }, (_, i) => ({ id: i + 2, date: '2001-99-99', text: 'row ' + (i + 1) }))]);
+      await s.reload();
+      await s.waitFor(`document.body.innerText.includes('1 entry on this day')`, { label: 'the line' });
+      await sleep(400);   // the list's entrance animation
+      const problems = await s.evaluate(`(async () => {
+        const line = document.querySelector('.${cls('on-this-day')}'), list = line.nextElementSibling, bad = [];
+        if(line.getBoundingClientRect().bottom > list.getBoundingClientRect().top) bad.push('line overlaps the list');
+        const end = document.documentElement.scrollHeight - innerHeight;
+        if(end < 300 * 83 - innerHeight) bad.push('page is too short: ' + end);
+        // Steps that are not a multiple of the row height, then back up, then both ends.
+        const stops = [];
+        for(let y = 0; y < end; y += 517) stops.push(y);
+        for(const y of [...stops, end, ...stops.reverse()]) {
+          scrollTo(0, y);
+          await new Promise(r => setTimeout(r, 50));
+          const top = list.getBoundingClientRect().top;
+          const rows = new Map([...list.querySelectorAll('.${cls('entry-preview')}')].map(r => [Math.round((r.getBoundingClientRect().top - top) / 83), r]));
+          const first = Math.max(0, Math.floor(-top / 83)), last = Math.min(300, Math.floor((innerHeight - top - 1) / 83));
+          for(let i = first; i <= last; i++) {
+            const text = rows.get(i) && rows.get(i).innerText;
+            if(!text || !text.trim().endsWith(i ? 'row ' + i : 'a year ago')) bad.push('at ' + y + ', row ' + i + ' is ' + text);
+          }
+        }
+        return bad;
+      })()`);
+      assert.deepEqual(problems, []);
+      assertClean(s);
+    });
+  });
+
   // The build shortens icon names (build-options.js SHORT_NAMES). A name shortened where it is used but not in the icon
   // table, or the other way round, draws an empty icon: every icon on every screen must have its path.
   test('6. every icon on every screen is drawn', { timeout: 60000 }, async () => {

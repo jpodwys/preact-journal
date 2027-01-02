@@ -1,5 +1,5 @@
 import xhr from '../api';
-import { findObjectIndexById, day } from '../utils';
+import { findObjectIndexById, day, thisDay } from '../utils';
 import { get, set as idbSet } from '../idb';
 // import exportAllEntries from '../export-entries';   // export is switched off, see components/menu
 import { app, viewEntries, set, selected } from '../app-state';
@@ -178,6 +178,8 @@ export function shiftEntry (count){
   const entry = viewEntries()[i + count];
   if(entry) route('/entry/' + entry.id, true);
 };
+
+export const searchThisDay = () => { app.filterText = thisDay(); };
 
 export function clearFilters () {
   set({ filter: '', filterText: '' });

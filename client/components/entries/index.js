@@ -1,6 +1,10 @@
 import { app, viewEntries } from '../../js/app-state';
 import ScrollViewport from '../virtual-scroll';
 import EntryPreview from '../entry-preview';
+import Icon from '../icon';
+import { plainClick } from '../../js/navigation';
+import { countThisDay, thisDayText } from '../../js/utils';
+import { searchThisDay } from '../../js/actions/entry-actions';
 
 const renderer = (filterText, fresh) => items =>
   items.map(entry => <EntryPreview entry={entry} filterText={filterText} fresh={fresh.includes(entry.id)}/>);
@@ -11,11 +15,24 @@ export default () => {
     return <h2 class="center-text fade-up entry-text">It's empty in here!</h2>
   }
 
+  // Search results are this list too: the line is only for the main one. It counts what the search it opens will find.
+  const count = app.view === '/entries' ? countThisDay(entries) : 0;
+
+  // The line is beside the virtual list, not a row in it: every row there has to be 83px tall.
   return (
-    <ScrollViewport
-      items={entries}
-      renderer={renderer(filterText, fresh)}
-      rowHeight={83}>
-    </ScrollViewport>
+    <div>
+      {count > 0 &&
+        <a href="/search" class="on-this-day dark-fill fade-down" onclick={e => { if(plainClick(e)) searchThisDay(); }}>
+          <Icon icon="calendar"/>
+          {thisDayText(count)}
+          <Icon icon="left" class="rotate180"/>
+        </a>
+      }
+      <ScrollViewport
+        items={entries}
+        renderer={renderer(filterText, fresh)}
+        rowHeight={83}>
+      </ScrollViewport>
+    </div>
   );
 }

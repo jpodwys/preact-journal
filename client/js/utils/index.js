@@ -37,6 +37,12 @@ function readDate (text) {
   ];
 };
 
+// What "On this day" searches for, such as 06-30: an ordinary search, so text that mentions it counts as well.
+const thisDay = () => day().slice(5);
+// How many entries the "On this day" search would find, and the text that says so.
+const countThisDay = list => applyFilters('/search', thisDay(), '', list).length;
+const thisDayText = count => `${count || 'No'} ${count === 1 ? 'entry' : 'entries'} on this day`;
+
 function getViewFromPathname (href) {
   if(href.includes('/new')) return '/new';
   var i = href.lastIndexOf('/');
@@ -59,6 +65,9 @@ export {
   day,
   applyFilters,
   readDate,
+  thisDay,
+  countThisDay,
+  thisDayText,
   getViewFromPathname,
   clearData
 };

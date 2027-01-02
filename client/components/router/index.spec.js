@@ -37,7 +37,7 @@ describe('Router', () => {
 
   it('shows the search menu at /search', async () => {
     at('/search');
-    await env.findByText('On this day');
+    await env.findByText('No entries on this day');
   });
 
   it('shows that entry in the editor at /entry/:id', async () => {
