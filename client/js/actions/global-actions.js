@@ -20,6 +20,7 @@ function handleRoute (view, url) {
     case '/':         if(app.userId) route('/entries', true); break;
     case '/switch':   break;
     case '/entries':  // Fallthrough
+    case '/months':   // Fallthrough
     case '/search':   handleEntriesView();  break;
     case '/entry':    // Fallthrough
     case '/new':      handleEntryView(url); break;

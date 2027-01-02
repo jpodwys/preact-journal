@@ -327,6 +327,10 @@ describe('built artifact (real build, real CSP header, real sw.js)', { concurren
       await drawn('an entry that is not', has('[aria-label="Delete entry"]'));
       await s.goto('/search');
       await drawn('search', has('#fi'));
+      await s.goto('/months');
+      await drawn('the months', `document.body.innerText.includes('By month') && document.body.innerText.includes('2024')`);
+      await s.goto('/search');
+      await s.waitFor(has('#fi'), { label: 'search again' });
       await s.click('[aria-label="Toggle favorites filter"]');
       await drawn('search, favorites', has('a[href="/entry/5"]'));
       assertClean(s);

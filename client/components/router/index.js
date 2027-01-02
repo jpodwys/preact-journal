@@ -1,6 +1,7 @@
 import Login from '../login';
 import Entries from '../entries';
 import Search from '../search';
+import Months from '../months';
 import Entry from '../entry';
 import { useNavigation } from '../../js/navigation';
 import { handleRouteChange } from '../../js/actions/global-actions';
@@ -13,6 +14,7 @@ const screens = {
   '/switch': <Login cancelable/>,
   '/entries': <Entries/>,
   '/search': <Search/>,
+  '/months': <Months/>,
   '/entry': entry,
   '/new': entry
 };
