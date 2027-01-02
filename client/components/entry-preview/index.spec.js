@@ -22,7 +22,7 @@ describe('entry-preview', () => {
   describe('rendering', () => {
     it('shows the entry date, full text, and a link to the entry', () => {
       env = mountPreview({ id: 7, date: '2024-05-04', text: 'Plain entry' });
-      expect(env.getByText('2024-05-04')).to.exist;
+      expect(env.getByText('Saturday the 4th')).to.exist;
       expect(env.getByText('Plain entry')).to.exist;
       expect(env.getByRole('link').getAttribute('href')).to.equal('/entry/7');
     });
@@ -31,7 +31,7 @@ describe('entry-preview', () => {
       env = mountPreview({ id: 7, date: '2024-05-04', text: 'Plain entry' });
       const links = env.host.querySelectorAll('a');
       expect(links).to.have.length(1);
-      expect(links[0].contains(env.getByText('2024-05-04'))).to.be.true;
+      expect(links[0].contains(env.getByText('Saturday the 4th'))).to.be.true;
       expect(links[0].contains(env.getByText('Plain entry'))).to.be.true;
     });
 
