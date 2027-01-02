@@ -1,9 +1,9 @@
 import { app } from '../../js/app-state';
-import { searchThisDay } from '../../js/actions/entry-actions';
+import { searchThisDay, openRandomEntry } from '../../js/actions/entry-actions';
 import Entries from '../entries';
 import Icon from '../icon';
 
-// With nothing to search for, offer the two canned searches; otherwise the results are the entries list (which has its own empty state).
+// With nothing to search for, offer the two canned searches and a random entry; otherwise the results are the entries list (which has its own empty state).
 export default () => app.filter || app.filterText ? <Entries /> : (
   <ul class="menu fade-up dark-fill entry-text">
     <li onclick={() => { app.filter = 'favorites'; }}>
@@ -13,6 +13,10 @@ export default () => app.filter || app.filterText ? <Entries /> : (
     <li onclick={searchThisDay}>
       <Icon icon="calendar"/>
       <span>On this day</span>
+    </li>
+    <li onclick={openRandomEntry}>
+      <Icon icon="dice"/>
+      <span>Random entry</span>
     </li>
   </ul>
 );
