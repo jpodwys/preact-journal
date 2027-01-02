@@ -1,5 +1,5 @@
 import { h } from '../../packages/kyvo/core';
-import { mount, waitFor } from '../../../test/mount';
+import { mount, fireEvent, waitFor } from '../../../test/mount';
 import { app } from '../../js/app-state';
 import Entries from './index';
 
@@ -32,7 +32,7 @@ describe('entries', () => {
     expect(env.getByText('2024-01-01')).to.exist;
     expect(env.getByText('second')).to.exist;
     // Rows are 83px tall in the virtual list.
-    expect(env.host.firstElementChild.style.height).to.equal(2 * 83 + 'px');
+    expect(env.host.firstElementChild.lastElementChild.style.height).to.equal(2 * 83 + 'px');
   });
 
   it('passes filterText through so previews highlight the match', () => {
@@ -53,6 +53,45 @@ describe('entries', () => {
     expect(row('first').classList.contains('fade-right')).to.be.false;
     app.fresh = [];
     await waitFor(() => expect(row('second').classList.contains('fade-right')).to.be.false);
+  });
+
+  describe('the "on this day" line', () => {
+    const today = new Date().toLocaleDateString('en-CA'), year = +today.slice(0, 4);
+    const past = n => ({ id: n, date: year - n + today.slice(4), text: 'past ' + n });
+
+    it('counts the entries from earlier years', () => {
+      env = mountEntries({ view: '/entries', entries: [past(1), past(3), { id: 50, date: today, text: 'now' }] });
+      expect(env.getByText('2 entries on this day')).to.exist;
+    });
+
+    it('says "entry" for one', () => {
+      env = mountEntries({ view: '/entries', entries: [past(1)] });
+      expect(env.getByText('1 entry on this day')).to.exist;
+    });
+
+    it('is absent with nothing to show, and appears when such an entry arrives', async () => {
+      env = mountEntries({ view: '/entries', entries: [{ id: 50, date: today, text: 'now' }] });
+      expect(env.host.querySelector('.on-this-day')).to.be.null;
+      app.entries = [...app.entries, past(1)];
+      await env.findByText('1 entry on this day');
+      expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2);
+    });
+
+    it('is absent on search results', () => {
+      env = mountEntries({ view: '/search', filterText: 'past', entries: [past(1)] });
+      expect(env.getByText(past(1).date)).to.exist;
+      expect(env.host.querySelector('.on-this-day')).to.be.null;
+    });
+
+    it('filters by day when clicked, but not when opening a new tab', () => {
+      env = mountEntries({ view: '/entries', entries: [past(1)] });
+      const line = env.host.querySelector('.on-this-day');
+      env.host.addEventListener('click', e => e.preventDefault());   // nothing routes here, so the browser would follow the link
+      line.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+      expect(app.filter).to.equal('');
+      fireEvent.click(line);
+      expect(app.filter).to.equal('day');
+    });
   });
 
   it('re-renders from the store: entries appearing replace the zero-state', async () => {

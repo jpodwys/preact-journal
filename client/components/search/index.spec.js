@@ -42,10 +42,10 @@ describe('search', () => {
       await env.findByText("It's empty in here!");
     });
 
-    it('sets filterText to today\'s month-day slice when "On this day" is clicked', () => {
+    it('sets filter=day in the store when "On this day" is clicked', () => {
       env = mountSearch();
       fireEvent.click(env.getByText('On this day'));
-      expect(app.filterText).to.equal(new Date().toLocaleDateString('en-CA').slice(5));
+      expect(app.filter).to.equal('day');
     });
   });
 

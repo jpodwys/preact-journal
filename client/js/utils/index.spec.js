@@ -101,6 +101,20 @@ describe('utils', () => {
       expect(filtered[0].text).to.equal(query);
     });
 
+    it('should return entries written on this day in earlier years, by date alone', () => {
+      const today = new Date().toLocaleDateString('en-CA'), day = today.slice(4), year = +today.slice(0, 4);
+      const filtered = applyFilters('/search', '', 'day', [
+        { date: year - 3 + day, text: '' },
+        { date: year - 1 + day, text: '' },
+        { date: year - 2 + day, text: '', deleted: true },
+        { date: today, text: 'today' },
+        { date: year + 1 + day, text: 'next year' },
+        { date: '2001-99-99', text: 'mentions ' + (year - 1) + day },
+        { date: '', text: '' }
+      ]);
+      expect(filtered.map(o => o.date)).to.deep.equal([year - 1 + day, year - 3 + day]);
+    });
+
     it('should match text case-insensitively and add a previewText starting near the match', () => {
       const long = 'x'.repeat(100) + 'Needle';
       const filtered = applyFilters('/search', 'needle', '', /* 'desc', */ [{ date: '2020', text: long }]);

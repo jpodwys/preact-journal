@@ -23,8 +23,8 @@ export default () => {
 	const { view, userId, filter, filterText } = app;
 	if(!userId || view === '/switch') return;
 	const entryCount = viewEntries().length;
-	const filterIcon = filter === '' ? 'star-empty' : 'star-filled';
-	const filterTo = filter === '' ? 'favorites' : '';
+	const filterIcon = filter === 'favorites' ? 'star-filled' : 'star-empty';
+	const filterTo = filter === 'favorites' ? '' : 'favorites';
 	const isEntry = view === '/entry' || view === '/new';
 	// selected() scans every entry, so only look when an entry is on screen.
 	const [entry] = isEntry ? selected() : [];
@@ -49,7 +49,7 @@ export default () => {
 						id="fi"
 						autocomplete="off"
 						value={filterText}
-						placeholder="Search"
+						placeholder={filter === 'day' ? 'On this day' : 'Search'}
 						oninput={search}/>
 					<span class="search-entry-count">{entryCount}</span>
 					<Icon icon="clear" key="header-clear" onclick={clearFilters} role="button" aria-label="Clear filters"/>

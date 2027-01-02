@@ -374,7 +374,7 @@ describe('App — integration journeys', () => {
       mockDeleteEntry(2);
       await bootApp();
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
       fireEvent.input(await env.findBySelector('#fi'), 'second');
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
       await clickRowButton(2, 'Delete entry');
@@ -463,7 +463,7 @@ describe('App — integration journeys', () => {
 
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(2));
 
-      await click('a[href="/search"]');
+      await click('header a[href="/search"]');
 
       // /search with no filter shows the Favorites / On this day menu.
       await env.findByText('Favorites');
@@ -473,6 +473,31 @@ describe('App — integration journeys', () => {
 
       await waitFor(() => expect(env.host.querySelectorAll('.entry-preview').length).to.equal(1));
       expect(env.host.querySelector('a[href="/entry/1"]'), 'beach entry visible').to.exist;
+    });
+  });
+
+  describe('on this day', () => {
+    it('the line opens the entries it counted, and going back shows the whole list', async () => {
+      const today = new Date().toLocaleDateString('en-CA'), lastYear = today.slice(0, 4) - 1 + today.slice(4);
+      await seedEntries([
+        { id: 1, date: today, text: 'written today' },
+        { id: 2, date: lastYear, text: 'a year ago' },
+        { id: 3, date: '2001-99-99', text: 'mentions ' + lastYear }
+      ]);
+      mockSyncEntries();
+      await bootApp();
+      const rows = () => env.host.querySelectorAll('.entry-preview').length;
+
+      await clickText('1 entry on this day');
+      await waitFor(() => expect(rows()).to.equal(1));
+      expect(location.pathname).to.equal('/search');
+      expect(env.getByText('a year ago')).to.exist;
+      expect(env.host.querySelector('.on-this-day')).to.be.null;
+
+      await goBack();
+      await env.findByText('1 entry on this day');
+      expect(rows()).to.equal(3);
+      expect(app.filter).to.equal('');
     });
   });
 

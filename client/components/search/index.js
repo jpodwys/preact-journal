@@ -9,7 +9,7 @@ export default () => app.filter || app.filterText ? <Entries /> : (
       <Icon icon="star-filled"/>
       <span>Favorites</span>
     </li>
-    <li onclick={() => { app.filterText = new Date().toLocaleDateString('en-CA').slice(5); }}>
+    <li onclick={() => { app.filter = 'day'; }}>
       <Icon icon="calendar"/>
       <span>On this day</span>
     </li>

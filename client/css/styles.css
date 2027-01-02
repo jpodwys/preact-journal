@@ -180,6 +180,22 @@ svg {
   min-height: calc(100vh - 200px);
 }
 
+/* On this day */
+
+.on-this-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.on-this-day > .rotate180 {
+  margin-left: auto;
+}
+
 /* Entry preview */
 
 .entry-preview {
@@ -331,7 +347,7 @@ header > .add-entry {
   border-radius: 5px 5px 0 0;
 }
 
-body.dark .menu-username {
+body.dark .menu-username, body.dark .on-this-day {
   background-color: rgba(255, 255, 255, 0.08);
 }
 

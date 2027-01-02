@@ -8,10 +8,17 @@ function sortObjectsByDate (list /* , sort = 'desc' */) {
   return list.sort((a, b) => (a.date < b.date) - (a.date > b.date) /* ) * (sort === 'desc' ? 1 : -1 */);
 };
 
+// Written on today's month and day, in an earlier year. Goes by the date alone: text that mentions the date does not count.
+const isOnThisDay = ({ date }) => {
+  const today = new Date().toLocaleDateString('en-CA');
+  return date.slice(4) === today.slice(4) && date < today;
+};
+
 function applyFilters (view, query, filter, /* sort, */ list) {
   if(view === '/search' && !query && !filter) return [];
   list = list.filter(entry => !entry.deleted);
   if(filter === 'favorites') list = list.filter(entry => entry.favorited);
+  if(filter === 'day') list = list.filter(isOnThisDay);
   list = sortObjectsByDate(list /* , sort */);
   if(!query) return list;
   query = query.toLowerCase();
@@ -40,6 +47,7 @@ function clearData (userId) {
 export {
   findObjectIndexById,
   sortObjectsByDate,
+  isOnThisDay,
   applyFilters,
   getViewFromPathname,
   clearData
